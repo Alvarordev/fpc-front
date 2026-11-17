@@ -1,9 +1,12 @@
 import { create } from "zustand"
 import { authApi } from "@/api/auth"
+import { api } from "@/api/client"
 import {
   clearAccessToken,
+  decodeAccessToken,
   refreshAccessToken,
   registerAuthExpiredHandler,
+  registerTokenRefreshedHandler,
 } from "@/lib/auth-session"
 import type { LoginRequest, User } from "@/types"
 
@@ -90,4 +93,29 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
 registerAuthExpiredHandler(() => {
   useAuthStore.getState().clearSession()
+})
+
+// Si la sesión cambió de cuenta o de rol (rol editado, o login con otra cuenta
+// en otra pestaña), el usuario en memoria quedaba con el del inicio de sesión:
+// el front seguía mostrando pantallas que el backend ya rechaza con 403. Se
+// recarga el perfil para que los RoleGuard reaccionen.
+let syncingUser = false
+registerTokenRefreshedHandler((token) => {
+  const { user } = useAuthStore.getState()
+  const payload = decodeAccessToken(token)
+  if (!user || !payload || syncingUser) return
+  if (payload.sub === user.id && payload.role === user.role) return
+  syncingUser = true
+  api
+    .GET("/users/me")
+    .then(({ data }) => {
+      // Puede ser otra cuenta: la cookie de renovación es compartida entre
+      // pestañas, así que un login en otra pestaña cambia la sesión de esta.
+      if (data && useAuthStore.getState().user)
+        useAuthStore.getState().setUser(data as User)
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      syncingUser = false
+    })
 })

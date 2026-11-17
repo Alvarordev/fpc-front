@@ -5,6 +5,7 @@ const storage = typeof localStorage === "undefined" ? null : localStorage
 let accessToken: string | null = storage?.getItem(ACCESS_TOKEN_KEY) ?? null
 let authExpiredHandler: (() => void) | null = null
 let refreshPromise: Promise<string> | null = null
+let tokenRefreshedHandler: ((token: string) => void) | null = null
 
 export function getAccessToken(): string | null {
   return accessToken
@@ -16,6 +17,23 @@ export function registerAuthExpiredHandler(handler: () => void): () => void {
   return () => {
     if (authExpiredHandler === handler) {
       authExpiredHandler = null
+    }
+  }
+}
+
+/**
+ * Se llama tras cada renovación del token. El rol viaja en el JWT: si un
+ * administrador cambia el rol de la cuenta, el token nuevo lo refleja aunque el
+ * usuario en memoria siga siendo el del inicio de sesión.
+ */
+export function registerTokenRefreshedHandler(
+  handler: (token: string) => void,
+): () => void {
+  tokenRefreshedHandler = handler
+
+  return () => {
+    if (tokenRefreshedHandler === handler) {
+      tokenRefreshedHandler = null
     }
   }
 }
@@ -35,22 +53,32 @@ export function isAccessTokenExpired(
 ): boolean {
   if (!token) return true
 
+  const exp = decodeAccessToken(token)?.exp
+  if (typeof exp !== "number") return false
+
+  return exp * 1000 <= Date.now()
+}
+
+export function decodeAccessToken(
+  token: string | null = accessToken,
+): Record<string, unknown> | null {
+  if (!token) return null
+
   try {
     const [, payload] = token.split(".")
-    if (!payload) return false
+    if (!payload) return null
 
     const normalizedPayload = payload.replace(/-/g, "+").replace(/_/g, "/")
     const paddedPayload = normalizedPayload.padEnd(
       normalizedPayload.length + ((4 - (normalizedPayload.length % 4)) % 4),
       "=",
     )
-    const decodedPayload = JSON.parse(atob(paddedPayload)) as { exp?: unknown }
-
-    if (typeof decodedPayload.exp !== "number") return false
-
-    return decodedPayload.exp * 1000 <= Date.now()
+    const decoded = JSON.parse(atob(paddedPayload)) as unknown
+    return decoded && typeof decoded === "object"
+      ? (decoded as Record<string, unknown>)
+      : null
   } catch {
-    return false
+    return null
   }
 }
 
@@ -82,6 +110,7 @@ export function refreshAccessToken(): Promise<string> {
     }
 
     setAccessToken(data.accessToken)
+    tokenRefreshedHandler?.(data.accessToken)
     return data.accessToken
   })().finally(() => {
     refreshPromise = null
