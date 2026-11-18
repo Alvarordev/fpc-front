@@ -1,6 +1,7 @@
 import type { components } from "./schema"
 import { api } from "./client"
-import { apiErrorFromBody } from "./api-error"
+import { decodeAccessToken } from "@/lib/auth-session"
+import { ApiRequestError, apiErrorFromBody } from "./api-error"
 
 export type CreateHistoricalEnrollmentInput =
   components["schemas"]["CreateHistoricalEnrollmentDto"]
@@ -30,12 +31,40 @@ export type HistoricalPsychooncologyAppointment =
 
 const HISTORICAL_RECORD_ERROR = "No se pudo guardar el registro histórico"
 
+const ROLE_LABELS: Record<string, string> = {
+  AGENT: "Agente",
+  FOUNDATION: "Fundación",
+  VOLUNTEER: "Voluntario",
+}
+
+/**
+ * La carga histórica es solo para administradores. Un 403 aquí casi siempre
+ * significa que la sesión cambió de cuenta (p. ej. se inició sesión con otro
+ * usuario en otra pestaña): se nombra el perfil con el que se está operando en
+ * vez del genérico "No tienes permiso".
+ */
+function historicalError(
+  error: unknown,
+  status: number,
+  fallback: string,
+): ApiRequestError {
+  if (status !== 403) return apiErrorFromBody(error, status, fallback)
+  const role = decodeAccessToken()?.role
+  const label = typeof role === "string" ? ROLE_LABELS[role] : undefined
+  return new ApiRequestError(
+    label
+      ? `La sesión activa corresponde a un perfil de ${label}. La carga histórica solo la puede registrar un perfil Administrador. Si se inició sesión con otra cuenta en otra pestaña, se debe volver a ingresar con el usuario administrador.`
+      : "La carga histórica solo la puede registrar un perfil Administrador. Se debe volver a ingresar con el usuario administrador.",
+    status,
+  )
+}
+
 async function requireData<T>(
   data: T | undefined,
   status: number,
   error: unknown,
 ): Promise<T> {
-  if (!data) throw apiErrorFromBody(error, status, HISTORICAL_RECORD_ERROR)
+  if (!data) throw historicalError(error, status, HISTORICAL_RECORD_ERROR)
   return data
 }
 
@@ -86,7 +115,7 @@ export const historicalRecordsApi = {
       },
     )
     if (!response.ok)
-      throw apiErrorFromBody(
+      throw historicalError(
         error,
         response.status,
         "No se pudo eliminar el seguimiento histórico",
