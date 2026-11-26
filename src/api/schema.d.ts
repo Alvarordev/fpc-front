@@ -1863,7 +1863,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a reminder
+         * @description Deletes the reminder; a medical appointment that pointed to it only loses the link. With withAppointment=true the appointment it is about is deleted too, and if it was the current one of its specialty the previous one becomes current again.
+         */
+        delete: operations["RecordDeletionsController_deleteReminder"];
         options?: never;
         head?: never;
         /** Update a pending reminder */
@@ -13451,6 +13455,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    RecordDeletionsController_deleteReminder: {
+        parameters: {
+            query?: {
+                /** @description Also delete the medical appointment the reminder is about. Rejected with 400 if the reminder has no appointment. */
+                withAppointment?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid query, or withAppointment is set and the reminder has no appointment */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only administrators may delete records */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No se encontró el recordatorio. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
             };
         };
     };
