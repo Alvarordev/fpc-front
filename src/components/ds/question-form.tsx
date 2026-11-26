@@ -98,7 +98,26 @@ function QuestionField({
   const missing = showMissing && !!q.required && !value
   const set = (v: string | null) => onChange(q.id, v)
   const options = q.optionsFrom?.(values) ?? q.options ?? []
-  const text = (type: string) => (id: string) => <TextInput id={id} type={type} value={value ?? ""} onChange={(e) => set(e.target.value || null)} placeholder={q.placeholder} />
+  const text = (type: string) => (id: string) => (
+    <TextInput
+      id={id}
+      type={type}
+      value={value ?? ""}
+      maxLength={q.maxLength}
+      autoCapitalize={q.uppercase ? "characters" : undefined}
+      onChange={(e) => {
+        const input = e.target
+        if (q.uppercase) {
+          // Se reescribe en el propio input y se restaura el cursor, para que React no lo mande al final.
+          const { selectionStart, selectionEnd } = input
+          input.value = input.value.toUpperCase()
+          input.setSelectionRange(selectionStart, selectionEnd)
+        }
+        set(input.value || null)
+      }}
+      placeholder={q.placeholder}
+    />
+  )
   return (
     <Field label={q.required ? `${q.label} *` : q.label} hint={q.hint} error={missing ? "Falta responder" : undefined} className={cn("animate-in fade-in-0 duration-200 motion-reduce:animate-none", wide && "md:col-span-2")}>
       {(id) => {

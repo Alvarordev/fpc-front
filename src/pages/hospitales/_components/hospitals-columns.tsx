@@ -11,7 +11,7 @@ export function hospitalColumns(): ColumnDef<HealthCenter, unknown>[] {
       header: "Hospital",
       enableSorting: true,
       cell: ({ row }) => {
-        const detail = institutionLabel(row.original.institution)
+        const detail = institutionLabel(row.original.institution, row.original.institutionOther)
         return (
           <div className="min-w-0">
             <p className="font-medium text-zinc-900">{row.original.name}</p>

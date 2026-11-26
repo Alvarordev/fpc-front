@@ -108,7 +108,7 @@ export function HospitalDetailModal({
             ["Departamento", DEPARTMENT_LABELS[center.department] ?? "Sin registrar"],
             ["Nivel", careLevelLabel(center.careLevel) ?? "Sin registrar"],
             ["Categoría", center.careCategory ?? "Sin registrar"],
-            ["Institución", institutionLabel(center.institution) ?? "Sin registrar"],
+            ["Institución", institutionLabel(center.institution, center.institutionOther) ?? "Sin registrar"],
             ["Pacientes atendidos", String(center.patientCount)],
           ]}
         />

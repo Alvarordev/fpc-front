@@ -103,6 +103,7 @@ export function AppCatalogProvider({ children }: { children: React.ReactNode }) 
           department: v.department as CreateHealthCenterInput["department"],
           careCategory: (v.careCategory ?? undefined) as CreateHealthCenterInput["careCategory"],
           institution: (v.institution ?? undefined) as CreateHealthCenterInput["institution"],
+          institutionOther: v.institution === "OTRO" ? v.institutionOther?.trim().toUpperCase() || undefined : undefined,
         })
         await queryClient.invalidateQueries({ queryKey: ["health-centers"] })
         return { value: created.id, label: created.name }

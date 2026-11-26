@@ -58,8 +58,10 @@ export function careLevelLabel(level: string | null | undefined) {
   return CARE_LEVEL_LABELS[level as CareLevel] ?? level
 }
 
-export function institutionLabel(institution: string | null | undefined) {
+/** Con "Otro", muestra el nombre escrito a mano si lo hay. */
+export function institutionLabel(institution: string | null | undefined, other?: string | null) {
   if (!institution) return null
+  if (institution === "OTRO" && other?.trim()) return other.trim()
   return (
     HEALTH_CENTER_INSTITUTION_LABELS[institution as HealthCenterInstitution] ??
     institution

@@ -29,6 +29,10 @@ export type Question = {
   placeholder?: string
   hint?: string
   required?: boolean
+  /** Texto: convierte lo escrito a mayúsculas mientras se escribe. */
+  uppercase?: boolean
+  /** Texto: largo máximo. */
+  maxLength?: number
   /** Ocupa las dos columnas. Los textos largos lo hacen por defecto. */
   wide?: boolean
   showIf?: (v: Values) => boolean

@@ -35,6 +35,9 @@ export function HospitalFormModal({
   async function submit(values: Values) {
     const name = values.name?.trim() ?? ""
     const department = values.department as CreateHealthCenterInput["department"]
+    const institution = blankToNull(values.institution) as Institution | null
+    // El texto libre sólo se guarda con "Otro"; el backend lo limpia si cambia la institución.
+    const institutionOther = institution === "OTRO" ? blankToNull(values.institutionOther)?.toUpperCase() ?? null : null
     try {
       const saved = editing && center
         ? await update.mutateAsync({
@@ -43,14 +46,16 @@ export function HospitalFormModal({
               name,
               department,
               careCategory: blankToNull(values.careCategory) as CareCategory | null,
-              institution: blankToNull(values.institution) as Institution | null,
+              institution,
+              institutionOther,
             } satisfies UpdateHealthCenterInput,
           })
         : await create.mutateAsync({
             name,
             department,
             careCategory: (blankToNull(values.careCategory) ?? undefined) as CareCategory | undefined,
-            institution: (blankToNull(values.institution) ?? undefined) as Institution | undefined,
+            institution: institution ?? undefined,
+            institutionOther: institutionOther ?? undefined,
           })
       toast.success(editing ? "Hospital actualizado" : "Hospital creado", { description: saved.name })
       onSaved?.(saved)
@@ -76,6 +81,7 @@ export function HospitalFormModal({
               department: center.department,
               careCategory: center.careCategory,
               institution: center.institution,
+              institutionOther: center.institutionOther,
             }
           : {}
       }
