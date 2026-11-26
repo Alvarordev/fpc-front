@@ -1,4 +1,4 @@
-import { useId, useRef } from "react"
+import { useId, useRef, useState } from "react"
 import { FileUp, X } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
@@ -171,8 +171,16 @@ const DURATION_UNITS = [
  */
 export function DurationField({ id, value, onChange, units }: { id?: string; value: string | null; onChange: (value: string | null) => void; units?: string[] }) {
   const options = units ? DURATION_UNITS.filter((u) => units.includes(u.value)) : DURATION_UNITS
-  const [amount = "", unit = options.find((u) => u.value === "MONTH")?.value ?? options[0].value] = (value ?? "").split(" ")
-  const set = (a: string, u: string) => onChange(a ? `${a} ${u}` : null)
+  const defaultUnit = options.find((u) => u.value === "MONTH")?.value ?? options[0].value
+  const [valueAmount = "", valueUnit] = (value ?? "").split(" ")
+  // Sin cantidad el valor es `null`: la unidad elegida se conserva en estado local.
+  const [pickedUnit, setPickedUnit] = useState(valueUnit || defaultUnit)
+  const unit = valueUnit || pickedUnit
+  const amount = valueAmount
+  const set = (a: string, u: string) => {
+    setPickedUnit(u)
+    onChange(a ? `${a} ${u}` : null)
+  }
   return (
     <div className="flex gap-2">
       <TextInput id={id} type="number" min={0} inputMode="numeric" value={amount} onChange={(e) => set(e.target.value, unit)} placeholder="Cantidad" className="w-28" />
