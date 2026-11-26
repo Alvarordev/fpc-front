@@ -729,7 +729,11 @@ export interface paths {
         get: operations["FollowUpsController_findOne"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a follow-up and everything recorded in it
+         * @description Works for any follow-up except an enrollment. Deletes the diagnoses, treatments, appointments, alerts, assessments, notes and social referrals recorded in it; records from other follow-ups that point to it only lose the link. Versioned records it replaced (insurance, treatments, appointments) become current again.
+         */
+        delete: operations["RecordDeletionsController_deleteFollowUp"];
         options?: never;
         head?: never;
         /** Update a follow-up */
@@ -1280,7 +1284,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a patient diagnosis
+         * @description Diagnostic status events and documents keep their data and lose the link. With withTreatments=true its treatments are deleted too. restoreDiagnosisId makes a retired diagnosis active again in the same transaction.
+         */
+        delete: operations["RecordDeletionsController_deleteDiagnosis"];
         options?: never;
         head?: never;
         /**
@@ -2336,6 +2344,26 @@ export interface paths {
         patch: operations["HistoricalRecordsController_updatePsychooncologyAppointment"];
         trace?: never;
     };
+    "/patients/{patientId}/treatments/{treatmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a patient treatment
+         * @description Deletes the treatment and its medications; documents lose the link. If it was the current version of its series, the latest remaining version becomes current.
+         */
+        delete: operations["RecordDeletionsController_deleteTreatment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/patients/{patientId}/non-oncological-follow-ups": {
         parameters: {
             query?: never;
@@ -2537,6 +2565,23 @@ export interface paths {
         };
         /** Active patients enrolled 90 or more days ago without a three-month survey */
         get: operations["SurveysController_pendingThreeMonths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/surveys/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Patients pending a survey of the given type. ENROLLMENT is scoped to the agent who enrolled them; PSYCHOONCOLOGY = 4+ completed sessions; THREE_MONTHS = 90+ days enrolled; TALK = attended an educational talk. */
+        get: operations["SurveysController_pending"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2811,23 +2856,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["SupportTicketsController_attachmentContent"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/surveys/pending": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Patients pending a survey of the given type. ENROLLMENT is scoped to the agent who enrolled them; PSYCHOONCOLOGY = 4+ completed sessions; THREE_MONTHS = 90+ days enrolled; TALK = attended an educational talk. */
-        get: operations["SurveysController_pending"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3537,6 +3565,8 @@ export interface components {
             comments?: string;
         };
         EnrollmentDiagnosisDto: {
+            /** @description Optional cancer_specific_diagnosis catalog code */
+            specificDiagnosis?: string | null;
             diagnosisOther?: string | null;
             /**
              * @example PARALLEL
@@ -3571,8 +3601,6 @@ export interface components {
             changeReason?: string;
             /** @description Temporary client reference used to associate treatments; required by enrollments */
             clientRef?: string;
-            /** @description Optional cancer_specific_diagnosis catalog code */
-            specificDiagnosis?: string | null;
         };
         CreateTreatmentMedicationDto: {
             name: string;
@@ -4144,6 +4172,8 @@ export interface components {
             careCategory?: "I-1" | "I-2" | "I-3" | "I-4" | "II-1" | "II-2" | "II-E" | "III-1" | "III-2" | "III-E" | null;
             /** @enum {string|null} */
             institution?: "MINSA" | "ESSALUD" | "FFAA_PNP" | "PRIVADO" | "GOBIERNO_REGIONAL" | "OTRO" | null;
+            /** @description Nombre de la institución cuando institution es OTRO. Se guarda en mayúsculas. */
+            institutionOther?: string | null;
             /** @description INEI district code */
             ubigeoDistrictCode?: string | null;
             /** @description RENIPRESS code */
@@ -4162,6 +4192,7 @@ export interface components {
             careLevel: "I" | "II" | "III" | null;
             /** @enum {string|null} */
             institution: "MINSA" | "ESSALUD" | "FFAA_PNP" | "PRIVADO" | "GOBIERNO_REGIONAL" | "OTRO" | null;
+            institutionOther: string | null;
             ubigeoDistrictCode: string | null;
             renipressCode: string | null;
             isActive: boolean;
@@ -4179,6 +4210,8 @@ export interface components {
             careCategory?: "I-1" | "I-2" | "I-3" | "I-4" | "II-1" | "II-2" | "II-E" | "III-1" | "III-2" | "III-E" | null;
             /** @enum {string|null} */
             institution?: "MINSA" | "ESSALUD" | "FFAA_PNP" | "PRIVADO" | "GOBIERNO_REGIONAL" | "OTRO" | null;
+            /** @description Nombre de la institución cuando institution es OTRO. Se guarda en mayúsculas. */
+            institutionOther?: string | null;
             /** @description INEI district code */
             ubigeoDistrictCode?: string | null;
             /** @description RENIPRESS code */
@@ -4730,6 +4763,7 @@ export interface components {
             /** Format: uuid */
             followUpId: string;
             diagnosis: string;
+            specificDiagnosis: string | null;
             cancerStage: string | null;
             /** Format: date */
             diagnosisDate: string | null;
@@ -4754,7 +4788,6 @@ export interface components {
             changeReason: string | null;
             /** Format: date-time */
             createdAt: string;
-            specificDiagnosis: string | null;
         };
         PatientDiagnosisSummaryDto: {
             /** Format: uuid */
@@ -4913,15 +4946,15 @@ export interface components {
             hasRequestedMedicalConsultation: boolean | null;
             hasMedicalConsultation: boolean | null;
             noMedicalConsultationReason: string | null;
-            appointmentGranted: boolean | null;
-            /** Format: date */
-            grantedAppointmentDate: string | null;
-            appointmentNotGrantedReason: string | null;
             /**
              * Format: date
              * @deprecated
              */
             firstConsultationDate: string | null;
+            appointmentGranted: boolean | null;
+            /** Format: date */
+            grantedAppointmentDate: string | null;
+            appointmentNotGrantedReason: string | null;
             /** @deprecated */
             isAwaitingDiagnosis: boolean | null;
             /** @deprecated */
@@ -5124,6 +5157,8 @@ export interface components {
             reasonDetail?: string;
         };
         CreatePatientDiagnosisDto: {
+            /** @description Optional cancer_specific_diagnosis catalog code */
+            specificDiagnosis?: string | null;
             diagnosisOther?: string | null;
             /**
              * @example PARALLEL
@@ -5158,8 +5193,6 @@ export interface components {
             hasMedicalReport?: boolean;
             isSepaActiveReferral?: boolean;
             changeReason?: string;
-            /** @description Optional cancer_specific_diagnosis catalog code */
-            specificDiagnosis?: string | null;
         };
         UpdatePatientDiagnosisDto: {
             /**
@@ -5170,6 +5203,11 @@ export interface components {
             /** @description Why the diagnosis is being corrected */
             changeReason: string;
             cancerStage?: string | null;
+            /** @description Corrected general diagnosis catalog code */
+            diagnosis?: string;
+            diagnosisOther?: string | null;
+            /** @description Optional cancer_specific_diagnosis catalog code; null clears it */
+            specificDiagnosis?: string | null;
             /** Format: date */
             diagnosisDate?: string | null;
             /** Format: date */
@@ -5191,11 +5229,6 @@ export interface components {
             waitTimeForDiagnosis?: components["schemas"]["DurationDto"] | null;
             isSepaActiveReferral?: boolean | null;
             hasMedicalReport?: boolean;
-            /** @description Optional cancer_specific_diagnosis catalog code; null clears it */
-            specificDiagnosis?: string | null;
-            /** @description Corrected general diagnosis catalog code */
-            diagnosis?: string;
-            diagnosisOther?: string | null;
         };
         CreatePatientInsuranceDto: {
             insuranceType: string;
@@ -5622,6 +5655,8 @@ export interface components {
             searchDurationMinutes: number | null;
         };
         DiagnosticStatusDiagnosisDto: {
+            /** @description Optional cancer_specific_diagnosis catalog code */
+            specificDiagnosis?: string | null;
             diagnosisOther?: string | null;
             /**
              * @example PARALLEL
@@ -5654,8 +5689,6 @@ export interface components {
             hasMedicalReport?: boolean;
             isSepaActiveReferral?: boolean;
             changeReason?: string;
-            /** @description Optional cancer_specific_diagnosis catalog code */
-            specificDiagnosis?: string | null;
         };
         TransitionPatientDiagnosticStatusDto: {
             /** @enum {string} */
@@ -6307,6 +6340,8 @@ export interface components {
             socialNotes?: components["schemas"]["HistoricalFollowUpSocialNoteDto"][];
         };
         UpdateHistoricalDiagnosisDto: {
+            /** @description Optional cancer_specific_diagnosis catalog code */
+            specificDiagnosis?: string | null;
             diagnosisOther?: string | null;
             /**
              * @example PARALLEL
@@ -6343,8 +6378,6 @@ export interface components {
             clientRef?: string;
             /** Format: uuid */
             id?: string;
-            /** @description Optional cancer_specific_diagnosis catalog code */
-            specificDiagnosis?: string | null;
         };
         UpdateHistoricalTreatmentDto: {
             /** Format: uuid */
@@ -7000,6 +7033,20 @@ export interface components {
             enrolledOn: string;
             daysSinceEnrollment: number;
         };
+        PendingSurveyDto: {
+            /** Format: uuid */
+            patientId: string;
+            fullName: string;
+            documentNumber: string | null;
+            primaryPhone: string | null;
+            /**
+             * Format: date
+             * @description Fecha que origina el pendiente: enrolamiento, 4.ª sesión o asistencia a charla.
+             */
+            since: string | null;
+            /** @description Contexto legible del pendiente. */
+            detail: string;
+        };
         AskAssistantDto: {
             /**
              * @default DATA
@@ -7207,20 +7254,6 @@ export interface components {
         UpdateSupportTicketDto: {
             /** @enum {string} */
             status: "PENDING" | "IN_REVIEW" | "NEEDS_MEETING" | "COMPLETED" | "DISMISSED";
-        };
-        PendingSurveyDto: {
-            /** Format: uuid */
-            patientId: string;
-            fullName: string;
-            documentNumber: string | null;
-            primaryPhone: string | null;
-            /**
-             * Format: date
-             * @description Fecha que origina el pendiente: enrolamiento, 4.ª sesión o asistencia a charla.
-             */
-            since: string | null;
-            /** @description Contexto legible del pendiente. */
-            detail: string;
         };
     };
     responses: never;
@@ -9426,6 +9459,57 @@ export interface operations {
             };
         };
     };
+    RecordDeletionsController_deleteFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only administrators may delete records */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No se encontró el seguimiento. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+            /** @description The follow-up is an enrollment, or treatments from other follow-ups depend on its diagnoses */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+        };
+    };
     FollowUpsController_update: {
         parameters: {
             query?: never;
@@ -11203,6 +11287,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    RecordDeletionsController_deleteDiagnosis: {
+        parameters: {
+            query?: {
+                /** @description Also delete the treatments recorded under the diagnosis. Without it, a diagnosis with treatments is rejected with 409. */
+                withTreatments?: boolean;
+                /** @description A retired diagnosis of the same patient to make active again, e.g. the one a mistaken REPLACE retired. */
+                restoreDiagnosisId?: string;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+                diagnosisId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid query, or restoreDiagnosisId is the deleted diagnosis */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only administrators may delete records */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Diagnosis (or the one to restore) not found for the patient */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+            /** @description The diagnosis has treatments and withTreatments is not set, or the diagnosis to restore is already active */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
             };
         };
     };
@@ -14878,6 +15028,49 @@ export interface operations {
             };
         };
     };
+    RecordDeletionsController_deleteTreatment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                treatmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only administrators may delete records */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Treatment not found for the patient */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+        };
+    };
     PatientNonOncologicalFollowUpsController_findAll: {
         parameters: {
             query?: never;
@@ -15630,6 +15823,41 @@ export interface operations {
             };
         };
     };
+    SurveysController_pending: {
+        parameters: {
+            query: {
+                type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingSurveyDto"][];
+                };
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Volunteers cannot see pending surveys */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AssistantController_ask: {
         parameters: {
             query?: never;
@@ -16223,41 +16451,6 @@ export interface operations {
                 content: {
                     "application/octet-stream": string;
                 };
-            };
-        };
-    };
-    SurveysController_pending: {
-        parameters: {
-            query: {
-                type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PendingSurveyDto"][];
-                };
-            };
-            /** @description JWT missing, invalid, or expired */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Volunteers cannot see pending surveys */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
