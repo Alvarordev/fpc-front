@@ -4137,7 +4137,10 @@ function TratamientosForm({
         : {}),
       scheduledSessions,
       completedSessions,
-      hormonalTreatmentCompleted: values.hormonalTreatmentCompleted,
+      hormonalTreatmentCompleted:
+        values.treatmentType === "HORMONOTERAPIA"
+          ? values.hormonalTreatmentCompleted
+          : undefined,
       accessBarrierCode: values.accessBarrierCode,
       accessBarrierOther:
         values.accessBarrierCode === "OTHER"
@@ -4642,13 +4645,15 @@ function TratamientosForm({
                 placeholder="Ej: 2"
               />
             </div>
-            <TriSelect
-              label="¿Cumplió el tratamiento hormonal?"
-              value={hormonalTreatmentCompleted}
-              onChange={(value) =>
-                setValue("hormonalTreatmentCompleted", value)
-              }
-            />
+            {watched.treatmentType === "HORMONOTERAPIA" && (
+              <TriSelect
+                label="¿Cumplió el tratamiento hormonal?"
+                value={hormonalTreatmentCompleted}
+                onChange={(value) =>
+                  setValue("hormonalTreatmentCompleted", value)
+                }
+              />
+            )}
             <div className="space-y-2">
               <Label>Barrera de acceso</Label>
               <CatalogSelect
