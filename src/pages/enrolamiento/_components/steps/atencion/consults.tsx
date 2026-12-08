@@ -1,5 +1,7 @@
+import { useState } from "react"
 import { HEALTH_CENTER } from "@/components/app-catalog-source"
 import { QuestionForm } from "@/components/ds/question-form"
+import { SlidingTabs } from "@/components/ds/sliding-tabs"
 import type { Group, Values } from "@/components/ds/questions"
 import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
 import { useEnrollmentStore, type EnrollmentAppointmentDraft, type EnrollmentDiagnosisDraft } from "../../../_store/enrollment-store"
@@ -7,7 +9,9 @@ import { SectionBlock } from "../section-block"
 
 // Las consultas médicas se registran por diagnóstico: un paciente puede llegar
 // al enrolamiento con un segundo diagnóstico oncológico y atenderse por cada uno
-// por separado. Cada pregunta lleva el id `<draftId del diagnóstico>:<campo>`.
+// por separado. Con varios diagnósticos, unas pestañas eligen cuál se está
+// registrando y muestran cuáles faltan. Cada pregunta lleva el id
+// `<draftId del diagnóstico>:<campo>`.
 
 type Field = "attends" | "center" | "lastDate" | "specialty" | "nextDate" | "nextSpecialty" | "difficulties" | "absentNote"
 
@@ -20,21 +24,29 @@ const APPOINTMENT_FIELD: Partial<Record<Field, keyof EnrollmentAppointmentDraft>
   difficulties: "difficulties",
 }
 
-function diagnosisGroup(diagnosis: EnrollmentDiagnosisDraft, title: string, description?: string): Group {
+/** Pendiente, a medias o listo, para la etiqueta de cada pestaña. */
+function consultationStatus(diagnosis: EnrollmentDiagnosisDraft, appointment: EnrollmentAppointmentDraft | undefined) {
+  if (diagnosis.attendingConsultations === undefined) return "Pendiente"
+  if (diagnosis.attendingConsultations) return appointment?.healthCenterId && appointment.specialty ? "Asiste" : "Incompleto"
+  return diagnosis.notAttendingConsultationsNote?.trim() ? "No asiste" : "Incompleto"
+}
+
+function diagnosisGroup(diagnosis: EnrollmentDiagnosisDraft, name: string, description: string | undefined, named: boolean): Group {
   const id = (field: Field) => `${diagnosis.draftId}:${field}`
   const attends = (v: Values) => v[id("attends")] === "yes"
+  const subject = named ? `por ${name.charAt(0).toLowerCase()}${name.slice(1)}` : "por este diagnóstico"
   return {
-    title,
+    title: named ? "" : name,
     description,
     questions: [
-      { id: id("attends"), label: "¿Actualmente asiste a sus consultas médicas por este diagnóstico?", type: "yesno", required: true, wide: true },
+      { id: id("attends"), label: `¿Actualmente asiste a sus consultas médicas ${subject}?`, type: "yesno", required: true, wide: true },
       { id: id("center"), label: "Establecimiento de las consultas médicas", type: "select", catalog: HEALTH_CENTER, required: true, wide: true, showIf: attends },
       { id: id("lastDate"), label: "¿Cuándo fue su última consulta?", type: "date", showIf: attends },
       { id: id("specialty"), label: "Especialidad de la consulta", type: "select", catalog: "medical_specialty", required: true, showIf: attends },
       { id: id("nextDate"), label: "¿Cuándo es su siguiente consulta?", type: "date", showIf: attends },
       { id: id("nextSpecialty"), label: "Especialidad de la siguiente consulta", type: "select", catalog: "medical_specialty", showIf: attends },
       { id: id("difficulties"), label: "¿Tiene alguna dificultad para sus consultas médicas?", type: "textarea", showIf: attends },
-      { id: id("absentNote"), label: "¿Por qué no asiste a consultas por este diagnóstico?", type: "textarea", required: true, showIf: (v) => v[id("attends")] === "no" },
+      { id: id("absentNote"), label: `¿Por qué no asiste a sus consultas ${subject}?`, type: "textarea", required: true, showIf: (v) => v[id("attends")] === "no" },
     ],
   }
 }
@@ -45,12 +57,18 @@ export function ConsultsSection({ embedded = false }: { embedded?: boolean }) {
   const stages = useCatalog("cancer_stage")
   const diagnoses = draft.diagnoses.filter((item) => item.diagnosis.trim())
   const appointmentOf = (ref: string) => draft.medicalAppointments.find((item) => item.diagnosisRef === ref)
+  const nameOf = (item: EnrollmentDiagnosisDraft) => catalogLabel(diagnosisCatalog.data ?? [], item.diagnosis)
+  const several = diagnoses.length > 1
+  const [selected, setSelected] = useState<string | null>(null)
+  // Si se quita el diagnóstico elegido, vuelve al primero.
+  const active = diagnoses.find((item) => item.draftId === selected) ?? diagnoses[0]
 
-  const groups = diagnoses.map((item) =>
+  const groups = (several && active ? [active] : diagnoses).map((item) =>
     diagnosisGroup(
       item,
-      catalogLabel(diagnosisCatalog.data ?? [], item.diagnosis),
+      nameOf(item),
       [item.cancerStage ? catalogLabel(stages.data ?? [], item.cancerStage) : "", item.diagnosisDate ?? ""].filter(Boolean).join(" · ") || undefined,
+      several,
     ),
   )
 
@@ -94,10 +112,20 @@ export function ConsultsSection({ embedded = false }: { embedded?: boolean }) {
     <SectionBlock
       embedded={embedded}
       title="Consultas médicas"
-      description={diagnoses.length > 1 ? "Registra las consultas de cada diagnóstico por separado." : undefined}
+      description={several ? "Elige cada diagnóstico y registra sus consultas por separado." : undefined}
     >
       {diagnoses.length ? (
-        <QuestionForm groups={groups} values={values} showMissing={false} onChange={onChange} />
+        <div className="space-y-5">
+          {several && active && (
+            <SlidingTabs
+              label="Diagnóstico de la consulta"
+              value={active.draftId}
+              onChange={setSelected}
+              options={diagnoses.map((item) => ({ id: item.draftId, label: `${nameOf(item)} · ${consultationStatus(item, appointmentOf(item.draftId))}` }))}
+            />
+          )}
+          <QuestionForm groups={groups} values={values} showMissing={false} onChange={onChange} />
+        </div>
       ) : (
         <p className="text-sm text-zinc-500">Registra primero el diagnóstico oncológico para anotar sus consultas médicas.</p>
       )}
