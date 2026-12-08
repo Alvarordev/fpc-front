@@ -33,6 +33,8 @@ export type DashboardSatisfaction =
   components["schemas"]["DashboardSatisfactionResponseDto"]
 export type DashboardProgramStatus =
   components["schemas"]["DashboardProgramStatusResponseDto"]
+export type DashboardMonitoring =
+  components["schemas"]["DashboardMonitoringResponseDto"]
 
 export const dashboardApi = {
   async get(query: DashboardQuery): Promise<Dashboard> {
@@ -127,6 +129,18 @@ export const dashboardIndicatorsApi = {
     )
     if (!data)
       throw apiErrorFromBody(error, response.status, "No se pudo obtener el estado del programa")
+    return data
+  },
+
+  async getMonitoring(
+    query: DashboardIndicatorQuery,
+  ): Promise<DashboardMonitoring> {
+    const { data, error, response } = await api.GET(
+      "/dashboard/indicators/monitoring",
+      { params: { query } },
+    )
+    if (!data)
+      throw apiErrorFromBody(error, response.status, "No se pudo obtener el monitoreo")
     return data
   },
 

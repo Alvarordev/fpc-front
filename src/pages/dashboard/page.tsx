@@ -8,6 +8,7 @@ import { monthName, periodTitle } from "./_lib/dashboard-period"
 import { DashboardFilterBar } from "./_components/dashboard-filter-bar"
 import { DashboardKpis } from "./_components/dashboard-kpis"
 import { DashboardSatisfaction } from "./_components/dashboard-satisfaction"
+import { Monitoring } from "./_components/monitoring"
 import { EnrollmentBars } from "./_components/enrollment-bars"
 import { ProfileClinical } from "./_components/profile-clinical"
 import { ProfileDemographic } from "./_components/profile-demographic"
@@ -242,6 +243,16 @@ export function DashboardPage() {
             management={indicators.management.data}
           />
         )}
+      {indicators.monitoring.isError && (
+        <IndicatorError message="No se pudieron cargar los indicadores de monitoreo." />
+      )}
+      {indicators.monitoring.data ? (
+        <Monitoring data={indicators.monitoring.data} />
+      ) : (
+        indicators.monitoring.isLoading && (
+          <Skeleton className="h-96 rounded-[20px]" />
+        )
+      )}
       {indicators.satisfaction.isError && (
         <IndicatorError message="No se pudo cargar la satisfacción." />
       )}
