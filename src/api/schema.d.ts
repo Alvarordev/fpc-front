@@ -299,6 +299,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboard/indicators/program-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the cumulative program status at the period end (total, active by phase, deceased, dropout) */
+        get: operations["DashboardController_getProgramStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dashboard/indicators/abandonment": {
         parameters: {
             query?: never;
@@ -3230,6 +3247,28 @@ export interface components {
             interruptedAdverseReaction: number;
             palliativeNoActiveTreatment: number;
         };
+        DashboardActiveByPhaseDto: {
+            /** @description Active patients in phase CANCER_DIAGNOSIS. */
+            cancerDiagnosis: number;
+            /** @description Active patients in phase SIGNS_AND_SYMPTOMS. */
+            signsAndSymptoms: number;
+            /** @description Active patients in phase ANNUAL_CHECKUP. */
+            annualCheckup: number;
+            /** @description Active patients without a health phase. */
+            unknown: number;
+        };
+        DashboardProgramStatusResponseDto: {
+            meta: components["schemas"]["DashboardIndicatorMetaDto"];
+            /** @description Patients enrolled since the program start until the period end: active + deceased + dropout. */
+            total: number;
+            /** @description Patients active or reactivated at the period end. */
+            active: number;
+            activeByPhase: components["schemas"]["DashboardActiveByPhaseDto"];
+            /** @description Inactive at the period end with reason DECEASED. */
+            deceased: number;
+            /** @description Inactive at the period end for any reason other than DECEASED (voluntary, unlocatable, transferred out, other). */
+            dropout: number;
+        };
         DashboardAbandonmentResponseDto: {
             meta: components["schemas"]["DashboardIndicatorMetaDto"];
             dropoutReasons: components["schemas"]["DashboardIndicatorDistributionDto"];
@@ -3605,6 +3644,10 @@ export interface components {
             changeReason?: string;
             /** @description Temporary client reference used to associate treatments; required by enrollments */
             clientRef?: string;
+            /** @description Whether the patient attends medical consultations for this diagnosis. When any diagnosis sends it, consultations are registered per diagnosis: one medical appointment (diagnosisRef) for each attending diagnosis and a note for each that is not; the enrollment-level answer is derived from them. */
+            attendingConsultations?: boolean;
+            /** @description Why the patient does not attend consultations for this diagnosis */
+            notAttendingConsultationsNote?: string;
         };
         CreateTreatmentMedicationDto: {
             name: string;
@@ -3688,6 +3731,8 @@ export interface components {
             reminderAt?: string;
             /** @enum {string} */
             reminderChannel?: "EMAIL" | "MANUAL";
+            /** @description clientRef of the enrollment diagnosis this consultation is for */
+            diagnosisRef?: string;
         };
         EnrollmentAddressDto: {
             /** @enum {string} */
@@ -4342,6 +4387,8 @@ export interface components {
             /** Format: uuid */
             healthCenterId: string | null;
             healthCenterName: string | null;
+            /** Format: uuid */
+            diagnosisId: string | null;
             specialty: string;
             /** Format: date */
             appointmentDate: string | null;
@@ -4788,6 +4835,9 @@ export interface components {
             waitTimeForDiagnosis: components["schemas"]["DurationResponseDto"] | null;
             hasMedicalReport: boolean;
             isSepaActiveReferral: boolean | null;
+            /** @description Whether the patient attends medical consultations for this diagnosis */
+            attendingConsultations: boolean | null;
+            notAttendingConsultationsNote: string | null;
             isCurrent: boolean;
             changeReason: string | null;
             /** Format: date-time */
@@ -4882,6 +4932,8 @@ export interface components {
             /** Format: uuid */
             healthCenterId: string | null;
             healthCenterName?: string | null;
+            /** Format: uuid */
+            diagnosisId: string | null;
             specialty: string;
             /** Format: date */
             appointmentDate: string | null;
@@ -5252,6 +5304,8 @@ export interface components {
             healthCenterId?: string;
             /** Format: uuid */
             referredHealthCenterId?: string;
+            /** Format: uuid */
+            diagnosisId?: string;
             specialty: string;
             specialtyOther?: string;
             appointmentDate?: string;
@@ -6380,6 +6434,10 @@ export interface components {
             changeReason?: string;
             /** @description Temporary client reference used to associate treatments; required by enrollments */
             clientRef?: string;
+            /** @description Whether the patient attends medical consultations for this diagnosis. When any diagnosis sends it, consultations are registered per diagnosis: one medical appointment (diagnosisRef) for each attending diagnosis and a note for each that is not; the enrollment-level answer is derived from them. */
+            attendingConsultations?: boolean;
+            /** @description Why the patient does not attend consultations for this diagnosis */
+            notAttendingConsultationsNote?: string;
             /** Format: uuid */
             id?: string;
         };
@@ -6603,6 +6661,11 @@ export interface components {
             healthCenterId?: string;
             /** Format: uuid */
             referredHealthCenterId?: string;
+            /**
+             * Format: uuid
+             * @description Diagnosis of the patient this consultation is for
+             */
+            diagnosisId?: string;
             specialty: string;
             /** Format: date */
             appointmentDate?: string;
@@ -6665,6 +6728,11 @@ export interface components {
             healthCenterId?: string;
             /** Format: uuid */
             referredHealthCenterId?: string;
+            /**
+             * Format: uuid
+             * @description Diagnosis of the patient this consultation is for
+             */
+            diagnosisId?: string;
             specialty: string;
             /** Format: date */
             appointmentDate?: string;
@@ -8223,6 +8291,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardAdherenceResponseDto"];
+                };
+            };
+            /** @description The indicator period or timezone is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Administrator or foundation role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DashboardController_getProgramStatus: {
+        parameters: {
+            query?: {
+                period?: "month" | "year";
+                year?: number;
+                /** @description Required with period=month and year. Month is one-based. */
+                month?: number;
+                /** @description Inclusive Lima calendar date. Use with to as an alternative to period/year/month. */
+                from?: string;
+                /** @description Exclusive Lima calendar date. Use with from. */
+                to?: string;
+                /** @description Only America/Lima is supported. */
+                timezone?: "America/Lima";
+                /** @description all_active: patients enrolled before the period end whose last activity event at that moment is ACTIVE/REACTIVE. active_in_period: those of all_active with an enrollment, completed follow-up or psycho-oncology session in the period. enrolled_in_period: first enrollment inside the period, whatever their status. */
+                population?: "all_active" | "active_in_period" | "enrolled_in_period";
+                /** @description Residence department of the primary address (catalog value, case and spaces ignored). */
+                department?: string;
+                /** @description Primary health center of the patient. */
+                healthCenterId?: string;
+                /** @description Patients with at least one follow-up handled by this agent. */
+                agentId?: string;
+                /** @description Current health phase of the patient. */
+                healthPhase?: "CANCER_DIAGNOSIS" | "ANNUAL_CHECKUP" | "SIGNS_AND_SYMPTOMS";
+                /** @description Current health subcategory of the patient. */
+                healthSubcategory?: "SIGNS_AND_SYMPTOMS_PATIENT" | "ACTIVE_TREATMENT" | "UNDER_CONTROLS" | "TREATMENT_ABANDONED" | "PALLIATIVE_NO_ACTIVE_TREATMENT" | "CANCER_RULED_OUT";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardProgramStatusResponseDto"];
                 };
             };
             /** @description The indicator period or timezone is invalid */

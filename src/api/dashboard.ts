@@ -31,6 +31,8 @@ export type DashboardAbandonment =
   components["schemas"]["DashboardAbandonmentResponseDto"]
 export type DashboardSatisfaction =
   components["schemas"]["DashboardSatisfactionResponseDto"]
+export type DashboardProgramStatus =
+  components["schemas"]["DashboardProgramStatusResponseDto"]
 
 export const dashboardApi = {
   async get(query: DashboardQuery): Promise<Dashboard> {
@@ -113,6 +115,18 @@ export const dashboardIndicatorsApi = {
     )
     if (!data)
       throw apiErrorFromBody(error, response.status, "No se pudo obtener los indicadores de abandono")
+    return data
+  },
+
+  async getProgramStatus(
+    query: DashboardIndicatorQuery,
+  ): Promise<DashboardProgramStatus> {
+    const { data, error, response } = await api.GET(
+      "/dashboard/indicators/program-status",
+      { params: { query } },
+    )
+    if (!data)
+      throw apiErrorFromBody(error, response.status, "No se pudo obtener el estado del programa")
     return data
   },
 
