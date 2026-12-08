@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query"
 import { patientsApi } from "@/api/patients"
+import { isDeceased } from "@/lib/patient-deceased"
 
 export type DniLookupState =
   | "idle"
   | "loading"
   | "none"
   | "reenroll"
+  | "deceased"
   | "blocked"
   | "prospect"
 
@@ -31,6 +33,7 @@ export function useEnrollmentDniLookup(
   if (!enabled) state = "idle"
   else if (query.isFetching && !match) state = "loading"
   else if (!match) state = "none"
+  else if (isDeceased(match)) state = "deceased"
   else if (
     match.activityStatus === "INACTIVE" ||
     match.healthSubcategory === "CANCER_RULED_OUT"
