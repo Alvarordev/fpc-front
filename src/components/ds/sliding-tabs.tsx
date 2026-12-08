@@ -48,6 +48,8 @@ export function SlidingTabs<T extends string>({
                 if (el) refs.current.set(o.id, el)
                 else refs.current.delete(o.id)
               }}
+              // Dentro de un formulario, un botón sin tipo lo enviaría.
+              type="button"
               role="tab"
               aria-selected={active}
               onClick={() => onChange(o.id)}
