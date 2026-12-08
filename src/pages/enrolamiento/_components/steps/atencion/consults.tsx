@@ -1,75 +1,106 @@
 import { HEALTH_CENTER } from "@/components/app-catalog-source"
 import { QuestionForm } from "@/components/ds/question-form"
-import { yes, type Group, type Values } from "@/components/ds/questions"
-import { compact } from "@/pages/pacientes/[id]/seguimientos/_components/ficha/answers"
-import type { AddMedicalAppointmentRequest } from "@/types"
-import { useEnrollmentStore } from "../../../_store/enrollment-store"
+import type { Group, Values } from "@/components/ds/questions"
+import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
+import { useEnrollmentStore, type EnrollmentAppointmentDraft, type EnrollmentDiagnosisDraft } from "../../../_store/enrollment-store"
 import { SectionBlock } from "../section-block"
 
-const groups: Group[] = [
-  {
-    title: "Consultas",
-    questions: [
-      { id: "attends", label: "¿Actualmente asiste a sus consultas médicas?", type: "yesno", required: true, wide: true },
-      { id: "center", label: "Establecimiento de las consultas médicas", type: "select", catalog: HEALTH_CENTER, required: true, wide: true, showIf: yes("attends") },
-      { id: "lastDate", label: "Si asiste: ¿cuándo fue su última consulta?", type: "date", showIf: yes("attends") },
-      { id: "specialty", label: "Especialidad de la consulta", type: "select", catalog: "medical_specialty", required: true, showIf: yes("attends") },
-      { id: "nextDate", label: "¿Cuándo es su siguiente consulta?", type: "date", showIf: yes("attends") },
-      { id: "nextSpecialty", label: "Especialidad de la siguiente consulta", type: "select", catalog: "medical_specialty", showIf: yes("attends") },
-      { id: "difficulties", label: "¿Tiene alguna dificultad para sus consultas médicas?", type: "textarea", showIf: yes("attends") },
-      { id: "absentNote", label: "Notas sobre la no asistencia a consultas médicas", type: "textarea", required: true, showIf: (v) => v.attends === "no" },
-    ],
-  },
-]
+// Las consultas médicas se registran por diagnóstico: un paciente puede llegar
+// al enrolamiento con un segundo diagnóstico oncológico y atenderse por cada uno
+// por separado. Cada pregunta lleva el id `<draftId del diagnóstico>:<campo>`.
 
-const EMPTY: AddMedicalAppointmentRequest = {}
+type Field = "attends" | "center" | "lastDate" | "specialty" | "nextDate" | "nextSpecialty" | "difficulties" | "absentNote"
+
+const APPOINTMENT_FIELD: Partial<Record<Field, keyof EnrollmentAppointmentDraft>> = {
+  center: "healthCenterId",
+  lastDate: "appointmentDate",
+  specialty: "specialty",
+  nextDate: "nextAppointmentDate",
+  nextSpecialty: "nextAppointmentSpecialty",
+  difficulties: "difficulties",
+}
+
+function diagnosisGroup(diagnosis: EnrollmentDiagnosisDraft, title: string, description?: string): Group {
+  const id = (field: Field) => `${diagnosis.draftId}:${field}`
+  const attends = (v: Values) => v[id("attends")] === "yes"
+  return {
+    title,
+    description,
+    questions: [
+      { id: id("attends"), label: "¿Actualmente asiste a sus consultas médicas por este diagnóstico?", type: "yesno", required: true, wide: true },
+      { id: id("center"), label: "Establecimiento de las consultas médicas", type: "select", catalog: HEALTH_CENTER, required: true, wide: true, showIf: attends },
+      { id: id("lastDate"), label: "¿Cuándo fue su última consulta?", type: "date", showIf: attends },
+      { id: id("specialty"), label: "Especialidad de la consulta", type: "select", catalog: "medical_specialty", required: true, showIf: attends },
+      { id: id("nextDate"), label: "¿Cuándo es su siguiente consulta?", type: "date", showIf: attends },
+      { id: id("nextSpecialty"), label: "Especialidad de la siguiente consulta", type: "select", catalog: "medical_specialty", showIf: attends },
+      { id: id("difficulties"), label: "¿Tiene alguna dificultad para sus consultas médicas?", type: "textarea", showIf: attends },
+      { id: id("absentNote"), label: "¿Por qué no asiste a consultas por este diagnóstico?", type: "textarea", required: true, showIf: (v) => v[id("attends")] === "no" },
+    ],
+  }
+}
 
 export function ConsultsSection({ embedded = false }: { embedded?: boolean }) {
   const { draft, updateDraft } = useEnrollmentStore()
-  const meta = draft.enrollmentMetadata
-  const appointment = draft.medicalAppointments[0] ?? EMPTY
-  const values = compact({
-    attends: meta.currentlyAttendingConsultations === true ? "yes" : meta.currentlyAttendingConsultations === false ? "no" : null,
-    center: appointment.healthCenterId,
-    lastDate: appointment.appointmentDate,
-    specialty: appointment.specialty,
-    nextDate: appointment.nextAppointmentDate,
-    nextSpecialty: appointment.nextAppointmentSpecialty,
-    difficulties: appointment.difficulties,
-    absentNote: meta.notAttendingConsultationsNote,
-  })
+  const diagnosisCatalog = useCatalog("cancer_diagnosis")
+  const stages = useCatalog("cancer_stage")
+  const diagnoses = draft.diagnoses.filter((item) => item.diagnosis.trim())
+  const appointmentOf = (ref: string) => draft.medicalAppointments.find((item) => item.diagnosisRef === ref)
 
-  function onChange(id: string, value: string | null) {
-    if (id === "attends") {
+  const groups = diagnoses.map((item) =>
+    diagnosisGroup(
+      item,
+      catalogLabel(diagnosisCatalog.data ?? [], item.diagnosis),
+      [item.cancerStage ? catalogLabel(stages.data ?? [], item.cancerStage) : "", item.diagnosisDate ?? ""].filter(Boolean).join(" · ") || undefined,
+    ),
+  )
+
+  const values: Values = {}
+  for (const item of diagnoses) {
+    const appointment = appointmentOf(item.draftId)
+    values[`${item.draftId}:attends`] = item.attendingConsultations === true ? "yes" : item.attendingConsultations === false ? "no" : null
+    values[`${item.draftId}:absentNote`] = item.notAttendingConsultationsNote ?? null
+    for (const [field, key] of Object.entries(APPOINTMENT_FIELD)) values[`${item.draftId}:${field}`] = (appointment?.[key!] as string | null | undefined) ?? null
+  }
+
+  function onChange(questionId: string, value: string | null) {
+    const [ref, field] = questionId.split(":") as [string, Field]
+    const diagnosis = draft.diagnoses.find((item) => item.draftId === ref)
+    if (!diagnosis) return
+    const others = draft.medicalAppointments.filter((item) => item.diagnosisRef !== ref)
+
+    if (field === "attends") {
       const attends = value === "yes"
       updateDraft({
-        enrollmentMetadata: {
-          ...meta,
-          currentlyAttendingConsultations: value == null ? null : attends,
-          notAttendingConsultationsNote: attends ? null : meta.notAttendingConsultationsNote,
-        },
-        medicalAppointments: attends ? [{ ...appointment }] : [],
+        diagnoses: draft.diagnoses.map((item) =>
+          item.draftId === ref
+            ? { ...item, attendingConsultations: value == null ? undefined : attends, notAttendingConsultationsNote: attends ? null : item.notAttendingConsultationsNote }
+            : item,
+        ),
+        // Si deja de asistir, su consulta se descarta; si vuelve, empieza en blanco o con lo ya escrito.
+        medicalAppointments: attends ? [...others, appointmentOf(ref) ?? { diagnosisRef: ref }] : others,
       })
       return
     }
-    if (id === "absentNote") {
-      updateDraft({ enrollmentMetadata: { ...meta, notAttendingConsultationsNote: value } })
+    if (field === "absentNote") {
+      updateDraft({ diagnoses: draft.diagnoses.map((item) => (item.draftId === ref ? { ...item, notAttendingConsultationsNote: value } : item)) })
       return
     }
-    const patch: Partial<AddMedicalAppointmentRequest> = {
-      center: { healthCenterId: value },
-      lastDate: { appointmentDate: value },
-      specialty: { specialty: value },
-      nextDate: { nextAppointmentDate: value },
-      nextSpecialty: { nextAppointmentSpecialty: value },
-      difficulties: { difficulties: value },
-    }[id] ?? {}
-    updateDraft({ medicalAppointments: [{ ...appointment, ...patch }] })
+    const key = APPOINTMENT_FIELD[field]
+    if (!key) return
+    updateDraft({ medicalAppointments: [...others, { ...(appointmentOf(ref) ?? { diagnosisRef: ref }), [key]: value }] })
   }
 
   return (
-    <SectionBlock embedded={embedded} title="Consultas médicas">
-      <QuestionForm groups={groups} values={values as Values} showMissing={false} onChange={onChange} />
+    <SectionBlock
+      embedded={embedded}
+      title="Consultas médicas"
+      description={diagnoses.length > 1 ? "Registra las consultas de cada diagnóstico por separado." : undefined}
+    >
+      {diagnoses.length ? (
+        <QuestionForm groups={groups} values={values} showMissing={false} onChange={onChange} />
+      ) : (
+        <p className="text-sm text-zinc-500">Registra primero el diagnóstico oncológico para anotar sus consultas médicas.</p>
+      )}
     </SectionBlock>
   )
 }
