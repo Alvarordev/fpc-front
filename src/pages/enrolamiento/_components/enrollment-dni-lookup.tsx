@@ -32,6 +32,17 @@ export function EnrollmentDniLookup({
     )
   }
 
+  if (state === "deceased") {
+    return (
+      <InlineAlert tone="warning">
+        Este documento es de un paciente fallecido; no se puede reenrolar.{" "}
+        <Link className="font-medium underline" to={`/pacientes/${match.id}`}>
+          Abrir la ficha de {match.fullName}
+        </Link>
+      </InlineAlert>
+    )
+  }
+
   if (state === "prospect") {
     return (
       <InlineAlert>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { isDeceased } from "@/lib/patient-deceased"
 import { useNavigate, useParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft } from "lucide-react"
@@ -186,7 +187,8 @@ export function FollowUpContent() {
   // Un seguimiento de reenrolamiento abierto de un paciente inactivo registra el reenrolamiento al completarse.
   // Un prospecto aún no tiene ficha clínica: se registra al enrolarlo, no en un seguimiento.
   const isProspect = patient?.status === "UNENROLLED"
-  const registersReenrollment = followUp.purpose === "REENROLLMENT" && patient?.activityStatus === "INACTIVE"
+  // Un fallecido no se reenrola (ticket 31): el seguimiento se cierra como uno más.
+  const registersReenrollment = followUp.purpose === "REENROLLMENT" && patient?.activityStatus === "INACTIVE" && !isDeceased(patient)
   const reenrollmentBlocker = registersReenrollment ? reenrollmentMissing(reenrollment) : null
   const selectedSeries = selectedTreatment && patient ? groupTreatmentSeries(patient.treatments).find((s) => s.seriesId === selectedTreatment.seriesId) : undefined
   const viewDiagnosis = (diagnosis: PatientDiagnosis) => {

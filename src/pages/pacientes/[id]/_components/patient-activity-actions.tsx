@@ -10,6 +10,7 @@ import { Panel } from "@/components/ds/card"
 import { ChoiceGroup, Field, SelectField, TextInput } from "@/components/ds/form"
 import { Modal } from "@/components/ds/modal"
 import { followUpPurposeLabels } from "@/lib/follow-up-labels"
+import { isDeceased } from "@/lib/patient-deceased"
 import { useAuthStore } from "@/store/auth-store"
 import { useStartReenrollment } from "../../_hooks/use-start-reenrollment"
 import { formatDate } from "../_lib/ficha-format"
@@ -33,6 +34,8 @@ export function PatientActivityActions({ patient }: { patient: PatientDetailsRes
   const [open, setOpen] = useState(false)
   const reenroll = useStartReenrollment(patient.id)
   if (!canManage) return null
+  // Un fallecido no se reenrola: la ficha queda sin acción de baja ni de reenrolamiento.
+  if (isDeceased(patient)) return null
   if (patient.activityStatus === "INACTIVE") {
     // El agente se asigna el seguimiento; admin y fundación eligen a quién.
     const choosesAgent = role !== "AGENT"

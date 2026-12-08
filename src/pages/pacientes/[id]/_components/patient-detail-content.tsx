@@ -16,6 +16,7 @@ import { getAge } from "@/pages/enrolamiento/_utils/patient-age"
 import { useAuthStore } from "@/store/auth-store"
 import { usePatient } from "../_hooks/use-patient"
 import { usePatientAlerts } from "../_hooks/use-patient-alerts"
+import { isDeceased } from "@/lib/patient-deceased"
 import { formatDate, relativeDay } from "../_lib/ficha-format"
 import { getPatientTab, isPatientTab, withPatientTab, type PatientTab } from "../_lib/patient-tabs"
 import { buildEnrollmentPrefill } from "../_utils/build-enrollment-prefill"
@@ -149,10 +150,16 @@ export function PatientDetailContent() {
               {a.title}
             </InlineAlert>
           ))}
-          {patient.activityStatus === "INACTIVE" && (
-            <InlineAlert tone="warning" aside={patient.deactivatedAt ? `Desde ${relativeDay(patient.deactivatedAt)}` : undefined}>
-              Paciente inactivo. Para que vuelva al programa, usa Reenrolar: se crea un seguimiento para registrar el motivo y sus datos.
+          {isDeceased(patient) ? (
+            <InlineAlert tone="neutral" aside={patient.deceasedAt ? `El ${formatDate(patient.deceasedAt)}` : undefined}>
+              Paciente fallecido. Su ficha queda como registro y no se puede reenrolar.
             </InlineAlert>
+          ) : (
+            patient.activityStatus === "INACTIVE" && (
+              <InlineAlert tone="warning" aside={patient.deactivatedAt ? `Desde ${relativeDay(patient.deactivatedAt)}` : undefined}>
+                Paciente inactivo. Para que vuelva al programa, usa Reenrolar: se crea un seguimiento para registrar el motivo y sus datos.
+              </InlineAlert>
+            )
           )}
         </section>
 
