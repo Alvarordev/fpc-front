@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CoverageCard } from "./_components/coverage-card"
 import { DashboardCrossTable } from "./_components/dashboard-cross-table"
 import { DashboardControls } from "./_components/dashboard-controls"
-import { periodTitle } from "./_lib/dashboard-period"
+import { monthName, periodTitle } from "./_lib/dashboard-period"
 import { DashboardFilterBar } from "./_components/dashboard-filter-bar"
 import { DashboardKpis } from "./_components/dashboard-kpis"
 import { DashboardSatisfaction } from "./_components/dashboard-satisfaction"
@@ -12,6 +12,7 @@ import { EnrollmentBars } from "./_components/enrollment-bars"
 import { ProfileClinical } from "./_components/profile-clinical"
 import { ProfileDemographic } from "./_components/profile-demographic"
 import { ProfileProgram } from "./_components/profile-program"
+import { ProgramStatus } from "./_components/program-status"
 import { RegionalIndicatorsMap } from "./_components/regional-indicators-map"
 import {
   createDepartmentIndicatorMap,
@@ -52,6 +53,11 @@ export function DashboardPage() {
     : null
   const title = periodTitle(filters.period, filters.year, filters.month)
   const customRange = hasCustomRange(filters)
+  const closingLabel = customRange
+    ? `el ${formatDay(filters.to)}`
+    : filters.period === "month"
+      ? `el cierre de ${monthName(filters.month).toLowerCase()} de ${filters.year}`
+      : `el cierre de ${filters.year}`
 
   function updateFilters(patch: Partial<DashboardFilterState>) {
     const next = writeDashboardFilters({ ...filters, ...patch })
@@ -114,6 +120,19 @@ export function DashboardPage() {
             }
             sessions={data.summary.sessions}
           />
+          {indicators.programStatus.isError && (
+            <IndicatorError message="No se pudo cargar el estado del programa." />
+          )}
+          {indicators.programStatus.data ? (
+            <ProgramStatus
+              data={indicators.programStatus.data}
+              closingLabel={closingLabel}
+            />
+          ) : (
+            !indicators.programStatus.isError && (
+              <Skeleton className="h-72 rounded-[20px]" />
+            )
+          )}
           <section className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
             <EnrollmentBars data={data.trend} period={filters.period} />
             {indicators.epidemiology.data ? (
@@ -236,6 +255,11 @@ export function DashboardPage() {
 
 function IndicatorError({ message }: { message: string }) {
   return <InlineAlert>{message} Recarga la página para intentar de nuevo.</InlineAlert>
+}
+
+function formatDay(value: string) {
+  const [year, month, day] = value.split("-")
+  return `${day}/${month}/${year}`
 }
 
 function Loading() {

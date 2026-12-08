@@ -48,6 +48,12 @@ export function useDashboardIndicators(
     staleTime: 30_000,
     enabled: enabled && !territoryOnly,
   })
+  const programStatus = useQuery({
+    queryKey: ["dashboard-indicators", "program-status", ...key],
+    queryFn: () => dashboardIndicatorsApi.getProgramStatus(query),
+    staleTime: 30_000,
+    enabled: enabled && !territoryOnly,
+  })
   const satisfaction = useQuery({
     queryKey: ["dashboard-indicators", "satisfaction", ...key],
     queryFn: () => dashboardIndicatorsApi.getSatisfaction(query),
@@ -63,5 +69,6 @@ export function useDashboardIndicators(
     adherence,
     abandonment,
     satisfaction,
+    programStatus,
   }
 }
