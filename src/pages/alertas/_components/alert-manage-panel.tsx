@@ -152,6 +152,7 @@ export function AlertManagePanel({ alert }: { alert: Alert }) {
                     {" "}
                     · {new Date(report.reportedAt).toLocaleDateString("es-PE")}
                   </span>
+                  {report.patientContext && <p className="mt-0.5 text-zinc-500">{report.patientContext}</p>}
                 </li>
               ))}
             </ul>

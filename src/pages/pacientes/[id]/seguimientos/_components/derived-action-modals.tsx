@@ -98,7 +98,7 @@ export function DerivedActionModal(props: Props) {
         onSubmit={(v) => {
           if ((v.title ?? "").trim().length < 3) return toast.error("Escribe un título más claro")
           if ((v.description ?? "").trim().length < 5) return toast.error("Detalla un poco más el problema")
-          store.setAlert({ healthCenterId: v.healthCenterId!, category: v.category!, severity: v.severity as "HIGH" | "MEDIUM" | "LOW", title: v.title!.trim(), description: v.description!.trim() })
+          store.setAlert({ healthCenterId: v.healthCenterId!, category: v.category!, severity: v.severity as "HIGH" | "MEDIUM" | "LOW", title: v.title!.trim(), description: v.description!.trim(), patientContext: v.patientContext?.trim() || undefined })
           onClose()
         }}
       />

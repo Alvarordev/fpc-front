@@ -361,6 +361,7 @@ export async function commitFollowUpDrafts({ patientId, followUp, drafts, nextFo
       description: alertDraft.description,
       severity: alertDraft.severity,
       category: alertDraft.category,
+      patientContext: alertDraft.patientContext,
     })
   }
 

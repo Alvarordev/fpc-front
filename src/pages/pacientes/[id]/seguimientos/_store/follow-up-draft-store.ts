@@ -13,6 +13,7 @@ export interface CreateAlertFormValues {
   description: string
   severity: "HIGH" | "MEDIUM" | "LOW"
   category: string
+  patientContext?: string
 }
 
 export interface ReminderDraft {

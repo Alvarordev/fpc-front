@@ -44,6 +44,7 @@ function ReportAlertForm({ onClose }: { onClose: () => void }) {
         severity: values.severity as "HIGH" | "MEDIUM" | "LOW",
         title,
         description,
+        patientContext: values.patientContext?.trim() || undefined,
       })
       toast.success("Incidencia reportada")
       onClose()
