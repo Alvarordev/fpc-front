@@ -316,6 +316,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboard/indicators/monitoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get call center monitoring indicators (calls, calls per day, effective and ineffective messages) */
+        get: operations["DashboardController_getMonitoring"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dashboard/indicators/abandonment": {
         parameters: {
             query?: never;
@@ -3268,6 +3285,42 @@ export interface components {
             deceased: number;
             /** @description Inactive at the period end for any reason other than DECEASED (voluntary, unlocatable, transferred out, other). */
             dropout: number;
+        };
+        DashboardCallsByDayDto: {
+            /**
+             * Format: date
+             * @description Day in America/Lima.
+             */
+            date: string;
+            /** @description Calls made that day. */
+            count: number;
+        };
+        DashboardMonitoringResponseDto: {
+            meta: components["schemas"]["DashboardIndicatorMetaDto"];
+            /** @description Total contacts: contact attempts by CALL or VIDEO_CALL in the period. */
+            calls: number;
+            /** @description Calls per day in America/Lima, every day of the period with 0 where there were none. */
+            callsByDay: components["schemas"]["DashboardCallsByDayDto"][];
+            /** @description Calls divided by the number of days of the period. */
+            avgCallsPerDay: number;
+            /** @description Calls with outcome CONTACTED, including orientation calls. */
+            effectiveCalls: number;
+            /** @description Subset of effectiveCalls made to a prospect referred to another institution. */
+            orientationCalls: number;
+            /** @description Calls with outcome NO_ANSWER. */
+            unansweredCalls: number;
+            /** @description Calls with outcome WRONG_NUMBER or REJECTED: calls = effectiveCalls + unansweredCalls + otherFailedCalls. */
+            otherFailedCalls: number;
+            /** @description remindersSent + effectiveFollowUpMessages + orientationMessages. */
+            effectiveMessages: number;
+            /** @description Reminders with sent_at inside the period. */
+            remindersSent: number;
+            /** @description WhatsApp attempts with outcome CONTACTED that are not orientation. */
+            effectiveFollowUpMessages: number;
+            /** @description WhatsApp attempts with outcome CONTACTED made to a prospect referred to another institution. */
+            orientationMessages: number;
+            /** @description WhatsApp attempts with outcome other than CONTACTED (includes WhatsApp calls, which share the channel). */
+            ineffectiveMessages: number;
         };
         DashboardAbandonmentResponseDto: {
             meta: components["schemas"]["DashboardIndicatorMetaDto"];
@@ -8354,6 +8407,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardProgramStatusResponseDto"];
+                };
+            };
+            /** @description The indicator period or timezone is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Administrator or foundation role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DashboardController_getMonitoring: {
+        parameters: {
+            query?: {
+                period?: "month" | "year";
+                year?: number;
+                /** @description Required with period=month and year. Month is one-based. */
+                month?: number;
+                /** @description Inclusive Lima calendar date. Use with to as an alternative to period/year/month. */
+                from?: string;
+                /** @description Exclusive Lima calendar date. Use with from. */
+                to?: string;
+                /** @description Only America/Lima is supported. */
+                timezone?: "America/Lima";
+                /** @description all_active: patients enrolled before the period end whose last activity event at that moment is ACTIVE/REACTIVE. active_in_period: those of all_active with an enrollment, completed follow-up or psycho-oncology session in the period. enrolled_in_period: first enrollment inside the period, whatever their status. */
+                population?: "all_active" | "active_in_period" | "enrolled_in_period";
+                /** @description Residence department of the primary address (catalog value, case and spaces ignored). */
+                department?: string;
+                /** @description Primary health center of the patient. */
+                healthCenterId?: string;
+                /** @description Patients with at least one follow-up handled by this agent. */
+                agentId?: string;
+                /** @description Current health phase of the patient. */
+                healthPhase?: "CANCER_DIAGNOSIS" | "ANNUAL_CHECKUP" | "SIGNS_AND_SYMPTOMS";
+                /** @description Current health subcategory of the patient. */
+                healthSubcategory?: "SIGNS_AND_SYMPTOMS_PATIENT" | "ACTIVE_TREATMENT" | "UNDER_CONTROLS" | "TREATMENT_ABANDONED" | "PALLIATIVE_NO_ACTIVE_TREATMENT" | "CANCER_RULED_OUT";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardMonitoringResponseDto"];
                 };
             };
             /** @description The indicator period or timezone is invalid */
