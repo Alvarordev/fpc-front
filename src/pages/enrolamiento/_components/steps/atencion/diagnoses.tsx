@@ -40,7 +40,10 @@ export function DiagnosesSection({ embedded = false, historical = false }: { emb
       toast.error("Quita primero los tratamientos de este diagnóstico")
       return
     }
-    updateDraft({ diagnoses: draft.diagnoses.filter((item) => item.draftId !== id) })
+    updateDraft({
+      diagnoses: draft.diagnoses.filter((item) => item.draftId !== id),
+      medicalAppointments: draft.medicalAppointments.filter((item) => item.diagnosisRef !== id),
+    })
   }
 
   return (

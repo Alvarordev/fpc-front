@@ -84,7 +84,8 @@ export interface EnrollmentDraft {
   diagnoses: EnrollmentDiagnosisDraft[]
   treatments: EnrollmentTreatmentDraft[]
   addresses: EnrollmentAddressRequest[]
-  medicalAppointments: AddMedicalAppointmentRequest[]
+  /** Una consulta por cada diagnóstico al que el paciente asiste (`diagnosisRef`). */
+  medicalAppointments: EnrollmentAppointmentDraft[]
   familyPreventionTalkInterests: FamilyPreventionTalkInterestRequest[]
   psychooncologySupportAssessment: PsychooncologySupportAssessmentRequest
   sisAffiliation: AddSisAffiliationRequest
@@ -131,6 +132,14 @@ export type EnrollmentDiagnosisDraft = AddDiagnosisRequest & {
   remembersWaitTimeForDiagnosis?: boolean
   /** UI-only; answer when the wait time isn't remembered as an amount. */
   waitTimeRecall?: FixedWaitTimeRecall
+  /** Si el paciente asiste a sus consultas médicas por este diagnóstico. */
+  attendingConsultations?: boolean
+  notAttendingConsultationsNote?: string | null
+}
+
+/** Consulta médica del enrolamiento, ligada al diagnóstico por el que se atiende. */
+export type EnrollmentAppointmentDraft = AddMedicalAppointmentRequest & {
+  diagnosisRef?: string
 }
 
 export type EnrollmentTreatmentDraft = Omit<
@@ -459,10 +468,14 @@ function normalizeDraft(
     },
     insurance: { ...DEFAULT_DRAFT.insurance, ...draft?.insurance },
     symptomReport: normalizeSymptomReport(legacySymptoms),
-    diagnoses,
     treatments,
     addresses: migratedAddresses,
-    medicalAppointments: raw?.medicalAppointments ?? [],
+    ...consultationsByDiagnosis(
+      diagnoses,
+      raw?.medicalAppointments ?? [],
+      raw?.enrollmentMetadata?.currentlyAttendingConsultations,
+      raw?.enrollmentMetadata?.notAttendingConsultationsNote,
+    ),
     familyPreventionTalkInterests: (raw?.familyPreventionTalkInterests ?? []).map((item) => {
       const legacy = item as { talk?: string; talkName?: string }
       return { ...item, talk: legacy.talk || legacy.talkName || "" }
@@ -653,3 +666,22 @@ export const useEnrollmentStore = create<EnrollmentState>()(
     },
   ),
 )
+
+/**
+ * Borradores guardados antes de registrar las consultas por diagnóstico: con un
+ * solo diagnóstico, la respuesta general y la consulta pasan a ser de él.
+ */
+function consultationsByDiagnosis(
+  diagnoses: EnrollmentDiagnosisDraft[],
+  appointments: EnrollmentAppointmentDraft[],
+  attending: boolean | null | undefined,
+  note: string | null | undefined,
+): Pick<EnrollmentDraft, "diagnoses" | "medicalAppointments"> {
+  const only = diagnoses.length === 1 ? diagnoses[0] : undefined
+  if (!only || only.attendingConsultations !== undefined || typeof attending !== "boolean")
+    return { diagnoses, medicalAppointments: appointments }
+  return {
+    diagnoses: [{ ...only, attendingConsultations: attending, notAttendingConsultationsNote: attending ? null : (note ?? null) }],
+    medicalAppointments: appointments.slice(0, 1).map((item) => ({ ...item, diagnosisRef: item.diagnosisRef ?? only.draftId })),
+  }
+}

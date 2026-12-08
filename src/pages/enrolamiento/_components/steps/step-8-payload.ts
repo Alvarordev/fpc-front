@@ -156,6 +156,11 @@ export function buildEnrollmentPayload({
       throw new Error(`Completa el diagnóstico ${index + 1}`)
     return {
       clientRef: diagnosis.draftId,
+      attendingConsultations: diagnosis.attendingConsultations,
+      notAttendingConsultationsNote:
+        diagnosis.attendingConsultations === false
+          ? value(diagnosis.notAttendingConsultationsNote)
+          : undefined,
       mode: "PARALLEL" as const,
       diagnosis: diagnosis.diagnosis.trim(),
       specificDiagnosis: value(diagnosis.specificDiagnosis),
@@ -328,48 +333,32 @@ export function buildEnrollmentPayload({
   const hasTreatment = treatmentPayloads.length > 0
   const consultationStatus = draft.symptomReport.consultationStatus ?? undefined
   const symptom = draft.symptomReport
-  const usesAppointment =
-    healthPhase === "CANCER_DIAGNOSIS" &&
-    meta.currentlyAttendingConsultations === true
-  const appointment = usesAppointment
-    ? draft.medicalAppointments.find(
-        (item) =>
-          value(item.specialty) ||
-          value(item.difficulties) ||
-          value(item.appointmentDate) ||
-          value(item.nextAppointmentDate) ||
-          value(item.nextAppointmentSpecialty) ||
-          value(item.healthCenterId) ||
-          item.hasReferralSheet !== undefined,
-      )
-    : undefined
+  // Consultas médicas por diagnóstico: cada diagnóstico al que asiste lleva su
+  // consulta; al que no, una nota.
+  const consultations = diagnosisDrafts.map((diagnosis, index) => {
+    const label = diagnosisDrafts.length > 1 ? ` del diagnóstico ${index + 1}` : ""
+    if (typeof diagnosis.attendingConsultations !== "boolean")
+      throw new Error(`Indica si asiste a sus consultas médicas${label}`)
+    if (!diagnosis.attendingConsultations) {
+      if (!value(diagnosis.notAttendingConsultationsNote))
+        throw new Error(`Indica por qué no asiste a consultas médicas${label}`)
+      return undefined
+    }
+    const appointment = draft.medicalAppointments.find(
+      (item) => item.diagnosisRef === diagnosis.draftId,
+    )
+    if (!value(appointment?.healthCenterId))
+      throw new Error(`Indica el establecimiento de las consultas médicas${label}`)
+    if (!value(appointment?.specialty))
+      throw new Error(`Indica la especialidad de la consulta${label}`)
+    return { diagnosisRef: diagnosis.draftId, appointment: appointment! }
+  })
+  const appointments = consultations.filter(
+    (item): item is NonNullable<typeof item> => Boolean(item),
+  )
   if (healthPhase === "CANCER_DIAGNOSIS") {
-    if (typeof meta.currentlyAttendingConsultations !== "boolean")
-      throw new Error("Indica si actualmente asiste a sus consultas médicas")
     if (typeof meta.currentlyReceivingTreatment !== "boolean")
       throw new Error("Indica si actualmente recibe tratamiento médico")
-    if (
-      meta.currentlyAttendingConsultations === true &&
-      draft.medicalAppointments.length !== 1
-    ) {
-      throw new Error("Completa los datos de las consultas médicas")
-    }
-  }
-  if (
-    healthPhase === "CANCER_DIAGNOSIS" &&
-    meta.currentlyAttendingConsultations === true &&
-    !value(appointment?.healthCenterId)
-  ) {
-    throw new Error("Indica el establecimiento de las consultas médicas")
-  }
-  if (
-    healthPhase === "CANCER_DIAGNOSIS" &&
-    meta.currentlyAttendingConsultations === false &&
-    !value(meta.notAttendingConsultationsNote)
-  ) {
-    throw new Error(
-      "Indica las notas sobre la no asistencia a consultas médicas",
-    )
   }
   if (
     healthPhase === "CANCER_DIAGNOSIS" &&
@@ -378,12 +367,6 @@ export function buildEnrollmentPayload({
   ) {
     throw new Error("Indica el motivo por el que no recibe tratamiento")
   }
-  if (
-    healthPhase === "CANCER_DIAGNOSIS" &&
-    appointment &&
-    !value(appointment.specialty)
-  )
-    throw new Error("Indica la especialidad de la consulta")
   if (healthPhase === "SIGNS_AND_SYMPTOMS") {
     if (symptom.hasDiscomfort === undefined)
       throw new Error("Indica si presenta algún malestar o dolor")
@@ -453,8 +436,6 @@ export function buildEnrollmentPayload({
         throw new Error("Indica cuál diagnóstico le han brindado")
     }
   }
-  const appointmentToSend =
-    healthPhase === "CANCER_DIAGNOSIS" ? appointment : undefined
   const addresses = draft.addresses
     .map((address) => {
       const { asksAddress, fields } = housingPayloadFields(address)
@@ -610,10 +591,11 @@ export function buildEnrollmentPayload({
     ...(hasDiagnosis ? { diagnoses: diagnosisPayloads } : {}),
     ...(hasTreatment ? { treatments: treatmentPayloads } : {}),
     ...(addresses.length ? { addresses } : {}),
-    ...(appointmentToSend
+    ...(appointments.length
       ? {
-          medicalAppointments: [
-            {
+          medicalAppointments: appointments.map(
+            ({ diagnosisRef, appointment: appointmentToSend }) => ({
+              diagnosisRef,
               specialty: value(appointmentToSend.specialty)!,
               healthCenterId: value(appointmentToSend.healthCenterId),
               appointmentDate: value(appointmentToSend.appointmentDate),
@@ -638,8 +620,8 @@ export function buildEnrollmentPayload({
                   : consultationStatus === "SCHEDULED"
                     ? false
                     : (appointmentToSend.isFirstConsultation ?? undefined),
-            },
-          ],
+            }),
+          ),
         }
       : {}),
     ...(healthPhase === "SIGNS_AND_SYMPTOMS" &&
@@ -753,20 +735,7 @@ export function buildEnrollmentPayload({
           },
         }
       : {}),
-    ...(healthPhase === "CANCER_DIAGNOSIS" &&
-    typeof meta.currentlyAttendingConsultations === "boolean"
-      ? {
-          currentlyAttendingConsultations: meta.currentlyAttendingConsultations,
-        }
-      : {}),
-    ...(healthPhase === "CANCER_DIAGNOSIS" &&
-    meta.currentlyAttendingConsultations === false
-      ? {
-          notAttendingConsultationsNote: value(
-            meta.notAttendingConsultationsNote,
-          ),
-        }
-      : {}),
+    // La respuesta general la deriva el backend de la de cada diagnóstico.
     ...(healthPhase === "CANCER_DIAGNOSIS" &&
     typeof meta.currentlyReceivingTreatment === "boolean"
       ? {

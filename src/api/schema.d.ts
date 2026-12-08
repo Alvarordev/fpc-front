@@ -3605,6 +3605,10 @@ export interface components {
             changeReason?: string;
             /** @description Temporary client reference used to associate treatments; required by enrollments */
             clientRef?: string;
+            /** @description Whether the patient attends medical consultations for this diagnosis. When any diagnosis sends it, consultations are registered per diagnosis: one medical appointment (diagnosisRef) for each attending diagnosis and a note for each that is not; the enrollment-level answer is derived from them. */
+            attendingConsultations?: boolean;
+            /** @description Why the patient does not attend consultations for this diagnosis */
+            notAttendingConsultationsNote?: string;
         };
         CreateTreatmentMedicationDto: {
             name: string;
@@ -3688,6 +3692,8 @@ export interface components {
             reminderAt?: string;
             /** @enum {string} */
             reminderChannel?: "EMAIL" | "MANUAL";
+            /** @description clientRef of the enrollment diagnosis this consultation is for */
+            diagnosisRef?: string;
         };
         EnrollmentAddressDto: {
             /** @enum {string} */
@@ -4342,6 +4348,8 @@ export interface components {
             /** Format: uuid */
             healthCenterId: string | null;
             healthCenterName: string | null;
+            /** Format: uuid */
+            diagnosisId: string | null;
             specialty: string;
             /** Format: date */
             appointmentDate: string | null;
@@ -4788,6 +4796,9 @@ export interface components {
             waitTimeForDiagnosis: components["schemas"]["DurationResponseDto"] | null;
             hasMedicalReport: boolean;
             isSepaActiveReferral: boolean | null;
+            /** @description Whether the patient attends medical consultations for this diagnosis */
+            attendingConsultations: boolean | null;
+            notAttendingConsultationsNote: string | null;
             isCurrent: boolean;
             changeReason: string | null;
             /** Format: date-time */
@@ -4882,6 +4893,8 @@ export interface components {
             /** Format: uuid */
             healthCenterId: string | null;
             healthCenterName?: string | null;
+            /** Format: uuid */
+            diagnosisId: string | null;
             specialty: string;
             /** Format: date */
             appointmentDate: string | null;
@@ -5252,6 +5265,8 @@ export interface components {
             healthCenterId?: string;
             /** Format: uuid */
             referredHealthCenterId?: string;
+            /** Format: uuid */
+            diagnosisId?: string;
             specialty: string;
             specialtyOther?: string;
             appointmentDate?: string;
@@ -6380,6 +6395,10 @@ export interface components {
             changeReason?: string;
             /** @description Temporary client reference used to associate treatments; required by enrollments */
             clientRef?: string;
+            /** @description Whether the patient attends medical consultations for this diagnosis. When any diagnosis sends it, consultations are registered per diagnosis: one medical appointment (diagnosisRef) for each attending diagnosis and a note for each that is not; the enrollment-level answer is derived from them. */
+            attendingConsultations?: boolean;
+            /** @description Why the patient does not attend consultations for this diagnosis */
+            notAttendingConsultationsNote?: string;
             /** Format: uuid */
             id?: string;
         };
@@ -6603,6 +6622,11 @@ export interface components {
             healthCenterId?: string;
             /** Format: uuid */
             referredHealthCenterId?: string;
+            /**
+             * Format: uuid
+             * @description Diagnosis of the patient this consultation is for
+             */
+            diagnosisId?: string;
             specialty: string;
             /** Format: date */
             appointmentDate?: string;
@@ -6665,6 +6689,11 @@ export interface components {
             healthCenterId?: string;
             /** Format: uuid */
             referredHealthCenterId?: string;
+            /**
+             * Format: uuid
+             * @description Diagnosis of the patient this consultation is for
+             */
+            diagnosisId?: string;
             specialty: string;
             /** Format: date */
             appointmentDate?: string;
