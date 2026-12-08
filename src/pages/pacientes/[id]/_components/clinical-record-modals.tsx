@@ -157,7 +157,9 @@ export function TreatmentDetailModal({
             ["Vía de quimioterapia", t.chemotherapyRoute ? <CatalogValue kind="chemotherapy_route" code={t.chemotherapyRoute} /> : null],
             ["Procedimiento quirúrgico", t.operationName ? <CatalogValue kind="surgical_procedure" code={t.operationName} /> : null],
             ["Tratamiento desde SEPA", yesNo(t.treatmentViaSepa)],
-            ["Tratamiento hormonal cumplido", yesNo(t.hormonalTreatmentCompleted)],
+            ...(t.treatmentType === "HORMONOTERAPIA"
+              ? [["Tratamiento hormonal cumplido", yesNo(t.hormonalTreatmentCompleted)] as [string, string | null]]
+              : []),
           ]}
         />
       </Panel>
