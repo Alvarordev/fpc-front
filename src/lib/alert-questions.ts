@@ -21,6 +21,13 @@ export const alertGroups: Group[] = [
       },
       { id: "title", label: "Título", type: "text", required: true, placeholder: "Ej: no le entregan la quimioterapia", wide: true },
       { id: "description", label: "Qué pasó", type: "textarea", required: true, placeholder: "Detalla el problema que reporta" },
+      {
+        id: "patientContext",
+        label: "Contexto del paciente",
+        type: "textarea",
+        placeholder: "Ej: requiere la tomografía con contraste por sospecha de lesión en estómago",
+        hint: "Solo para el equipo: no se incluye en el correo a los pacientes del hospital.",
+      },
     ],
   },
 ]

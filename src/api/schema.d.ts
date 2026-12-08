@@ -2917,6 +2917,8 @@ export interface components {
              * @description Required when followUpId is omitted; a follow-up is created
              */
             subjectPatientId?: string;
+            /** @description What the incident means for the reporting patient. Internal only: never included in the email sent to the hospital's patients. */
+            patientContext?: string;
             /** @enum {string} */
             severity?: "HIGH" | "MEDIUM" | "LOW";
             /** @description Code from the alert_category catalog. Defaults to GENERAL. */
@@ -3043,6 +3045,8 @@ export interface components {
             /** Format: uuid */
             reportedByUserId: string | null;
             reportedByEmail: string | null;
+            /** @description What the incident means for this patient. Internal only: not sent to the hospital patients. */
+            patientContext: string | null;
         };
         LinkAlertReportDto: {
             /**
@@ -3055,6 +3059,8 @@ export interface components {
              * @description Required when followUpId is omitted; a follow-up is created
              */
             subjectPatientId?: string;
+            /** @description What the incident means for the reporting patient. Internal only: never included in the email sent to the hospital's patients. */
+            patientContext?: string;
             /** Format: uuid */
             interlocutorId?: string;
             /** @enum {string} */
