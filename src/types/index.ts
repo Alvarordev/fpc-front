@@ -183,6 +183,10 @@ export interface AddDiagnosisRequest {
   healthCenterId?: string | null
   referredHealthCenterId?: string | null
   hasReferral?: boolean | null
+  currentCareHealthCenterId?: string | null
+  referralDate?: string | null
+  referralOriginHealthCenterId?: string | null
+  noReferralNote?: string | null
   diagnosisSpecialty?: string | null
   symptomLeadingToCheckup?: string | null
   /** How the disease progressed, e.g. metastasis to other organs. */
