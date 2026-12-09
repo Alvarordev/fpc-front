@@ -9,14 +9,11 @@ import { BusquedaSection } from "./busqueda-section"
 import { MissingNote, TabNote } from "./parts"
 import type { SheetTabProps } from "./sheet-types"
 
-// Síntomas: malestar, consultas, referencia, diagnóstico informado, tratamiento
-// informado y dolor. Parte de lo que se respondió en el enrolamiento.
-
 /** Los códigos del catálogo de diagnósticos van en mayúsculas; lo demás es texto libre. */
 const isCatalogCode = (value: string) => /^[A-Z0-9_]+$/.test(value)
 
-function symptomGroups(primaryCareQuestions: boolean): Group[] {
-  return [
+function symptomGroups(primaryCareQuestions: boolean, historical: boolean): Group[] {
+  const groups: Group[] = [
     {
       title: "Malestar",
       questions: [
@@ -77,6 +74,11 @@ function symptomGroups(primaryCareQuestions: boolean): Group[] {
           : []),
       ],
     },
+  ]
+  if (!historical) return groups
+
+  return [
+    ...groups,
     {
       title: "Tratamiento informado",
       questions: [
@@ -98,8 +100,11 @@ function symptomGroups(primaryCareQuestions: boolean): Group[] {
   ]
 }
 
-function initialValues(draft: SymptomReportDraft | undefined, enrollment: PatientSymptomReport | undefined): Values {
+function initialValues(draft: SymptomReportDraft | undefined, enrollment: PatientSymptomReport | undefined, historical: boolean): Values {
   const d: SymptomReportDraft = { ...(enrollment ? enrollmentSymptomDraft(enrollment) : {}), ...draft }
+  // En seguimiento operativo solo se conservan estas respuestas si ya estaban
+  // en el borrador de este seguimiento.
+  const treatmentAndPain = historical ? d : draft
   const reported = d.reportedDiagnosis ?? ""
   return compact({
     discomfort: fromBool(d.hasDiscomfort),
@@ -125,14 +130,14 @@ function initialValues(draft: SymptomReportDraft | undefined, enrollment: Patien
     referredViaSepa: fromBool(d.referredViaSepa),
     primaryCare: fromBool(d.attendedPrimaryCareViaSepa),
     primaryCareAt: d.firstPrimaryCareViaSepaAt,
-    treated: fromBool(d.isReceivingReportedTreatment),
-    treatment: d.reportedTreatment,
-    treatmentFrequency: fromDuration(d.reportedTreatmentFrequency),
-    noTreatmentReason: d.notReceivingTreatmentReason,
-    pain: fromBool(d.isPainPresent),
-    painIntensity: fromNumber(d.painIntensity),
-    painLocation: d.painLocation,
-    painDescription: d.painDescription,
+    treated: fromBool(treatmentAndPain?.isReceivingReportedTreatment),
+    treatment: treatmentAndPain?.reportedTreatment,
+    treatmentFrequency: fromDuration(treatmentAndPain?.reportedTreatmentFrequency),
+    noTreatmentReason: treatmentAndPain?.notReceivingTreatmentReason,
+    pain: fromBool(treatmentAndPain?.isPainPresent),
+    painIntensity: fromNumber(treatmentAndPain?.painIntensity),
+    painLocation: treatmentAndPain?.painLocation,
+    painDescription: treatmentAndPain?.painDescription,
   })
 }
 
@@ -180,6 +185,7 @@ function toDraft(v: Values, previous: SymptomReportDraft | undefined): SymptomRe
 
 type Props = SheetTabProps & {
   enrollmentReport: PatientSymptomReport | undefined
+  historical: boolean
   current: PatientDiagnosticStatusEvent | null | undefined
   locked: boolean
   ruledOutEventId: string | null
@@ -187,10 +193,10 @@ type Props = SheetTabProps & {
   primaryCareQuestions: boolean
 }
 
-export function SintomasTab({ drafts, onDraftsChange, enrollmentReport, primaryCareQuestions, current, locked, ruledOutEventId }: Props) {
-  const groups = symptomGroups(primaryCareQuestions)
+export function SintomasTab({ drafts, onDraftsChange, enrollmentReport, historical, primaryCareQuestions, current, locked, ruledOutEventId }: Props) {
+  const groups = symptomGroups(primaryCareQuestions, historical)
   const { values, answer } = useAnswers(
-    () => initialValues(drafts.symptomReport, enrollmentReport),
+    () => initialValues(drafts.symptomReport, enrollmentReport, historical),
     (v) => onDraftsChange((prev) => ({ ...prev, symptomReport: complete(groups, v) ? toDraft(v, prev.symptomReport) : undefined })),
   )
   return (
