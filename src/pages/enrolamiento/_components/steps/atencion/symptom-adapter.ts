@@ -1,12 +1,12 @@
 import { compact, fromDuration, toBool, toDuration, toTri } from "@/pages/pacientes/[id]/seguimientos/_components/ficha/answers"
 import type { Values } from "@/components/ds/questions"
-import type { SymptomReportRequest } from "@/types"
+import type { EnrollmentSymptomReportDraft } from "../../../_store/enrollment-store"
 
 function yn(value: boolean | null | undefined) {
   return value === true ? "yes" : value === false ? "no" : null
 }
 
-export function symptomValues(report: SymptomReportRequest, other: boolean): Values {
+export function symptomValues(report: EnrollmentSymptomReportDraft, other: boolean): Values {
   return compact({
     discomfort: report.hasDiscomfort === null ? "unknown" : yn(report.hasDiscomfort),
     signs: report.signsAndSymptoms,
@@ -37,8 +37,8 @@ export function symptomValues(report: SymptomReportRequest, other: boolean): Val
   })
 }
 
-export function applySymptom(report: SymptomReportRequest, id: string, value: string | null, historical: boolean, other: boolean): Partial<SymptomReportRequest> {
-  const keep = <T extends Partial<SymptomReportRequest>>(cleared: T): T | Record<string, never> => (historical ? {} : cleared)
+export function applySymptom(report: EnrollmentSymptomReportDraft, id: string, value: string | null, historical: boolean, other: boolean): Partial<EnrollmentSymptomReportDraft> {
+  const keep = <T extends Partial<EnrollmentSymptomReportDraft>>(cleared: T): T | Record<string, never> => (historical ? {} : cleared)
   switch (id) {
     case "discomfort": {
       const hasDiscomfort = value === "unknown" ? null : toBool(value)
@@ -68,6 +68,7 @@ export function applySymptom(report: SymptomReportRequest, id: string, value: st
                 referredHealthCenterId: null,
                 referralNotProvidedReason: null,
                 hasReceivedDiagnosis: null,
+                isNonOncologicalDiagnosis: undefined,
                 reportedDiagnosis: null,
                 nextConsultationDate: null,
                 nextConsultationSpecialty: null,
@@ -119,9 +120,17 @@ export function applySymptom(report: SymptomReportRequest, id: string, value: st
     case "referralReason":
       return { referralNotProvidedReason: value }
     case "hasReceived":
-      return { hasReceivedDiagnosis: value === "yes", ...keep(value === "yes" ? {} : { reportedDiagnosis: null }) }
-    case "nonOnc":
-      return { reportedDiagnosis: value === "yes" ? (other ? report.reportedDiagnosis : null) : null }
+      return {
+        hasReceivedDiagnosis: value === "yes",
+        ...keep(value === "yes" ? {} : { isNonOncologicalDiagnosis: undefined, reportedDiagnosis: null }),
+      }
+    case "nonOnc": {
+      const isNonOncologicalDiagnosis = value === "yes"
+      return {
+        isNonOncologicalDiagnosis,
+        ...(isNonOncologicalDiagnosis !== other ? { reportedDiagnosis: null } : {}),
+      }
+    }
     case "reported":
       return { reportedDiagnosis: value }
     case "reportedText":
