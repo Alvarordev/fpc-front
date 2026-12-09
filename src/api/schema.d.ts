@@ -3683,6 +3683,13 @@ export interface components {
             /** Format: uuid */
             referredHealthCenterId?: string | null;
             hasReferral?: boolean | null;
+            /** Format: uuid */
+            currentCareHealthCenterId?: string | null;
+            /** Format: date */
+            referralDate?: string | null;
+            /** Format: uuid */
+            referralOriginHealthCenterId?: string | null;
+            noReferralNote?: string | null;
             diagnosisSpecialtyOther?: string | null;
             /**
              * @deprecated
@@ -4886,6 +4893,13 @@ export interface components {
             referredHealthCenterId: string | null;
             referredHealthCenterName?: string | null;
             hasReferral: boolean | null;
+            /** Format: uuid */
+            currentCareHealthCenterId: string | null;
+            /** Format: date */
+            referralDate: string | null;
+            /** Format: uuid */
+            referralOriginHealthCenterId: string | null;
+            noReferralNote: string | null;
             diagnosisSpecialty: string | null;
             symptomLeadingToCheckup: string | null;
             diseaseEvolution: string | null;
@@ -5288,6 +5302,13 @@ export interface components {
             /** Format: uuid */
             referredHealthCenterId?: string | null;
             hasReferral?: boolean | null;
+            /** Format: uuid */
+            currentCareHealthCenterId?: string | null;
+            /** Format: date */
+            referralDate?: string | null;
+            /** Format: uuid */
+            referralOriginHealthCenterId?: string | null;
+            noReferralNote?: string | null;
             diagnosisSpecialtyOther?: string | null;
             /**
              * @deprecated
@@ -5332,6 +5353,13 @@ export interface components {
             /** Format: uuid */
             referredHealthCenterId?: string | null;
             hasReferral?: boolean | null;
+            /** Format: uuid */
+            currentCareHealthCenterId?: string | null;
+            /** Format: date */
+            referralDate?: string | null;
+            /** Format: uuid */
+            referralOriginHealthCenterId?: string | null;
+            noReferralNote?: string | null;
             diagnosisSpecialty?: string | null;
             diagnosisSpecialtyOther?: string | null;
             /**
@@ -5788,6 +5816,13 @@ export interface components {
             /** Format: uuid */
             referredHealthCenterId?: string | null;
             hasReferral?: boolean | null;
+            /** Format: uuid */
+            currentCareHealthCenterId?: string | null;
+            /** Format: date */
+            referralDate?: string | null;
+            /** Format: uuid */
+            referralOriginHealthCenterId?: string | null;
+            noReferralNote?: string | null;
             diagnosisSpecialtyOther?: string | null;
             /**
              * @deprecated
@@ -6473,6 +6508,13 @@ export interface components {
             /** Format: uuid */
             referredHealthCenterId?: string | null;
             hasReferral?: boolean | null;
+            /** Format: uuid */
+            currentCareHealthCenterId?: string | null;
+            /** Format: date */
+            referralDate?: string | null;
+            /** Format: uuid */
+            referralOriginHealthCenterId?: string | null;
+            noReferralNote?: string | null;
             diagnosisSpecialtyOther?: string | null;
             /**
              * @deprecated

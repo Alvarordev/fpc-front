@@ -170,6 +170,14 @@ export function buildEnrollmentPayload({
       healthCenterId: value(diagnosis.healthCenterId),
       referredHealthCenterId: value(diagnosis.referredHealthCenterId),
       hasReferral: diagnosis.hasReferral ?? undefined,
+      currentCareHealthCenterId: value(diagnosis.currentCareHealthCenterId),
+      ...(diagnosis.hasReferral === true ? {
+        referralDate: value(diagnosis.referralDate),
+        referralOriginHealthCenterId: value(diagnosis.referralOriginHealthCenterId),
+      } : {}),
+      ...(diagnosis.hasReferral === false ? {
+        noReferralNote: value(diagnosis.noReferralNote),
+      } : {}),
       diagnosisSpecialty: value(diagnosis.diagnosisSpecialty),
       symptomLeadingToCheckup: value(diagnosis.symptomLeadingToCheckup),
       diseaseEvolution: value(diagnosis.diseaseEvolution),

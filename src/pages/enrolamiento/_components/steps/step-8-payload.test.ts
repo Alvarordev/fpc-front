@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
+import { visibleQuestions } from "@/components/ds/questions"
 import { DEFAULT_DRAFT, type EnrollmentDraft } from "../../_store/enrollment-store"
+import { diagnosisGroups, diagnosisValues, toDiagnosis } from "./atencion/diagnosis-config"
 import { buildEnrollmentPayload } from "./step-8-payload"
 
 const CENTER = "00000000-0000-4000-8000-000000000001"
@@ -25,6 +27,59 @@ function twoDiagnosesDraft(overrides: Partial<EnrollmentDraft> = {}): Enrollment
 function build(draft: EnrollmentDraft) {
   return buildEnrollmentPayload({ draft, agentId: "agent", categoriaClinica: "CANCER_DIAGNOSIS", today: "2026-12-08" })
 }
+
+describe("referencia del diagnóstico en enrolamiento", () => {
+  const origin = "00000000-0000-4000-8000-000000000002"
+  const referralDate = "2026-12-05"
+
+  it("muestra fecha y origen con Sí, y la nota con No", () => {
+    const fields = (hasReferral: string | null) =>
+      visibleQuestions(diagnosisGroups(false), { hasReferral })
+        .map(({ id, label, type }) => [id, label, type])
+
+    expect(fields("yes")).toContainEqual(["referralDate", "¿Cuándo fue registrada su referencia?", "date"])
+    expect(fields("yes")).toContainEqual(["referralOriginCenter", "¿Cuál es el establecimiento de origen de la referencia?", "select"])
+    expect(fields("yes")).not.toContainEqual(["noReferralNote", "Nota", "textarea"])
+    expect(fields("no").slice(-2)).toEqual([
+      ["noReferralNote", "Nota", "textarea"],
+      ["report", "¿Cuenta con informe médico de respaldo?", "yesno"],
+    ])
+    expect(fields(null).slice(-3).map((field) => field[1])).toEqual([
+      "¿Dónde se atiende actualmente?",
+      "¿Cuenta con referencia al establecimiento de salud mencionado anteriormente?",
+      "¿Cuenta con informe médico de respaldo?",
+    ])
+  })
+
+  it("recupera el borrador y envía solo los datos de la respuesta elegida", () => {
+    const draft = twoDiagnosesDraft()
+    const original = draft.diagnoses[0]
+    const values = {
+      ...diagnosisValues(original, false),
+      currentCareCenter: CENTER,
+      referralOriginCenter: origin,
+      referralDate,
+      noReferralNote: "Pendiente de emisión",
+    }
+    draft.diagnoses[0] = toDiagnosis({ ...values, hasReferral: "yes" }, original, false)
+    expect(diagnosisValues(draft.diagnoses[0], false)).toMatchObject({
+      currentCareCenter: CENTER, hasReferral: "yes", referralOriginCenter: origin, referralDate,
+    })
+    const referred = build(draft).diagnoses?.[0]
+    expect(referred).toMatchObject({
+      currentCareHealthCenterId: CENTER, hasReferral: true, referralOriginHealthCenterId: origin, referralDate,
+    })
+    expect(referred).not.toHaveProperty("noReferralNote")
+
+    draft.diagnoses[0] = toDiagnosis({ ...values, hasReferral: "no" }, original, false)
+    const withoutReferral = build(draft).diagnoses?.[0]
+    expect(withoutReferral).toMatchObject({
+      currentCareHealthCenterId: CENTER, hasReferral: false, noReferralNote: "Pendiente de emisión",
+    })
+    expect(withoutReferral).not.toHaveProperty("referralDate")
+    expect(withoutReferral).not.toHaveProperty("referralOriginHealthCenterId")
+  })
+})
 
 describe("consultas médicas por diagnóstico", () => {
   it("envía la asistencia en cada diagnóstico y una consulta por cada uno al que asiste", () => {
