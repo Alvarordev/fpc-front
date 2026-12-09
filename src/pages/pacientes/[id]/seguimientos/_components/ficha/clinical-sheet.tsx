@@ -59,6 +59,7 @@ export function ClinicalSheet({ patientId, followUpId = "", drafts, onDraftsChan
       <SintomasTab
         {...tabProps}
         enrollmentReport={enrollmentReport}
+        historical={historical}
         primaryCareQuestions={primaryCareQuestions}
         current={current}
         locked={locked}
