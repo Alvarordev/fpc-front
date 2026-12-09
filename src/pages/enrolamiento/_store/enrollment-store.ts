@@ -74,13 +74,17 @@ export type EnrollmentMetadataDraft = EnrollmentMetadataRequest & {
   hasCaregiver?: boolean
 }
 
+export type EnrollmentSymptomReportDraft = SymptomReportRequest & {
+  isNonOncologicalDiagnosis?: boolean
+}
+
 export interface EnrollmentDraft {
   patientId: string | null
   historicalEnrollmentDate: string
   patientData: CreatePatientRequest
   details: EnrollPatientDetailsRequest
   insurance: AddInsuranceRequest
-  symptomReport: SymptomReportRequest
+  symptomReport: EnrollmentSymptomReportDraft
   diagnoses: EnrollmentDiagnosisDraft[]
   treatments: EnrollmentTreatmentDraft[]
   addresses: EnrollmentAddressRequest[]

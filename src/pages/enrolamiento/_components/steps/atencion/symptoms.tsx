@@ -11,7 +11,9 @@ export function SymptomsSection({ embedded = false, historical = false }: { embe
   const catalog = useCatalog("cancer_diagnosis")
   const codes = new Set(catalogSelectItems(catalog.data ?? []).map((item) => item.value))
   const reported = report.reportedDiagnosis?.trim() ?? ""
-  const other = catalog.isFetched && Boolean(reported) && !codes.has(reported)
+  // Los borradores anteriores solo guardaban el código o el texto ingresado.
+  const other = report.isNonOncologicalDiagnosis
+    ?? (catalog.isFetched && Boolean(reported) && !codes.has(reported))
   const values = symptomValues(report, other)
 
   return (
