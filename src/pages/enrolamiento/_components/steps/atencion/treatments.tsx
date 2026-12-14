@@ -8,12 +8,18 @@ import { RecordSection, RemoveButton } from "@/components/ds/record-section"
 import { progress, type Values } from "@/components/ds/questions"
 import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
 import { medicationGroups, medicationValues, toMedication } from "@/pages/pacientes/[id]/seguimientos/_components/ficha/treatment-config"
-import type { AddTreatmentMedicationRequest } from "@/types"
+import type { AddTreatmentMedicationRequest, FirstTreatmentStatus } from "@/types"
 import { createEnrollmentTreatmentDraft, useEnrollmentStore, type EnrollmentTreatmentDraft } from "../../../_store/enrollment-store"
 import { SectionBlock } from "../section-block"
 import { toTreatment, treatmentGroups, treatmentValues } from "./treatment-config"
 
 type MedIndex = number | "new" | null
+
+const FIRST_TREATMENT_OPTIONS = [
+  { value: "YES", label: "Sí" },
+  { value: "NO", label: "No" },
+  { value: "DOES_NOT_REMEMBER", label: "No recuerda" },
+]
 
 export function TreatmentsSection({ embedded = false }: { embedded?: boolean }) {
   const { draft, updateDraft } = useEnrollmentStore()
@@ -39,12 +45,16 @@ export function TreatmentsSection({ embedded = false }: { embedded?: boolean }) 
       questions: [
         { id: "receiving", label: "Actualmente, ¿está recibiendo algún tratamiento médico?", type: "yesno" as const, required: true, wide: true },
         { id: "reason", label: "¿Cuál es el motivo?", type: "textarea" as const, required: true, showIf: (v: Values) => v.receiving === "no" },
+        { id: "firstTreatment", label: "¿Cuándo fue su primer tratamiento?", type: "tri" as const, options: FIRST_TREATMENT_OPTIONS, required: true, wide: true },
+        { id: "firstTreatmentDate", label: "Fecha del primer tratamiento", type: "date" as const, required: true, showIf: (v: Values) => v.firstTreatment === "YES" },
       ],
     },
   ]
   const headerValues = {
     receiving: receiving === true ? "yes" : receiving === false ? "no" : null,
     reason: meta.notReceivingTreatmentReason ?? null,
+    firstTreatment: meta.firstTreatmentStatus ?? null,
+    firstTreatmentDate: meta.firstTreatmentDate ?? null,
   }
 
   function openNew() {
@@ -101,6 +111,21 @@ export function TreatmentsSection({ embedded = false }: { embedded?: boolean }) 
                   notReceivingTreatmentReason: next ? null : meta.notReceivingTreatmentReason,
                 },
               })
+              return
+            }
+            if (id === "firstTreatment") {
+              const status = (value as FirstTreatmentStatus | null) ?? null
+              updateDraft({
+                enrollmentMetadata: {
+                  ...meta,
+                  firstTreatmentStatus: status,
+                  firstTreatmentDate: status === "YES" ? meta.firstTreatmentDate : null,
+                },
+              })
+              return
+            }
+            if (id === "firstTreatmentDate") {
+              updateDraft({ enrollmentMetadata: { ...meta, firstTreatmentDate: value } })
               return
             }
             updateDraft({ enrollmentMetadata: { ...meta, notReceivingTreatmentReason: value } })

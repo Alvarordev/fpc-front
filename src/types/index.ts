@@ -321,6 +321,8 @@ export interface HealthBackgroundAssessmentRequest {
   familyCancerHistory?: FamilyCancerHistoryRequest[]
 }
 
+export type FirstTreatmentStatus = "YES" | "NO" | "DOES_NOT_REMEMBER"
+
 export interface EnrollmentMetadataRequest {
   caseComments?: string | null
   startTime?: string | null
@@ -335,6 +337,9 @@ export interface EnrollmentMetadataRequest {
   currentlyReceivingTreatment?: boolean | null
   notAttendingConsultationsNote?: string | null
   notReceivingTreatmentReason?: string | null
+  /** "¿Cuándo fue su primer tratamiento?". Solo YES lleva fecha. */
+  firstTreatmentStatus?: FirstTreatmentStatus | null
+  firstTreatmentDate?: string | null
   surveyAccepted?: boolean
   agentId?: string | null
 }

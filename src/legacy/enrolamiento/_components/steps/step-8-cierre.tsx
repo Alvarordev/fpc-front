@@ -20,6 +20,7 @@ import { CatalogValue } from "@/components/catalog-select"
 import { StepContainer, StepHeader, SectionHeader, StepNav } from "../shared"
 import { toast } from "sonner"
 import { buildEnrollmentPayload } from "./step-8-payload"
+import { FIRST_TREATMENT_LABELS } from "@/pages/enrolamiento/_utils/first-treatment"
 
 interface Step8CierreProps {
   historical?: boolean
@@ -214,6 +215,18 @@ export function Step8Cierre({
                 )}
               </>
             )}
+          {categoriaClinica === "CANCER_DIAGNOSIS" && meta.firstTreatmentStatus && (
+            <>
+              <span className="text-muted-foreground/60 text-[10px] font-bold tracking-wide uppercase">
+                Primer tratamiento
+              </span>
+              <span className="font-medium">
+                {FIRST_TREATMENT_LABELS[meta.firstTreatmentStatus]}
+                {meta.firstTreatmentStatus === "YES" &&
+                  ` · ${meta.firstTreatmentDate?.split("-").reverse().join("/") ?? "—"}`}
+              </span>
+            </>
+          )}
           <span className="text-muted-foreground/60 text-[10px] font-bold tracking-wide uppercase">
             Seguro
           </span>

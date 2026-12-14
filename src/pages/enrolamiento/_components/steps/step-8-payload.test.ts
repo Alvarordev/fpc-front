@@ -11,7 +11,7 @@ function twoDiagnosesDraft(overrides: Partial<EnrollmentDraft> = {}): Enrollment
   return {
     ...DEFAULT_DRAFT,
     patientData: { ...DEFAULT_DRAFT.patientData, fullName: "Paciente Prueba", dni: "12345678", primaryPhone: "999888777", birthDate: "1970-01-01" },
-    enrollmentMetadata: { ...DEFAULT_DRAFT.enrollmentMetadata, affiliationType: "SELF", currentlyReceivingTreatment: false, notReceivingTreatmentReason: "Aún no inicia" },
+    enrollmentMetadata: { ...DEFAULT_DRAFT.enrollmentMetadata, affiliationType: "SELF", currentlyReceivingTreatment: false, notReceivingTreatmentReason: "Aún no inicia", firstTreatmentStatus: "NO" },
     insurance: { ...DEFAULT_DRAFT.insurance, insuranceType: "SIS" },
     diagnoses: [
       { draftId: "dx-mama", diagnosis: "MAMA", isCurrent: true, attendingConsultations: true },
@@ -78,6 +78,27 @@ describe("referencia del diagnóstico en enrolamiento", () => {
     })
     expect(withoutReferral).not.toHaveProperty("referralDate")
     expect(withoutReferral).not.toHaveProperty("referralOriginHealthCenterId")
+  })
+})
+
+describe("primer tratamiento", () => {
+  const withFirst = (firstTreatmentStatus: "YES" | "NO" | "DOES_NOT_REMEMBER" | null, firstTreatmentDate: string | null = null) => {
+    const draft = twoDiagnosesDraft()
+    draft.enrollmentMetadata = { ...draft.enrollmentMetadata, firstTreatmentStatus, firstTreatmentDate }
+    return draft
+  }
+
+  it("envía la fecha solo con Sí", () => {
+    expect(build(withFirst("YES", "2025-03-10"))).toMatchObject({ firstTreatmentStatus: "YES", firstTreatmentDate: "2025-03-10" })
+    const noRecuerda = build(withFirst("DOES_NOT_REMEMBER", "2025-03-10"))
+    expect(noRecuerda).toMatchObject({ firstTreatmentStatus: "DOES_NOT_REMEMBER" })
+    expect(noRecuerda).not.toHaveProperty("firstTreatmentDate")
+  })
+
+  it("pide la respuesta y, con Sí, la fecha", () => {
+    expect(() => build(withFirst(null))).toThrow("Indica cuándo fue su primer tratamiento")
+    expect(() => build(withFirst("YES"))).toThrow("Indica la fecha del primer tratamiento")
+    expect(() => build(withFirst("YES", "2999-01-01"))).toThrow("no puede ser futura")
   })
 })
 

@@ -3,6 +3,7 @@ import { DataList } from "@/components/ds/data"
 import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
 import { useHealthCenters } from "@/pages/hospitales/_hooks/use-health-centers"
 import { useEnrollmentStore } from "../../../_store/enrollment-store"
+import { FIRST_TREATMENT_LABELS } from "../../../_utils/first-treatment"
 
 function day(value: string | null | undefined) {
   if (!value) return null
@@ -56,6 +57,10 @@ export function CierreSummary() {
   if (cancer && typeof meta.currentlyReceivingTreatment === "boolean") {
     items.push(["Tratamiento actual", meta.currentlyReceivingTreatment ? "Sí" : "No"])
     if (!meta.currentlyReceivingTreatment) items.push(["Motivo sin tratamiento", meta.notReceivingTreatmentReason || "—"])
+  }
+  if (cancer && meta.firstTreatmentStatus) {
+    const answer = FIRST_TREATMENT_LABELS[meta.firstTreatmentStatus]
+    items.push(["Primer tratamiento", meta.firstTreatmentStatus === "YES" ? `${answer} · ${day(meta.firstTreatmentDate) ?? "—"}` : answer])
   }
 
   const insurance = draft.insurance.insuranceType

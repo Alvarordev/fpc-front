@@ -52,12 +52,14 @@ import type {
   AddMedicalAppointmentRequest,
   AddTreatmentMedicationRequest,
   CancerStage,
+  FirstTreatmentStatus,
   InterruptionReason,
   MedicationDoseUnit,
   MedicationRoute,
   TreatmentSituation,
 } from "@/types"
 import type { HealthCenter } from "@/api/health-centers"
+import { FIRST_TREATMENT_LABELS } from "@/pages/enrolamiento/_utils/first-treatment"
 import {
   resolveWaitTimeRecall,
   type WaitTimeRecall,
@@ -72,6 +74,10 @@ const YES_NO_OPTIONS = [
   { value: "Sí", label: "Sí" },
   { value: "No", label: "No" },
 ] as const
+
+const FIRST_TREATMENT_OPTIONS = (
+  Object.entries(FIRST_TREATMENT_LABELS) as [FirstTreatmentStatus, string][]
+).map(([value, label]) => ({ value, label }))
 
 const TRI_STATE_YES_NO_OPTIONS = [
   ...YES_NO_OPTIONS,
@@ -1932,6 +1938,60 @@ export function Step7Atencion({
                     }
                     placeholder="Explique el motivo"
                     className="bg-card min-h-20 border"
+                  />
+                </div>
+              )}
+              <div className="flex flex-col gap-2">
+                <Label className={fl}>
+                  ¿Cuándo fue su primer tratamiento?
+                  <span className="text-destructive"> *</span>
+                </Label>
+                <Select
+                  items={FIRST_TREATMENT_OPTIONS}
+                  value={meta.firstTreatmentStatus ?? ""}
+                  onValueChange={(value) => {
+                    const status = (value || null) as FirstTreatmentStatus | null
+                    updateDraft({
+                      enrollmentMetadata: {
+                        ...meta,
+                        firstTreatmentStatus: status,
+                        firstTreatmentDate:
+                          status === "YES" ? meta.firstTreatmentDate : null,
+                      },
+                    })
+                  }}
+                >
+                  <SelectTrigger className={sc}>
+                    <SelectValue placeholder="Seleccionar..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FIRST_TREATMENT_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {meta.firstTreatmentStatus === "YES" && (
+                <div className="flex flex-col gap-2">
+                  <Label className={fl}>
+                    Fecha del primer tratamiento
+                    <span className="text-destructive"> *</span>
+                  </Label>
+                  <Input
+                    type="date"
+                    value={meta.firstTreatmentDate ?? ""}
+                    max={new Date().toLocaleDateString("en-CA")}
+                    onChange={(event) =>
+                      updateDraft({
+                        enrollmentMetadata: {
+                          ...meta,
+                          firstTreatmentDate: event.target.value || null,
+                        },
+                      })
+                    }
+                    className="bg-card border"
                   />
                 </div>
               )}
