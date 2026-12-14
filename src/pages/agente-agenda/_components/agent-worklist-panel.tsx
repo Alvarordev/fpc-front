@@ -22,8 +22,9 @@ import {
 } from "../_lib/agenda"
 
 type FollowUpEvent = Extract<AgendaEvent, { kind: "follow-up" }>
+type ReminderEvent = Extract<AgendaEvent, { kind: "reminder" }>
 
-type WorklistTab = "seguimientos" | SurveyTabId
+type WorklistTab = "seguimientos" | "recordatorios" | SurveyTabId
 type SurveyTabId = "enrolamiento" | "psicooncologia" | "programa" | "charlas"
 
 const SURVEY_TABS: {
@@ -70,10 +71,14 @@ const SURVEY_TABS: {
 
 export function AgentWorklistPanel({
   followUpEvents,
+  reminderEvents,
   onSelectFollowUp,
+  onSelectReminder,
 }: {
   followUpEvents: FollowUpEvent[]
+  reminderEvents: ReminderEvent[]
   onSelectFollowUp: (event: FollowUpEvent) => void
+  onSelectReminder: (event: ReminderEvent) => void
 }) {
   const [tab, setTab] = useState<WorklistTab>("seguimientos")
   const pendingQueries = useQueries({
@@ -86,6 +91,7 @@ export function AgentWorklistPanel({
 
   const options: { id: WorklistTab; label: string; count: number | null }[] = [
     { id: "seguimientos", label: "Seguimientos pendientes", count: followUpEvents.length },
+    { id: "recordatorios", label: "Recordatorios pendientes", count: reminderEvents.length },
     ...SURVEY_TABS.map((item, index) => ({
       id: item.id,
       label: item.label,
@@ -100,6 +106,8 @@ export function AgentWorklistPanel({
       <div key={tab} className="mt-4 animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
         {tab === "seguimientos" ? (
           <FollowUpList events={followUpEvents} onSelect={onSelectFollowUp} />
+        ) : tab === "recordatorios" ? (
+          <ReminderList events={reminderEvents} onSelect={onSelectReminder} />
         ) : (
           <SurveyPendingList
             config={SURVEY_TABS[surveyIndex]}
@@ -146,6 +154,48 @@ function FollowUpList({
             meta={`${formatAgendaTime(event.startsAt)} · ${event.title} · ${event.detail}`}
             onOpen={() => onSelect(event)}
             openLabel={`Abrir seguimiento de ${event.patientName}`}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+function ReminderList({
+  events,
+  onSelect,
+}: {
+  events: ReminderEvent[]
+  onSelect: (event: ReminderEvent) => void
+}) {
+  if (events.length === 0)
+    return (
+      <EmptyState
+        title="Sin recordatorios pendientes"
+        body="Los recordatorios programados que tengas asignados aparecerán aquí para enviarlos a tus pacientes."
+      />
+    )
+  const sorted = events.slice().sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  return (
+    <div className="max-h-[28rem] space-y-2 overflow-y-auto pr-1">
+      {sorted.map((event) => {
+        const overdue = isOverdue(event.startsAt)
+        const today = isToday(event.startsAt)
+        return (
+          <Item
+            key={event.id}
+            highlight={overdue}
+            leading={<DateTile date={toDateKey(event.startsAt)} urgent={today || overdue} />}
+            title={
+              <span className="inline-flex items-center gap-1.5">
+                <PatientHealthSubcategoryDot subcategory={event.healthSubcategory} />
+                {event.patientName}
+              </span>
+            }
+            tags={overdue ? <Chip tone="red">Vencido</Chip> : today ? <Chip tone="red">Hoy</Chip> : undefined}
+            meta={`${formatAgendaTime(event.startsAt)} · ${event.title}`}
+            onOpen={() => onSelect(event)}
+            openLabel={`Abrir recordatorio de ${event.patientName}`}
           />
         )
       })}

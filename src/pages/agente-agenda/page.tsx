@@ -378,7 +378,9 @@ export default function AgentAgendaPage() {
       <NeedsReassignmentPanel />
       <AgentWorklistPanel
         followUpEvents={followUpEvents}
+        reminderEvents={reminderEvents}
         onSelectFollowUp={(event) => setSelectedFollowUp(event.followUp)}
+        onSelectReminder={(event) => setSelectedReminder(event.reminder)}
       />
 
       {viewMode === "calendar" ? (
