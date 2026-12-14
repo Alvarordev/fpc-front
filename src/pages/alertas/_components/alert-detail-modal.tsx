@@ -132,6 +132,7 @@ export function AlertDetailModal({ alert, onClose }: { alert: Alert | null; onCl
           <Chip tone={status.tone}>{status.label}</Chip>
           <Chip tone={severity.tone}>{severity.label}</Chip>
           {alert.categoryLabel && <Chip>{alert.categoryLabel}</Chip>}
+          {alert.isHistorical && <Chip>Carga histórica</Chip>}
         </>
       }
       footer={
@@ -165,9 +166,9 @@ export function AlertDetailModal({ alert, onClose }: { alert: Alert | null; onCl
               </Link>,
             ],
             ["Ticket", alert.ticketNumber ? <CopyValue value={alert.ticketNumber} label="Ticket" /> : "Sin ticket"],
-            ["Reportada", `${formatAlertDate(alert.createdAt)}${alert.createdByName ? ` por ${alert.createdByName}` : ""}`],
+            ["Reportada", `${formatAlertDate(alert.createdAt, alert.isHistorical)}${alert.createdByName ? ` por ${alert.createdByName}` : ""}`],
             ...(alert.resolvedAt
-              ? [["Resuelta", `${formatAlertDate(alert.resolvedAt)}${alert.resolvedByName ? ` por ${alert.resolvedByName}` : ""}`] as [string, string]]
+              ? [["Resuelta", `${formatAlertDate(alert.resolvedAt, alert.isHistorical)}${alert.resolvedByName ? ` por ${alert.resolvedByName}` : ""}`] as [string, string]]
               : []),
           ]}
         />
@@ -180,7 +181,7 @@ export function AlertDetailModal({ alert, onClose }: { alert: Alert | null; onCl
         )}
         {alert.resolutionNotes && <p className="mt-3 text-[13px] text-zinc-600">{alert.resolutionNotes}</p>}
       </Panel>
-      <AlertHistory alertId={alert.id} />
+      <AlertHistory alertId={alert.id} dateOnly={alert.isHistorical} />
       <AlertManagePanel key={alert.id} alert={alert} />
     </Modal>
   )

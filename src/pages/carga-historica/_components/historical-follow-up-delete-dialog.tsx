@@ -35,6 +35,11 @@ export function useDeleteHistoricalFollowUp(patientId: string) {
         queryClient.invalidateQueries({
           queryKey: ["patient-social-notes", patientId],
         }),
+        // Las alertas reportadas en ese seguimiento se borran con él.
+        queryClient.invalidateQueries({
+          queryKey: ["patient-alerts", patientId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["alerts"] }),
       ])
       queryClient.removeQueries({ queryKey: ["follow-up", followUpId] })
       toast.success("Seguimiento histórico eliminado")

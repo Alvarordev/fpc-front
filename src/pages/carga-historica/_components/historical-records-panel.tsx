@@ -34,6 +34,7 @@ import {
   HistoricalFollowUpDeleteDialog,
   useDeleteHistoricalFollowUp,
 } from "./historical-follow-up-delete-dialog"
+import { HistoricalAlertsSection } from "./historical-alerts-section"
 import { HistoricalFollowUpDialog } from "./historical-follow-up-dialog"
 import { HistoricalPsychooncologyDialog } from "./historical-psychooncology-dialog"
 import { HistoricalReminderDialog } from "./historical-reminder-dialog"
@@ -306,6 +307,12 @@ export function HistoricalRecordsPanel({
           </Button>
         </CardContent>
       </Card>
+
+      <HistoricalAlertsSection
+        patientId={patientId}
+        followUpItems={followUpItems}
+        defaultFollowUpId={defaultFollowUpId}
+      />
 
       <Card>
         <CardHeader className="gap-1">

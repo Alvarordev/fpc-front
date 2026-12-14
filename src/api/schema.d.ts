@@ -2446,6 +2446,63 @@ export interface paths {
         patch: operations["HistoricalRecordsController_updatePsychooncologyAppointment"];
         trace?: never;
     };
+    "/historical-records/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a historical alert
+         * @description Registra una alerta con la fecha del hecho original. No envía correos ni webhooks.
+         */
+        post: operations["HistoricalRecordsController_createAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/historical-records/alerts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update the data of a historical alert */
+        patch: operations["HistoricalRecordsController_updateAlert"];
+        trace?: never;
+    };
+    "/historical-records/alerts/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register a dated update on a historical alert
+         * @description Comenta, pasa a revisión, deriva o resuelve la alerta con la fecha en que ocurrió. Cada avance debe ser de la misma fecha o posterior al último.
+         */
+        post: operations["HistoricalRecordsController_addAlertEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/patients/{patientId}/treatments/{treatmentId}": {
         parameters: {
             query?: never;
@@ -3042,6 +3099,8 @@ export interface components {
             /** Format: uuid */
             resolvedByUserId: string | null;
             resolvedByName: string | null;
+            /** @description Registrada desde la carga histórica: createdAt es la fecha del hecho original. */
+            isHistorical: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -7135,6 +7194,66 @@ export interface components {
             additionalObservations?: string | null;
             recommendations?: string | null;
             referral?: string | null;
+        };
+        CreateHistoricalAlertDto: {
+            /** Format: uuid */
+            subjectPatientId: string;
+            /**
+             * Format: uuid
+             * @description Seguimiento del paciente en el que se reportó la alerta
+             */
+            followUpId: string;
+            /**
+             * Format: uuid
+             * @description Agente que reportó la alerta en su momento
+             */
+            agentId: string;
+            /** Format: uuid */
+            healthCenterId: string;
+            /**
+             * Format: date
+             * @description Día en que se reportó la alerta (no puede ser futuro)
+             */
+            reportedOn: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            severity?: "HIGH" | "MEDIUM" | "LOW";
+            /** @description Code from the alert_category catalog. Defaults to GENERAL. */
+            category?: string;
+            /** @description Contexto del paciente. Interno: nunca va en correos. */
+            patientContext?: string;
+        };
+        UpdateHistoricalAlertDto: {
+            title?: string;
+            description?: string;
+            /** Format: uuid */
+            healthCenterId?: string;
+            /** Format: uuid */
+            agentId?: string;
+            /** Format: date */
+            reportedOn?: string;
+            /** @enum {string} */
+            severity?: "HIGH" | "MEDIUM" | "LOW";
+            /** @description Code from the alert_category catalog */
+            category?: string;
+            patientContext?: string;
+        };
+        CreateHistoricalAlertEventDto: {
+            /**
+             * @description COMMENT agrega un avance; REVIEW pasa a revisión; DERIVE deriva a una entidad; RESOLVE cierra la alerta.
+             * @enum {string}
+             */
+            action: "COMMENT" | "REVIEW" | "DERIVE" | "RESOLVE";
+            /**
+             * Format: date
+             * @description Día en que ocurrió el avance. No puede ser futuro ni anterior al último avance.
+             */
+            occurredOn: string;
+            /** @description Texto del avance (COMMENT), nota de la derivación (DERIVE) o procedimiento de la resolución (RESOLVE). Obligatorio en esas tres acciones. */
+            notes?: string;
+            /** @description Code from the alert_derivation_entity catalog (DERIVE) */
+            entityCode?: string;
         };
         CreatePatientNonOncologicalFollowUpDto: {
             /** Format: uuid */
@@ -15703,6 +15822,178 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    HistoricalRecordsController_createAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHistoricalAlertDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertResponseDto"];
+                };
+            };
+            /** @description The date is in the future, the follow-up is not the patient's, or the category is not in the catalog */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only administrators may load history */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A referenced record was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HistoricalRecordsController_updateAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHistoricalAlertDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertResponseDto"];
+                };
+            };
+            /** @description The alert is not historical or the update is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only administrators may load history */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No se encontró la alerta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HistoricalRecordsController_addAlertEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHistoricalAlertEventDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertResponseDto"];
+                };
+            };
+            /** @description The alert is not historical, the date is invalid, or a required field is missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only administrators may load history */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No se encontró la alerta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La alerta ya está resuelta o ya está en revisión. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponseDto"];
+                };
             };
         };
     };
