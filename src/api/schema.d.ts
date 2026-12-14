@@ -4082,6 +4082,16 @@ export interface components {
             currentlyAttendingConsultations?: boolean;
             notAttendingConsultationsNote?: string | null;
             notReceivingTreatmentReason?: string | null;
+            /**
+             * @description ¿Cuándo fue su primer tratamiento? Solo YES lleva fecha.
+             * @enum {string}
+             */
+            firstTreatmentStatus?: "YES" | "NO" | "DOES_NOT_REMEMBER";
+            /**
+             * Format: date
+             * @description Fecha del primer tratamiento; requerida si firstTreatmentStatus es YES.
+             */
+            firstTreatmentDate?: string;
             /** Format: uuid */
             prospectReferralId?: string;
             /** Format: uuid */
@@ -4134,6 +4144,10 @@ export interface components {
             currentlyReceivingTreatment: boolean | null;
             notAttendingConsultationsNote: string | null;
             notReceivingTreatmentReason: string | null;
+            /** @enum {string|null} */
+            firstTreatmentStatus: "YES" | "NO" | "DOES_NOT_REMEMBER" | null;
+            /** Format: date */
+            firstTreatmentDate: string | null;
             entrySource: string | null;
             entrySubSource: string | null;
             consentToContact: boolean | null;
@@ -6614,6 +6628,16 @@ export interface components {
             currentlyAttendingConsultations?: boolean;
             notAttendingConsultationsNote?: string | null;
             notReceivingTreatmentReason?: string | null;
+            /**
+             * @description ¿Cuándo fue su primer tratamiento? Solo YES lleva fecha.
+             * @enum {string}
+             */
+            firstTreatmentStatus?: "YES" | "NO" | "DOES_NOT_REMEMBER";
+            /**
+             * Format: date
+             * @description Fecha del primer tratamiento; requerida si firstTreatmentStatus es YES.
+             */
+            firstTreatmentDate?: string;
             /** Format: uuid */
             patientId?: string;
             /** @enum {string} */

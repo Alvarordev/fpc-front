@@ -13,6 +13,10 @@ import { fixedWaitTime } from "@/types/wait-time-recall"
 import { housingPayloadFields } from "../../_utils/address-housing"
 import type { EnrollmentContactSource } from "@/types"
 import { enrollmentContacts } from "../../_utils/contacts"
+import {
+  assertFirstTreatment,
+  firstTreatmentPayload,
+} from "../../_utils/first-treatment"
 
 interface BaseBuildEnrollmentPayloadOptions {
   draft: EnrollmentDraft
@@ -367,6 +371,7 @@ export function buildEnrollmentPayload({
   if (healthPhase === "CANCER_DIAGNOSIS") {
     if (typeof meta.currentlyReceivingTreatment !== "boolean")
       throw new Error("Indica si actualmente recibe tratamiento médico")
+    assertFirstTreatment(meta)
   }
   if (
     healthPhase === "CANCER_DIAGNOSIS" &&
@@ -757,6 +762,7 @@ export function buildEnrollmentPayload({
           notReceivingTreatmentReason: value(meta.notReceivingTreatmentReason),
         }
       : {}),
+    ...(healthPhase === "CANCER_DIAGNOSIS" ? firstTreatmentPayload(meta) : {}),
     entrySource: value(meta.programEntryPoint),
     entrySubSource: value(meta.programEntrySubSource),
     consentToContact: meta.informedConsentAccepted ?? undefined,
