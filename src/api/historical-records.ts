@@ -20,6 +20,14 @@ export type CreateHistoricalPsychooncologyAppointmentInput =
 export type UpdateHistoricalPsychooncologyAppointmentInput =
   components["schemas"]["UpdateHistoricalPsychooncologyAppointmentDto"]
 
+export type CreateHistoricalAlertInput =
+  components["schemas"]["CreateHistoricalAlertDto"]
+export type UpdateHistoricalAlertInput =
+  components["schemas"]["UpdateHistoricalAlertDto"]
+export type CreateHistoricalAlertEventInput =
+  components["schemas"]["CreateHistoricalAlertEventDto"]
+
+export type HistoricalAlert = components["schemas"]["AlertResponseDto"]
 export type HistoricalEnrollment =
   components["schemas"]["EnrollmentResponseDto"]
 export type HistoricalFollowUp = components["schemas"]["FollowUpResponseDto"]
@@ -171,6 +179,42 @@ export const historicalRecordsApi = {
   ): Promise<HistoricalPsychooncologyAppointment> {
     const { data, error, response } = await api.PATCH(
       "/historical-records/psychooncology-appointments/{id}",
+      {
+        params: { path: { id } },
+        body: input,
+      },
+    )
+    return requireData(data, response.status, error)
+  },
+
+  async createAlert(input: CreateHistoricalAlertInput): Promise<HistoricalAlert> {
+    const { data, error, response } = await api.POST(
+      "/historical-records/alerts",
+      { body: input },
+    )
+    return requireData(data, response.status, error)
+  },
+
+  async updateAlert(
+    id: string,
+    input: UpdateHistoricalAlertInput,
+  ): Promise<HistoricalAlert> {
+    const { data, error, response } = await api.PATCH(
+      "/historical-records/alerts/{id}",
+      {
+        params: { path: { id } },
+        body: input,
+      },
+    )
+    return requireData(data, response.status, error)
+  },
+
+  async addAlertEvent(
+    id: string,
+    input: CreateHistoricalAlertEventInput,
+  ): Promise<HistoricalAlert> {
+    const { data, error, response } = await api.POST(
+      "/historical-records/alerts/{id}/events",
       {
         params: { path: { id } },
         body: input,

@@ -56,6 +56,18 @@ export const REFERRAL_OPTIONS: SelectOption[] = [
   { value: "NONE", label: "Ninguna" },
 ]
 
+export const ALERT_SEVERITY_OPTIONS: SelectOption[] = [
+  { value: "HIGH", label: "Alta" },
+  { value: "MEDIUM", label: "Media" },
+  { value: "LOW", label: "Baja" },
+]
+
+export const ALERT_STATUS_OPTIONS: SelectOption[] = [
+  { value: "REPORTED", label: "Reportada" },
+  { value: "IN_REVIEW", label: "En revisión" },
+  { value: "RESOLVED", label: "Resuelta" },
+]
+
 export function optionLabel(options: SelectOption[], value: string) {
   return options.find((option) => option.value === value)?.label ?? value
 }
@@ -98,4 +110,9 @@ export function toIsoDateOnly(value: string | null | undefined) {
   if (!value?.trim()) return undefined
   const dateOnly = value.trim().slice(0, 10)
   return DATE_ONLY_PATTERN.test(dateOnly) ? dateOnly : undefined
+}
+
+/** Today's calendar date in Lima (`YYYY-MM-DD`): the upper bound of any historical fact. */
+export function todayInLima() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" })
 }

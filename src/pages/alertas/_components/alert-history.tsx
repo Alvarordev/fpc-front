@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { eventMeta, formatAlertDate } from "../_lib/alert-copy"
 import { useAddAlertEvent, useAlertEvents } from "../_hooks/use-alert-timeline"
 
-export function AlertHistory({ alertId }: { alertId: string }) {
+export function AlertHistory({ alertId, dateOnly = false }: { alertId: string; dateOnly?: boolean }) {
   const { data: events = [], isLoading } = useAlertEvents(alertId)
   const addEvent = useAddAlertEvent(alertId)
   const [comment, setComment] = useState("")
@@ -49,7 +49,7 @@ export function AlertHistory({ alertId }: { alertId: string }) {
                   <p className="text-sm font-medium text-zinc-900">{meta.label}</p>
                   {event.description && <p className="mt-0.5 text-[13px] leading-relaxed text-zinc-600">{event.description}</p>}
                   <p className="mt-0.5 text-[13px] text-zinc-500">
-                    {actor} · {formatAlertDate(event.createdAt)}
+                    {actor} · {formatAlertDate(event.createdAt, dateOnly)}
                   </p>
                 </div>
               </li>

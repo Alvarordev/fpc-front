@@ -49,8 +49,18 @@ export function relativeAge(iso: string) {
   return days === 1 ? "hace 1 día" : `hace ${days} días`
 }
 
-export function formatAlertDate(iso: string) {
+/**
+ * Las alertas de la carga histórica solo conocen el día del hecho: se guardan a
+ * mediodía, y mostrar esa hora sería inventarla.
+ */
+export function formatAlertDate(iso: string, dateOnly = false) {
   const date = new Date(iso)
   if (Number.isNaN(date.valueOf())) return iso
-  return date.toLocaleString("es-PE", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+  return date.toLocaleString("es-PE", {
+    timeZone: "America/Lima",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    ...(dateOnly ? {} : { hour: "2-digit", minute: "2-digit" }),
+  })
 }
