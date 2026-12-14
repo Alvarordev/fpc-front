@@ -2,6 +2,10 @@ import { HEALTH_CENTER } from "@/components/app-catalog-source"
 import { yes, type Group } from "@/components/ds/questions"
 import { TRI_MENTION } from "@/pages/pacientes/[id]/seguimientos/_components/ficha/answers"
 
+import { REFERRAL_NOT_REQUIRED_REASON } from "@/types"
+
+const referralOptions = [...TRI_MENTION, { value: "not-required", label: REFERRAL_NOT_REQUIRED_REASON }]
+
 const consulted = (v: { consulted?: string | null }) => v.consulted === "yes"
 
 export const symptomGroups: Group[] = [
@@ -25,7 +29,7 @@ export const symptomGroups: Group[] = [
       { id: "notGrantedReason", label: "¿Por qué no le dieron la cita?", type: "textarea", required: true, showIf: (v) => consulted(v) && v.granted === "no" },
       { id: "firstDate", label: "¿Cuándo fue la 1ra consulta que tuvo?", type: "date", showIf: consulted },
       { id: "searchDuration", label: "¿Hace cuánto tiempo está esperando o está en búsqueda de un diagnóstico?", type: "duration", units: ["DAY", "WEEK", "MONTH", "YEAR"], showIf: consulted },
-      { id: "referral", label: "¿Le han brindado una hoja de referencia?", type: "tri", options: TRI_MENTION, required: true, wide: true, showIf: consulted },
+      { id: "referral", label: "¿Le han brindado una hoja de referencia?", type: "tri", options: referralOptions, required: true, wide: true, showIf: consulted },
       { id: "referredCenter", label: "¿A dónde lo han referido?", type: "select", catalog: HEALTH_CENTER, required: true, wide: true, showIf: (v) => consulted(v) && v.referral === "yes" },
       { id: "referralReason", label: "¿Sabe por qué o el motivo de no haberle brindado la hoja de referencia?", type: "textarea", required: true, showIf: (v) => consulted(v) && v.referral === "no" },
       { id: "hasReceived", label: "¿Le han brindado algún diagnóstico?", type: "yesno", required: true, showIf: consulted },

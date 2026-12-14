@@ -445,3 +445,5 @@ export interface AvailabilitySlot {
   status: AvailabilityStatus
   recurrenceId?: string | null
 }
+
+export const REFERRAL_NOT_REQUIRED_REASON = "No requiere"

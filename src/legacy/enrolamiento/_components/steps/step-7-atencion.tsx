@@ -1,3 +1,4 @@
+import { REFERRAL_NOT_REQUIRED_REASON } from "@/types"
 import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
@@ -76,6 +77,11 @@ const TRI_STATE_YES_NO_OPTIONS = [
   ...YES_NO_OPTIONS,
   { value: "No menciona", label: "No menciona" },
 ] as const
+const SYMPTOM_REFERRAL_OPTIONS = [
+  ...TRI_STATE_YES_NO_OPTIONS,
+  { value: REFERRAL_NOT_REQUIRED_REASON, label: REFERRAL_NOT_REQUIRED_REASON },
+]
+
 
 const DOSE_UNITS: Array<{ value: MedicationDoseUnit; label: string }> = [
   { value: "MG", label: "mg" },
@@ -885,19 +891,22 @@ export function Step7Atencion({
                     <span className="text-destructive">*</span>
                   </Label>
                   <Select
-                    items={TRI_STATE_YES_NO_OPTIONS}
+                    items={SYMPTOM_REFERRAL_OPTIONS}
                     value={
                       sr.hasReferral === true
                         ? "Sí"
                         : sr.hasReferral === false
-                          ? "No"
+                          ? sr.referralNotProvidedReason === REFERRAL_NOT_REQUIRED_REASON
+                            ? REFERRAL_NOT_REQUIRED_REASON
+                            : "No"
                           : sr.hasReferral === null
                             ? "No menciona"
                             : ""
                     }
                     onValueChange={(value) => {
+                      const notRequired = value === REFERRAL_NOT_REQUIRED_REASON
                       const hasReferral =
-                        value === "Sí" ? true : value === "No" ? false : null
+                        value === "Sí" ? true : value === "No" || notRequired ? false : null
                       updateSymptomReport({
                         hasReferral,
                         ...(historical
@@ -912,6 +921,11 @@ export function Step7Atencion({
                                   ? sr.referralNotProvidedReason
                                   : null,
                             }),
+                        ...(notRequired
+                          ? { referralNotProvidedReason: REFERRAL_NOT_REQUIRED_REASON }
+                          : sr.referralNotProvidedReason === REFERRAL_NOT_REQUIRED_REASON
+                            ? { referralNotProvidedReason: null }
+                            : {}),
                       })
                     }}
                   >
@@ -919,7 +933,7 @@ export function Step7Atencion({
                       <SelectValue placeholder="Seleccionar..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {TRI_STATE_YES_NO_OPTIONS.map((option) => (
+                      {SYMPTOM_REFERRAL_OPTIONS.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
                           {option.label}
                         </SelectItem>
@@ -972,7 +986,7 @@ export function Step7Atencion({
                     </div>
                   </div>
                 )}
-                {sr.hasReferral === false && (
+                {sr.hasReferral === false && sr.referralNotProvidedReason !== REFERRAL_NOT_REQUIRED_REASON && (
                   <div className="flex flex-col gap-2">
                     <Label className={fl}>
                       ¿Sabe por qué o el motivo de no haberle brindado la hoja
