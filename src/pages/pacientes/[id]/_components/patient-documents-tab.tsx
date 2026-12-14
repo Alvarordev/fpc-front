@@ -21,12 +21,12 @@ import { AddButton, Button as DsButton, IconButton } from "@/components/ds/butto
 import { Card as DsCard, Item } from "@/components/ds/card"
 import { EmptyState } from "@/components/ds/empty-state"
 import { Modal } from "@/components/ds/modal"
-import { useAuthStore } from "@/store/auth-store"
 import type { CatalogItem } from "@/api/catalogs"
 import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
 import { usePatientDocuments } from "../_hooks/use-patient-documents"
 import { PatientDocumentPreviewDialog } from "./patient-document-preview-dialog"
 import { PatientDocumentUploadDialog } from "./patient-document-upload-dialog"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 const DOCUMENT_TYPE_LABELS: Record<PatientDocumentType, string> = {
   MEDICAL_REPORT: "Informe médico",
@@ -54,7 +54,6 @@ export function PatientDocumentsTab({
   diagnoses,
   treatments,
 }: PatientDocumentsTabProps) {
-  const user = useAuthStore((state) => state.user)
   const queryClient = useQueryClient()
   const [uploadOpen, setUploadOpen] = useState(false)
   const [uploadKey, setUploadKey] = useState(0)
@@ -67,10 +66,7 @@ export function PatientDocumentsTab({
 
   const { data: cancerDiagnoses = [] } = useCatalog("cancer_diagnosis")
   const { data: treatmentTypes = [] } = useCatalog("treatment_type", true)
-  const canManage =
-    user?.role === "ADMIN" ||
-    user?.role === "FOUNDATION" ||
-    user?.role === "AGENT"
+  const canManage = useCanEditPatient(patientId)
   const documentsQuery = usePatientDocuments(
     patientId,
     { includeArchived: showArchived },

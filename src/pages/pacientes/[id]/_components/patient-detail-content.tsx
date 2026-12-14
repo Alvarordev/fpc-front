@@ -15,6 +15,7 @@ import { useEnrollmentStore } from "@/pages/enrolamiento/_store/enrollment-store
 import { getAge } from "@/pages/enrolamiento/_utils/patient-age"
 import { useAuthStore } from "@/store/auth-store"
 import { usePatient } from "../_hooks/use-patient"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 import { usePatientAlerts } from "../_hooks/use-patient-alerts"
 import { isDeceased } from "@/lib/patient-deceased"
 import { formatDate, relativeDay } from "../_lib/ficha-format"
@@ -47,6 +48,7 @@ export function PatientDetailContent() {
   const { data: patient, isLoading, isError } = usePatient(id!)
   const { alerts } = usePatientAlerts(patient)
   const user = useAuthStore((state) => state.user)
+  const canEdit = useCanEditPatient(id!)
   const { resetEnrollment, updateDraft, setCategoria } = useEnrollmentStore()
   const enrolledOn = useQuery({
     queryKey: ["patient-enrollments", id],
@@ -132,12 +134,15 @@ export function PatientDetailContent() {
               {district && <MetaTag icon={MapPin}>{district}</MetaTag>}
             </div>
             <p className="mt-1.5 text-xs text-zinc-500">
-              {[age !== null && `${age} años`, enrolledOn ? `en SEPA desde el ${formatDate(enrolledOn)}` : `registrado el ${formatDate(patient.createdAt)}`].filter(Boolean).join(", ")}
+              {[age !== null && `${age} años`, enrolledOn ? `en SEPA desde el ${formatDate(enrolledOn)}` : `registrado el ${formatDate(patient.createdAt)}`, patient.responsibleAgent && `a cargo de ${patient.responsibleAgent.fullName}`].filter(Boolean).join(", ")}
             </p>
+            {user?.role === "AGENT" && !canEdit && (
+              <p className="mt-1 text-xs font-medium text-amber-700">Solo {patient.responsibleAgent?.fullName ?? "el agente responsable"} puede hacer cambios en este paciente.</p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <PatientActivityActions patient={patient} />
-            {patient.status === "UNENROLLED" ? (
+            {!canEdit ? null : patient.status === "UNENROLLED" ? (
               <Button variant="dark" icon={UserPlus} onClick={enroll}>
                 Enrolar
               </Button>

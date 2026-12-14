@@ -24,6 +24,7 @@ import {
   ReminderFormDialog,
   type ReminderFormValues,
 } from "./reminder-form-dialog"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 interface RecordatoriosTabProps {
   pacienteId: string
@@ -38,10 +39,7 @@ export function RecordatoriosTab({ pacienteId }: RecordatoriosTabProps) {
   const [completingReminder, setCompletingReminder] = useState<Reminder | null>(
     null,
   )
-  const canManage =
-    user?.role === "ADMIN" ||
-    user?.role === "FOUNDATION" ||
-    user?.role === "AGENT"
+  const canManage = useCanEditPatient(pacienteId)
   const requiresAgentSelection =
     user?.role === "ADMIN" || user?.role === "FOUNDATION"
   const remindersQuery = useQuery({

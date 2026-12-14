@@ -34,8 +34,8 @@ import {
   TreatmentMedicationDialog,
   type TreatmentMedicationInput,
 } from "./treatment-medication-dialog"
-import { useAuthStore } from "@/store/auth-store"
 import { cn } from "@/lib/utils"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 type DurationValue = NonNullable<PatientTreatment["treatmentFrequency"]>
 
@@ -435,12 +435,8 @@ export function TreatmentMedications({
   expanded: boolean
 }) {
   const queryClient = useQueryClient()
-  const user = useAuthStore((state) => state.user)
-  const hasPermission =
-    canManage &&
-    (user?.role === "ADMIN" ||
-      user?.role === "FOUNDATION" ||
-      user?.role === "AGENT")
+  const canEditPatient = useCanEditPatient(patientId)
+  const hasPermission = canManage && canEditPatient
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingMedication, setEditingMedication] =
     useState<TreatmentMedication | null>(null)

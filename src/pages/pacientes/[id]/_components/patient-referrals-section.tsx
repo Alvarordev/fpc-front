@@ -14,8 +14,8 @@ import { Modal } from "@/components/ds/modal"
 import { QuestionForm } from "@/components/ds/question-form"
 import { progress, type Group, type Values } from "@/components/ds/questions"
 import type { Tone } from "@/components/ds/tone"
-import { useAuthStore } from "@/store/auth-store"
 import { compact, fromBool } from "../seguimientos/_components/ficha/answers"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 const TYPE_ITEMS: { value: CreateReferralInput["type"]; label: string }[] = [
   { value: "FORMAL", label: "Formal" },
@@ -51,8 +51,7 @@ export function PatientReferralsSection({
   followUpId?: string
   showRoute?: boolean
 }) {
-  const role = useAuthStore((state) => state.user?.role)
-  const canEdit = role === "ADMIN" || role === "FOUNDATION" || role === "AGENT"
+  const canEdit = useCanEditPatient(patientId)
   const queryClient = useQueryClient()
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Referral | null>(null)

@@ -20,6 +20,7 @@ import { useAuthStore } from "@/store/auth-store"
 import { capitalize, daysFromToday, formatDate, formatTime, relativeDay } from "../_lib/ficha-format"
 import type { ScheduleFollowUpFormValues } from "./schedule-follow-up-schema"
 import { ScheduleFollowUpsDialog } from "./schedule-follow-ups-dialog"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 // Seguimientos del paciente: una sola lista en orden cronológico con filtros.
 // Lo de hoy se resalta en su lugar; cada tarjeta abre el seguimiento.
@@ -68,7 +69,7 @@ export function SeguimientoTab({ pacienteId }: { pacienteId: string }) {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const user = useAuthStore((state) => state.user)
-  const canManage = user?.role === "ADMIN" || user?.role === "FOUNDATION" || user?.role === "AGENT"
+  const canManage = useCanEditPatient(pacienteId)
   const requiresAgentSelection = user?.role === "ADMIN" || user?.role === "FOUNDATION"
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const [filter, setFilter] = useState<Filter>("todos")
@@ -86,7 +87,9 @@ export function SeguimientoTab({ pacienteId }: { pacienteId: string }) {
   }
 
   const followUpsQuery = useQuery({ queryKey: ["patient-follow-ups", pacienteId], queryFn: () => followUpsApi.list({ patientId: pacienteId }) })
-  const agentsQuery = useQuery({ queryKey: ["agents"], queryFn: agentsApi.list, enabled: canManage, staleTime: 60_000 })
+  // La lista de agentes se carga aunque no pueda editar: cada tarjeta dice quién tiene el seguimiento.
+  const readsAgents = requiresAgentSelection || user?.role === "AGENT"
+  const agentsQuery = useQuery({ queryKey: ["agents"], queryFn: agentsApi.list, enabled: readsAgents, staleTime: 60_000 })
   const companionsQuery = useQuery({ queryKey: ["patient-companions", pacienteId], queryFn: () => patientsApi.companions(pacienteId), staleTime: 30_000 })
   const primaryContactId = companionsQuery.data?.find((link) => link.isPrimaryContact)?.companionId ?? pacienteId
 

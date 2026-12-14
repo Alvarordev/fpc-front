@@ -12,11 +12,11 @@ import {
 } from "@/api/patients"
 import { usePatientAddresses } from "../_hooks/use-patient-records"
 import { PatientAddressDialog } from "./patient-address-dialog"
-import { useAuthStore } from "@/store/auth-store"
 import { DEPARTMENT_LABELS } from "@/pages/hospitales/_utils/departments"
 import { CatalogValue } from "@/components/catalog-select"
 import { formatLodgingCost } from "@/pages/enrolamiento/_utils/address-housing"
 import { capitalize } from "../_lib/ficha-format"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 const addressTypeLabels: Record<PatientAddress["type"], string> = {
   PERMANENT: "Permanente",
@@ -119,11 +119,7 @@ export function PatientRecordsSection({
   enabled?: boolean
 }) {
   const queryClient = useQueryClient()
-  const user = useAuthStore((state) => state.user)
-  const canManage =
-    user?.role === "ADMIN" ||
-    user?.role === "FOUNDATION" ||
-    user?.role === "AGENT"
+  const canManage = useCanEditPatient(patientId)
   const { data: addresses = [] } = usePatientAddresses(patientId, enabled)
   const [addressDialogOpen, setAddressDialogOpen] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
