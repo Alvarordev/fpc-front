@@ -1,6 +1,11 @@
 import { ProspectList } from "@/pages/prospectos/_components/prospects-content"
 import { useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
 import { Loader2, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
@@ -223,6 +228,28 @@ export default function AgentAgendaPage() {
       },
     ]),
   )
+  // La lista de pacientes está acotada (CARE, 100): los recordatorios de
+  // pacientes fuera de ella se resuelven por id para no mostrar "desconocido".
+  const missingPatientIds = patientsQuery.isSuccess
+    ? [...new Set(reminders.map((reminder) => reminder.subjectPatientId))].filter(
+        (id) => !patientInfo.has(id),
+      )
+    : []
+  const missingPatientQueries = useQueries({
+    queries: missingPatientIds.map((id) => ({
+      queryKey: ["agenda-patient", id],
+      queryFn: () => patientsApi.getById(id),
+      staleTime: 300_000,
+    })),
+  })
+  missingPatientQueries.forEach((query) => {
+    const patient = query.data
+    if (patient)
+      patientInfo.set(patient.id, {
+        name: patient.fullName,
+        healthSubcategory: patient.details?.healthSubcategory ?? null,
+      })
+  })
   const events = buildAgendaEvents(followUps, reminders, patientInfo)
   const followUpEvents = events.filter(
     (event): event is Extract<AgendaEvent, { kind: "follow-up" }> =>
