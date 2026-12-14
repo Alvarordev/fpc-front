@@ -2,6 +2,8 @@ import { compact, fromDuration, toBool, toDuration, toTri } from "@/pages/pacien
 import type { Values } from "@/components/ds/questions"
 import type { EnrollmentSymptomReportDraft } from "../../../_store/enrollment-store"
 
+import { REFERRAL_NOT_REQUIRED_REASON } from "@/types"
+
 function yn(value: boolean | null | undefined) {
   return value === true ? "yes" : value === false ? "no" : null
 }
@@ -20,7 +22,9 @@ export function symptomValues(report: EnrollmentSymptomReportDraft, other: boole
     notGrantedReason: report.appointmentNotGrantedReason,
     firstDate: report.firstConsultationDate,
     searchDuration: fromDuration(report.diagnosisSearchDuration),
-    referral: report.hasReferral === null ? "unknown" : yn(report.hasReferral),
+    referral: report.hasReferral === false && report.referralNotProvidedReason === REFERRAL_NOT_REQUIRED_REASON
+      ? "not-required"
+      : report.hasReferral === null ? "unknown" : yn(report.hasReferral),
     referredCenter: report.referredHealthCenterId,
     referralReason: report.referralNotProvidedReason,
     hasReceived: yn(report.hasReceivedDiagnosis),
@@ -106,13 +110,18 @@ export function applySymptom(report: EnrollmentSymptomReportDraft, id: string, v
     case "searchDuration":
       return { diagnosisSearchDuration: toDuration(value) }
     case "referral": {
-      const hasReferral = value === "unknown" ? null : toTri(value)
+      const notRequired = value === "not-required"
+      const hasReferral = notRequired ? false : toTri(value)
+      const wasNotRequired = report.referralNotProvidedReason === REFERRAL_NOT_REQUIRED_REASON
       return {
         hasReferral,
         ...keep({
           referredHealthCenterId: hasReferral === true ? report.referredHealthCenterId : null,
           referralNotProvidedReason: hasReferral === false ? report.referralNotProvidedReason : null,
         }),
+        ...(notRequired
+          ? { referralNotProvidedReason: REFERRAL_NOT_REQUIRED_REASON }
+          : wasNotRequired ? { referralNotProvidedReason: null } : {}),
       }
     }
     case "referredCenter":
