@@ -242,6 +242,9 @@ function HistoricalFollowUpForm({
                   draft.healthSubcategory ?? "ACTIVE_TREATMENT",
               }
             : {}),
+          ...(draft.status === "SUSPECTED"
+            ? { suspectedDiagnosis: draft.suspectedDiagnosis?.trim() }
+            : {}),
           supportedBySepa: draft.supportedBySepa,
           notes: draft.notes?.trim() || undefined,
         })
@@ -305,7 +308,7 @@ function HistoricalFollowUpForm({
           drafts:
             eventId &&
             drafts.nonOncologicalFollowUp &&
-            drafts.diagnosticStatus?.status === "RULED_OUT"
+            drafts.diagnosticStatus?.status !== "CONFIRMED"
               ? {
                   ...drafts,
                   nonOncologicalFollowUp: {

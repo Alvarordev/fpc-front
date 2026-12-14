@@ -25,6 +25,7 @@ export const OPEN_CATALOG_KINDS = [
   "social_worker_outcome",
   "fissal_outcome",
   "conadis_outcome",
+  "non_oncological_diagnosis",
 ] as const satisfies readonly CatalogKind[]
 
 export type OpenCatalogKind = (typeof OPEN_CATALOG_KINDS)[number]
@@ -66,6 +67,7 @@ export const CATALOG_KIND_LABELS: Record<CatalogKind, string> = {
   social_worker_outcome: "Resultado de asistencia social",
   fissal_outcome: "Resultado de FISSAL",
   conadis_outcome: "Resultado del trámite CONADIS",
+  non_oncological_diagnosis: "Diagnóstico no oncológico",
 }
 
 /** Labels as they appear on enrollment / clinical forms, for error copy. */

@@ -13,7 +13,7 @@ export type QuestionType = "yesno" | "tri" | "choice" | "select" | "text" | "pas
 /**
  * Tipos de respuesta. `tri` es Sí / No / No sabe (o las `options` que se le
  * pasen, p. ej. "No menciona"). `multi` guarda varios valores de un catálogo
- * separados por coma.
+ * separados por coma; sin catálogo, son casillas de las `options`.
  */
 export type Question = {
   id: string

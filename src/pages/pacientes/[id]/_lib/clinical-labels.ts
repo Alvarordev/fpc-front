@@ -98,6 +98,7 @@ export const diagnosticStatusLabels = {
   SEARCHING: "En búsqueda",
   CONFIRMED: "En búsqueda - Encontrado",
   RULED_OUT: "En búsqueda - Descartado",
+  SUSPECTED: "En búsqueda - Descarte parcial (sospecha)",
 } as const
 
 export function labelMapToSelectItems<T extends Record<string, string>>(

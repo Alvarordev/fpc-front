@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react"
-import { FileUp, X } from "lucide-react"
+import { Check, FileUp, X } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
@@ -120,6 +120,51 @@ export function ChoiceGroup<T extends string>({
             )}
           >
             {o.icon && <o.icon className="size-4" />}
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Casillas de un toque: como `ChoiceGroup`, pero se puede marcar más de una. */
+export function CheckGroup<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T[]
+  options: { value: T; label: string }[]
+  onChange: (value: T[]) => void
+  label: string
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o) => {
+        const checked = value.includes(o.value)
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="checkbox"
+            aria-checked={checked}
+            onClick={() => onChange(checked ? value.filter((v) => v !== o.value) : options.map((x) => x.value).filter((v) => v === o.value || value.includes(v)))}
+            className={cn(
+              "inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-sm font-medium transition-[background-color,color,box-shadow,transform] active:scale-[0.97]",
+              checked ? "bg-zinc-900 text-white" : "bg-white text-zinc-700 ring-1 ring-zinc-200 hover:bg-zinc-50",
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "grid size-4 place-items-center rounded-[5px] transition-colors",
+                checked ? "bg-white text-zinc-900" : "ring-1 ring-zinc-300",
+              )}
+            >
+              <Check className={cn("size-3 stroke-[3] transition-[opacity,scale] duration-150", checked ? "scale-100 opacity-100" : "scale-50 opacity-0")} />
+            </span>
             {o.label}
           </button>
         )
