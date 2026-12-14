@@ -23,6 +23,7 @@ import { PsychoSessionResultModal } from "./psycho-session-result-modal"
 import { PsychoSessionActions } from "./psycho-session-actions"
 import { SchedulePsychooncologyDialog, type SchedulePsychooncologySubmitInput } from "./schedule-psychooncology-dialog"
 import { UnmanagedNoShowsBanner } from "./unmanaged-no-shows-banner"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 interface PsicoTabProps {
   pacienteId: string
@@ -166,10 +167,7 @@ export function PsicoTab({ pacienteId, patientName }: PsicoTabProps) {
     useState<SessionBeneficiaryTab>("PATIENT")
   const [additionalSession, setAdditionalSession] = useState(false)
 
-  const canSchedule =
-    user?.role === "ADMIN" ||
-    user?.role === "FOUNDATION" ||
-    user?.role === "AGENT"
+  const canSchedule = useCanEditPatient(pacienteId)
   const canManage = canSchedule
 
   const appointmentsQuery = useQuery({

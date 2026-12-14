@@ -13,7 +13,7 @@ import {
   SURVEY_RATING_ITEMS,
   SURVEY_TYPE_LABELS,
 } from "@/lib/survey-labels"
-import { useAuthStore } from "@/store/auth-store"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 function ratingLabel(rating: number) {
   return (
@@ -35,12 +35,8 @@ export function PatientSurveysSection({
   patientId: string
   enabled?: boolean
 }) {
-  const user = useAuthStore((state) => state.user)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const canManage =
-    user?.role === "ADMIN" ||
-    user?.role === "FOUNDATION" ||
-    user?.role === "AGENT"
+  const canManage = useCanEditPatient(patientId)
   const surveysQuery = useQuery({
     queryKey: ["surveys", patientId],
     queryFn: () => surveysApi.list({ patientId }),

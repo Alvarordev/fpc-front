@@ -5348,6 +5348,11 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        PatientResponsibleAgentResponseDto: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+        };
         PatientDetailsWithSummaryResponseDto: {
             /** Format: uuid */
             id: string;
@@ -5392,6 +5397,10 @@ export interface components {
             psychooncologySupportAssessments: components["schemas"]["PatientPsychooncologySupportAssessmentResponseDto"][];
             nonOncologicalFollowUps: components["schemas"]["PatientNonOncologicalFollowUpResponseDto"][];
             companions: components["schemas"]["CompanionPatientResponseDto"][];
+            /** @description Agent of the latest enrollment (in a historical load, the agent chosen there). Null when the patient was never enrolled. */
+            responsibleAgent: components["schemas"]["PatientResponsibleAgentResponseDto"] | null;
+            /** @description Whether the current user may change this patient. False for an agent other than the responsible one, unless foundation handed them a pending follow-up of the patient. */
+            canEdit: boolean;
         };
         UpdatePatientDto: {
             fullName?: string;

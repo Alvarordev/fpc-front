@@ -15,6 +15,7 @@ import { useAuthStore } from "@/store/auth-store"
 import { useStartReenrollment } from "../../_hooks/use-start-reenrollment"
 import { formatDate } from "../_lib/ficha-format"
 import { PatientChangeLog } from "./patient-change-log"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 // Baja y reenrolamiento. Un paciente inactivo solo vuelve con un seguimiento de
 // reenrolamiento (motivo, canal de ingreso, situación de salud y contacto).
@@ -30,7 +31,8 @@ const NO_FOLLOW_UP = "none"
 
 export function PatientActivityActions({ patient }: { patient: PatientDetailsResponse }) {
   const role = useAuthStore((state) => state.user?.role)
-  const canManage = patient.role === "PATIENT" && (role === "ADMIN" || role === "FOUNDATION" || role === "AGENT")
+  const canEditPatient = useCanEditPatient(patient.id)
+  const canManage = patient.role === "PATIENT" && canEditPatient
   const [open, setOpen] = useState(false)
   const reenroll = useStartReenrollment(patient.id)
   if (!canManage) return null

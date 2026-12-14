@@ -21,11 +21,11 @@ import type { Group, Values } from "@/components/ds/questions"
 import { RemoveButton } from "@/components/ds/record-section"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getAge } from "@/pages/enrolamiento/_utils/patient-age"
-import { useAuthStore } from "@/store/auth-store"
 import { formatIdentityDocument } from "@/types/identity-document"
 import { genderLabels } from "../_lib/clinical-labels"
 import { hasPrimaryContact, isPrimaryContactLink } from "../_lib/companion-groups"
 import { formatDate, yesNo } from "../_lib/ficha-format"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 // Acompañantes del paciente: datos de la persona (comunes a todos los pacientes
 // que acompaña), su rol con este paciente y las charlas que le interesan.
@@ -123,8 +123,7 @@ function linkInput(v: Values) {
 }
 
 export function AcompanantesTab({ patientId, birthDate }: { patientId: string; birthDate: string | null }) {
-  const role = useAuthStore((s) => s.user?.role)
-  const canEdit = role === "ADMIN" || role === "FOUNDATION" || role === "AGENT"
+  const canEdit = useCanEditPatient(patientId)
   const queryClient = useQueryClient()
   const [viewing, setViewing] = useState<CompanionPatient | null>(null)
   const [editing, setEditing] = useState<CompanionPatient | "new" | null>(null)

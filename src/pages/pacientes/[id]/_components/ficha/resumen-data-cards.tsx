@@ -13,12 +13,12 @@ import { PatientHealthSubcategoryBadge } from "@/components/patient-health-subca
 import { getAge } from "@/pages/enrolamiento/_utils/patient-age"
 import { DEPARTMENT_LABELS } from "@/pages/hospitales/_utils/departments"
 import { formatIdentityDocument } from "@/types/identity-document"
-import { useAuthStore } from "@/store/auth-store"
 import { diagnosticStatusLabels, genderLabels } from "../../_lib/clinical-labels"
 import { formatDate, formatDuration, yesNo } from "../../_lib/ficha-format"
 import { patientTabUrl } from "../../_lib/patient-tabs"
 import { PatientProfileDialog } from "../patient-profile-dialog"
 import { PatientRecordsSection } from "../patient-records-section"
+import { useCanEditPatient } from "../../_hooks/use-can-edit-patient"
 
 // Tarjetas de consulta del Resumen: texto etiqueta/valor, sin íconos.
 
@@ -33,8 +33,7 @@ function phone(value: string | null | undefined, label: string) {
 }
 
 export function PersonalDataCard({ patient }: Props) {
-  const user = useAuthStore((s) => s.user)
-  const canEdit = user?.role === "ADMIN" || user?.role === "FOUNDATION" || user?.role === "AGENT"
+  const canEdit = useCanEditPatient(patient.id)
   const [editing, setEditing] = useState(false)
   const age = getAge(patient.birthDate)
   const enrollment = useQuery({
