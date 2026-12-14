@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => {
         "/users": { target: apiTarget, changeOrigin: true },
         "/agents": { target: apiTarget, changeOrigin: true },
         "/patients": { target: apiTarget, changeOrigin: true },
+        "/prospects": { target: apiTarget, changeOrigin: true },
       }
     : undefined
 

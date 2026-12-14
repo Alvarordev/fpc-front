@@ -118,7 +118,7 @@ export const router = createBrowserRouter([
       },
       { path: "pacientes", element: <PatientsPage /> },
       {
-        path: "prospectos",
+        path: "prospectos/:id?",
         element: (
           <RoleGuard allowedRoles={["ADMIN", "AGENT", "FOUNDATION"]}>
             <ProspectsPage />

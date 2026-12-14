@@ -1,3 +1,4 @@
+import { ProspectList } from "@/pages/prospectos/_components/prospects-content"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -178,6 +179,7 @@ export default function CallcenterPage() {
           seguimientos programados o vencidos.
         </p>
       </div>
+      <ProspectList pending="all" />
       <CallCenterLoadTable load={workloadQuery.data.load} />
       {selectedIds.length > 0 && (
         <Card>

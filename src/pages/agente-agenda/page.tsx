@@ -1,3 +1,4 @@
+import { ProspectList } from "@/pages/prospectos/_components/prospects-content"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
@@ -373,6 +374,7 @@ export default function AgentAgendaPage() {
         />
       </header>
 
+      <ProspectList pending="mine" />
       <NeedsReassignmentPanel />
       <AgentWorklistPanel
         followUpEvents={followUpEvents}

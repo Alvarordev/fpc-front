@@ -80,6 +80,7 @@ export type EnrollmentSymptomReportDraft = SymptomReportRequest & {
 
 export interface EnrollmentDraft {
   patientId: string | null
+  prospectReferralId?: string
   historicalEnrollmentDate: string
   patientData: CreatePatientRequest
   details: EnrollPatientDetailsRequest
