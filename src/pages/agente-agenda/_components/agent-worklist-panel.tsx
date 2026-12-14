@@ -14,6 +14,12 @@ import { InlineAlert } from "@/components/ds/inline-alert"
 import { SlidingTabs } from "@/components/ds/sliding-tabs"
 import { patientTabUrl } from "@/pages/pacientes/[id]/_lib/patient-tabs"
 import {
+  EMPTY_DATE_FILTER,
+  matchesDateFilter,
+  type DateFilter,
+} from "../_lib/date-filter"
+import { DateQuickFilter } from "./date-quick-filter"
+import {
   formatAgendaTime,
   isOverdue,
   isToday,
@@ -81,6 +87,7 @@ export function AgentWorklistPanel({
   onSelectReminder: (event: ReminderEvent) => void
 }) {
   const [tab, setTab] = useState<WorklistTab>("seguimientos")
+  const [dateFilter, setDateFilter] = useState<DateFilter>(EMPTY_DATE_FILTER)
   const pendingQueries = useQueries({
     queries: SURVEY_TABS.map((item) => ({
       queryKey: ["surveys", "pending", item.type],
@@ -99,15 +106,30 @@ export function AgentWorklistPanel({
     })),
   ]
   const surveyIndex = SURVEY_TABS.findIndex((item) => item.id === tab)
+  const dateFilterable = tab === "seguimientos" || tab === "recordatorios"
+  const visibleFollowUps = followUpEvents.filter((e) => matchesDateFilter(e.startsAt, dateFilter))
+  const visibleReminders = reminderEvents.filter((e) => matchesDateFilter(e.startsAt, dateFilter))
 
   return (
     <section className="rounded-2xl bg-white p-4 ring-1 ring-zinc-200 sm:p-5">
       <SlidingTabs label="Pendientes del agente" value={tab} onChange={setTab} options={options} />
-      <div key={tab} className="mt-4 animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
+      {dateFilterable && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <DateQuickFilter value={dateFilter} onChange={setDateFilter} />
+          {dateFilter.mode !== "all" && (
+            <span className="text-xs text-zinc-500 tabular-nums">
+              {tab === "seguimientos"
+                ? `${visibleFollowUps.length} de ${followUpEvents.length}`
+                : `${visibleReminders.length} de ${reminderEvents.length}`}
+            </span>
+          )}
+        </div>
+      )}
+      <div key={tab} className="mt-3 animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
         {tab === "seguimientos" ? (
-          <FollowUpList events={followUpEvents} onSelect={onSelectFollowUp} />
+          <FollowUpList events={visibleFollowUps} filtered={dateFilter.mode !== "all"} onSelect={onSelectFollowUp} />
         ) : tab === "recordatorios" ? (
-          <ReminderList events={reminderEvents} onSelect={onSelectReminder} />
+          <ReminderList events={visibleReminders} filtered={dateFilter.mode !== "all"} onSelect={onSelectReminder} />
         ) : (
           <SurveyPendingList
             config={SURVEY_TABS[surveyIndex]}
@@ -121,11 +143,15 @@ export function AgentWorklistPanel({
 
 function FollowUpList({
   events,
+  filtered,
   onSelect,
 }: {
   events: FollowUpEvent[]
+  filtered: boolean
   onSelect: (event: FollowUpEvent) => void
 }) {
+  if (events.length === 0 && filtered)
+    return <EmptyState title="Nada en ese rango" body="Prueba con otra fecha o vuelve a «Todos»." />
   if (events.length === 0)
     return (
       <EmptyState
@@ -163,11 +189,15 @@ function FollowUpList({
 
 function ReminderList({
   events,
+  filtered,
   onSelect,
 }: {
   events: ReminderEvent[]
+  filtered: boolean
   onSelect: (event: ReminderEvent) => void
 }) {
+  if (events.length === 0 && filtered)
+    return <EmptyState title="Nada en ese rango" body="Prueba con otra fecha o vuelve a «Todos»." />
   if (events.length === 0)
     return (
       <EmptyState
