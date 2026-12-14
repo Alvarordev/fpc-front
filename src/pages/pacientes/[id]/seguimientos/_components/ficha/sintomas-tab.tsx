@@ -1,16 +1,21 @@
 import { QuestionForm } from "@/components/ds/question-form"
-import { no, yes, type Group, type Values } from "@/components/ds/questions"
+import { multiValues, no, yes, type Group, type Values } from "@/components/ds/questions"
 import type { PatientDiagnosticStatusEvent, PatientSymptomReport } from "@/api/patients"
 import { HEALTH_CENTER } from "@/components/app-catalog-source"
 import { enrollmentSymptomDraft } from "../clinical-symptom-draft"
-import type { SymptomReportDraft } from "../clinical-drafts"
+import type { ClinicalDrafts, SymptomReportDraft } from "../clinical-drafts"
 import { compact, complete, fromBool, fromDuration, fromNumber, text, toBool, toDuration, toInt, toTri, TRI_MENTION, useAnswers } from "./answers"
 import { BusquedaSection } from "./busqueda-section"
 import { MissingNote, TabNote } from "./parts"
 import type { SheetTabProps } from "./sheet-types"
 
-/** Los códigos del catálogo de diagnósticos van en mayúsculas; lo demás es texto libre. */
-const isCatalogCode = (value: string) => /^[A-Z0-9_]+$/.test(value)
+// Lo que le dijeron en la consulta, cuando no es un cáncer confirmado (el
+// cáncer confirmado se registra en el resultado de la búsqueda). Se puede
+// marcar ambas: un diagnóstico no oncológico y, además, una sospecha.
+const NON_ONCOLOGICAL = "NON_ONCOLOGICAL"
+const SUSPECTED = "SUSPECTED"
+const DIAGNOSIS_ANSWERS = new Set(["consulted", "diagnosed", "diagnosisKinds", "nonOncological", "suspected", "suspectedNotes"])
+const marked = (kind: string) => (v: Values) => v.consulted === "yes" && v.diagnosed === "yes" && multiValues(v.diagnosisKinds).includes(kind)
 
 function symptomGroups(primaryCareQuestions: boolean, historical: boolean): Group[] {
   const groups: Group[] = [
@@ -46,20 +51,32 @@ function symptomGroups(primaryCareQuestions: boolean, historical: boolean): Grou
         { id: "referral", label: "¿Le han brindado una hoja de referencia?", type: "tri", options: TRI_MENTION },
         { id: "referredCenter", label: "¿A dónde lo han referido?", type: "select", catalog: HEALTH_CENTER, required: true, showIf: yes("referral") },
         { id: "noReferralReason", label: "¿Sabe por qué no le brindaron la hoja de referencia?", type: "textarea", required: true, showIf: no("referral") },
-        { id: "diagnosed", label: "¿Le han brindado algún diagnóstico?", type: "yesno" },
+        { id: "diagnosed", label: "¿Le han brindado un diagnóstico no oncológico o posible diagnóstico?", type: "yesno", wide: true },
         {
-          id: "diagnosisKind",
-          label: "¿Qué tipo de diagnóstico?",
-          type: "choice",
+          id: "diagnosisKinds",
+          label: "¿Qué le dijeron?",
+          type: "multi",
           required: true,
+          hint: "Puedes marcar las dos.",
           options: [
-            { value: "cancer", label: "Cáncer" },
-            { value: "other", label: "Otro, no oncológico" },
+            { value: NON_ONCOLOGICAL, label: "No oncológico" },
+            { value: SUSPECTED, label: "Posible diagnóstico" },
           ],
+          wide: true,
           showIf: yes("diagnosed"),
         },
-        { id: "reportedCancer", label: "¿Cuál?", type: "select", catalog: "cancer_diagnosis", required: true, showIf: (v) => v.diagnosed === "yes" && v.diagnosisKind === "cancer" },
-        { id: "reportedOther", label: "¿Cuál?", type: "text", required: true, placeholder: "Escribe el diagnóstico no oncológico", showIf: (v) => v.diagnosed === "yes" && v.diagnosisKind === "other" },
+        { id: "nonOncological", label: "Diagnóstico no oncológico", type: "select", catalog: "non_oncological_diagnosis", required: true, placeholder: "Ej. melasma", wide: true, showIf: marked(NON_ONCOLOGICAL) },
+        {
+          id: "suspected",
+          label: "Posible diagnóstico oncológico",
+          type: "text",
+          required: true,
+          placeholder: "Ej. posible melanoma",
+          hint: "Lo que le dijeron, aunque no sea definitivo. Ej. prediagnóstico de carcinoma basocelular en pabellón de oído derecho.",
+          wide: true,
+          showIf: marked(SUSPECTED),
+        },
+        { id: "suspectedNotes", label: "Notas de la sospecha", type: "textarea", placeholder: "Exámenes pendientes, qué le indicaron, próximos pasos", showIf: marked(SUSPECTED) },
       ],
     },
     {
@@ -100,12 +117,16 @@ function symptomGroups(primaryCareQuestions: boolean, historical: boolean): Grou
   ]
 }
 
-function initialValues(draft: SymptomReportDraft | undefined, enrollment: PatientSymptomReport | undefined, historical: boolean): Values {
+function initialValues(drafts: ClinicalDrafts, enrollment: PatientSymptomReport | undefined, historical: boolean): Values {
+  const draft = drafts.symptomReport
   const d: SymptomReportDraft = { ...(enrollment ? enrollmentSymptomDraft(enrollment) : {}), ...draft }
   // En seguimiento operativo solo se conservan estas respuestas si ya estaban
   // en el borrador de este seguimiento.
   const treatmentAndPain = historical ? d : draft
-  const reported = d.reportedDiagnosis ?? ""
+  // El diagnóstico que le dieron es de esta consulta: no se arrastra del enrolamiento.
+  const result = drafts.diagnosticStatus?.fromSymptoms ? drafts.diagnosticStatus : undefined
+  const nonOncological = result ? drafts.nonOncologicalFollowUp?.diagnosis : undefined
+  const suspected = result?.status === "SUSPECTED"
   return compact({
     discomfort: fromBool(d.hasDiscomfort),
     signs: d.signsAndSymptoms,
@@ -123,10 +144,11 @@ function initialValues(draft: SymptomReportDraft | undefined, enrollment: Patien
     referral: fromBool(d.hasReferral),
     referredCenter: d.referredHealthCenterId,
     noReferralReason: d.referralNotProvidedReason,
-    diagnosed: fromBool(d.hasReceivedDiagnosis),
-    diagnosisKind: reported ? (isCatalogCode(reported) ? "cancer" : "other") : undefined,
-    reportedCancer: isCatalogCode(reported) ? reported : undefined,
-    reportedOther: reported && !isCatalogCode(reported) ? reported : undefined,
+    diagnosed: fromBool(draft?.hasReceivedDiagnosis),
+    diagnosisKinds: [nonOncological && NON_ONCOLOGICAL, suspected && SUSPECTED].filter(Boolean).join(",") || undefined,
+    nonOncological,
+    suspected: suspected ? result.suspectedDiagnosis : undefined,
+    suspectedNotes: suspected ? result.notes : undefined,
     referredViaSepa: fromBool(d.referredViaSepa),
     primaryCare: fromBool(d.attendedPrimaryCareViaSepa),
     primaryCareAt: d.firstPrimaryCareViaSepaAt,
@@ -166,7 +188,6 @@ function toDraft(v: Values, previous: SymptomReportDraft | undefined): SymptomRe
     referredHealthCenterId: inConsult && referral === true ? (v.referredCenter ?? undefined) : undefined,
     referralNotProvidedReason: inConsult && referral === false ? text(v.noReferralReason) : undefined,
     hasReceivedDiagnosis: inConsult ? diagnosed : undefined,
-    reportedDiagnosis: inConsult && diagnosed ? text(v.diagnosisKind === "cancer" ? v.reportedCancer : v.reportedOther) : undefined,
     referredViaSepa: toBool(v.referredViaSepa),
     attendedPrimaryCareViaSepa: toBool(v.primaryCare),
     firstPrimaryCareViaSepaAt: v.primaryCare === "yes" ? (v.primaryCareAt ?? undefined) : undefined,
@@ -183,6 +204,38 @@ function toDraft(v: Values, previous: SymptomReportDraft | undefined): SymptomRe
   }
 }
 
+/**
+ * El no oncológico y el posible diagnóstico son el resultado de la búsqueda:
+ * se guardan como descarte (o descarte parcial, si hay sospecha) y como
+ * seguimiento no oncológico, no en el reporte de síntomas.
+ */
+function symptomResult(v: Values, prev: ClinicalDrafts): Pick<ClinicalDrafts, "diagnosticStatus" | "nonOncologicalFollowUp"> {
+  const kinds = v.consulted === "yes" && v.diagnosed === "yes" ? multiValues(v.diagnosisKinds) : []
+  const suspected = kinds.includes(SUSPECTED) ? text(v.suspected) : undefined
+  const nonOncological = kinds.includes(NON_ONCOLOGICAL) ? (v.nonOncological ?? undefined) : undefined
+  const own = prev.diagnosticStatus?.fromSymptoms ? prev.diagnosticStatus : undefined
+  const status = suspected ? "SUSPECTED" : nonOncological ? "RULED_OUT" : undefined
+  return {
+    diagnosticStatus: status
+      ? {
+          ...(own?.status === status ? own : {}),
+          status,
+          fromSymptoms: true,
+          suspectedDiagnosis: suspected,
+          notes: status === "SUSPECTED" ? (text(v.suspectedNotes) ?? "") : (own?.status === status ? own.notes : ""),
+          supportedBySepa: own?.supportedBySepa,
+        }
+      : own
+        ? undefined
+        : prev.diagnosticStatus,
+    nonOncologicalFollowUp: nonOncological
+      ? { status: "ACTIVE", ...(own ? prev.nonOncologicalFollowUp : {}), diagnosis: nonOncological }
+      : own
+        ? undefined
+        : prev.nonOncologicalFollowUp,
+  }
+}
+
 type Props = SheetTabProps & {
   enrollmentReport: PatientSymptomReport | undefined
   historical: boolean
@@ -196,8 +249,13 @@ type Props = SheetTabProps & {
 export function SintomasTab({ drafts, onDraftsChange, enrollmentReport, historical, primaryCareQuestions, current, locked, ruledOutEventId }: Props) {
   const groups = symptomGroups(primaryCareQuestions, historical)
   const { values, answer } = useAnswers(
-    () => initialValues(drafts.symptomReport, enrollmentReport, historical),
-    (v) => onDraftsChange((prev) => ({ ...prev, symptomReport: complete(groups, v) ? toDraft(v, prev.symptomReport) : undefined })),
+    () => initialValues(drafts, enrollmentReport, historical),
+    (v, changed) =>
+      onDraftsChange((prev) => ({
+        ...prev,
+        symptomReport: complete(groups, v) ? toDraft(v, prev.symptomReport) : undefined,
+        ...(DIAGNOSIS_ANSWERS.has(changed) ? symptomResult(v, prev) : {}),
+      })),
   )
   return (
     <div className="space-y-6">
@@ -210,7 +268,6 @@ export function SintomasTab({ drafts, onDraftsChange, enrollmentReport, historic
         current={current}
         locked={locked}
         ruledOutEventId={ruledOutEventId}
-        reportedOther={values.diagnosed === "yes" && values.diagnosisKind === "other" ? (values.reportedOther ?? null) : null}
       />
       <QuestionForm groups={groups.slice(3)} values={values} onChange={answer} />
       <MissingNote groups={groups} values={values} what="el reporte de síntomas" />

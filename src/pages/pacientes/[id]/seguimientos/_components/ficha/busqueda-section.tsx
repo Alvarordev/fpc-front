@@ -1,4 +1,5 @@
 import { QuestionForm } from "@/components/ds/question-form"
+import { catalogSelectItems, useCatalog } from "@/hooks/use-catalog"
 import { is, yes, type Group, type Values } from "@/components/ds/questions"
 import type { PatientDiagnosticStatusEvent } from "@/api/patients"
 import { patientHealthSubcategoriesByPhase, patientHealthSubcategoryLabels } from "@/lib/patient-health-subcategory"
@@ -12,12 +13,14 @@ import type { SheetTabProps } from "./sheet-types"
 // Resultado de la búsqueda diagnóstica, dentro de Síntomas. Es la ruta de quien
 // fue a consultar por sus síntomas: si encontraron cáncer pasa a diagnóstico; si
 // lo descartaron, se registra el diagnóstico no oncológico y su tratamiento, y
-// el paciente pasa a la subcategoría de descarte.
+// el paciente pasa a la subcategoría de descarte. Si en Síntomas contó un
+// diagnóstico no oncológico o un posible diagnóstico, el resultado sale de ahí:
+// descarte, o descarte parcial (sospecha) si le dieron un posible diagnóstico.
 
 const statusGroups: Group[] = [
   {
     title: "Resultado de la búsqueda diagnóstica",
-    description: "Si ya tiene un resultado de sus consultas, regístralo aquí. Mientras no lo registres, sigue en búsqueda.",
+    description: "Si ya tiene un resultado de sus consultas, regístralo aquí. Mientras no lo registres, sigue en búsqueda. Un diagnóstico no oncológico o un posible diagnóstico se marcan arriba, en Diagnóstico.",
     questions: [
       {
         id: "dsStatus",
@@ -40,6 +43,17 @@ const statusGroups: Group[] = [
       { id: "dsDiagnosis", label: "Diagnóstico formal", type: "text", required: true, placeholder: "Escribe el diagnóstico confirmado", showIf: is("dsStatus", "CONFIRMED") },
       { id: "dsSepa", label: "¿Soportado por SEPA?", type: "yesno", showIf: (v) => Boolean(v.dsStatus) },
       { id: "dsNotes", label: "Detalle del cambio de estado", type: "text", placeholder: "Opcional", showIf: (v) => Boolean(v.dsStatus) },
+    ],
+  },
+]
+
+// Con el resultado tomado de Síntomas solo falta saber si lo apoyó SEPA.
+const fromSymptomsGroups = (status: DiagnosticStatusDraft["status"]): Group[] => [
+  {
+    title: "Resultado de la búsqueda diagnóstica",
+    questions: [
+      { id: "dsSepa", label: "¿Soportado por SEPA?", type: "yesno" },
+      ...(status === "RULED_OUT" ? [{ id: "dsNotes", label: "Detalle del cambio de estado", type: "text" as const, placeholder: "Opcional" }] : []),
     ],
   },
 ]
@@ -81,21 +95,18 @@ type Props = SheetTabProps & {
   locked: boolean
   /** Evento de descarte ya guardado al que se asocia el diagnóstico no oncológico. */
   ruledOutEventId: string | null
-  /** Diagnóstico no oncológico que contó en Síntomas, para no volver a escribirlo. */
-  reportedOther: string | null
 }
 
-function initialValues(drafts: ClinicalDrafts, current: Props["current"], reportedOther: string | null): Values {
+function initialValues(drafts: ClinicalDrafts, current: Props["current"]): Values {
   const ds = drafts.diagnosticStatus
   const no = drafts.nonOncologicalFollowUp
   return compact({
-    dsStatus: ds?.status,
+    dsStatus: ds?.fromSymptoms ? undefined : ds?.status,
     dsSubcategory: ds?.healthSubcategory ?? "ACTIVE_TREATMENT",
     dsDiagnosis: ds?.diagnosis ?? current?.reportedDiagnosis,
     dsSepa: fromBool(ds?.supportedBySepa ?? current?.supportedBySepa ?? undefined),
     dsNotes: ds?.notes ?? current?.notes,
-    // Lo que contó en Síntomas como diagnóstico no oncológico no se vuelve a escribir.
-    noDiagnosis: no?.diagnosis ?? reportedOther,
+    noDiagnosis: no?.diagnosis,
     noOccurredOn: no?.occurredOn,
     noTreated: fromBool(no?.receivesTreatment),
     noTreatment: no?.treatmentName,
@@ -145,17 +156,33 @@ function nonOncologicalDraft(v: Values, previous: NonOncologicalFollowUpDraft | 
   }
 }
 
-export function BusquedaSection({ drafts, onDraftsChange, current, locked, ruledOutEventId, reportedOther }: Props) {
+/** Lo que se cambia aquí cuando el resultado ya viene de Síntomas. */
+function fromSymptomsChange(v: Values, changed: string, prev: ClinicalDrafts, eventId: string | null): Partial<ClinicalDrafts> {
+  const ds = prev.diagnosticStatus!
+  if (changed.startsWith("ds"))
+    return { diagnosticStatus: { ...ds, supportedBySepa: toBool(v.dsSepa), ...(ds.status === "RULED_OUT" ? { notes: v.dsNotes ?? "" } : {}) } }
+  const no = prev.nonOncologicalFollowUp
+  if (!changed.startsWith("no") || !no) return {}
+  // El diagnóstico lo eligió en Síntomas; aquí se completa su tratamiento y controles.
+  return { nonOncologicalFollowUp: nonOncologicalDraft({ ...v, noDiagnosis: no.diagnosis }, no, eventId) ?? no }
+}
+
+export function BusquedaSection({ drafts, onDraftsChange, current, locked, ruledOutEventId }: Props) {
   const { values, answer } = useAnswers(
-    () => initialValues(drafts, current, reportedOther),
+    () => initialValues(drafts, current),
     (v, changed) =>
-      onDraftsChange((prev) => ({
-        ...prev,
-        diagnosticStatus: changed.startsWith("ds") ? statusDraft(v) : prev.diagnosticStatus,
-        nonOncologicalFollowUp:
-          changed.startsWith("no") || (changed === "dsStatus" && v.dsStatus === "RULED_OUT") ? nonOncologicalDraft(v, prev.nonOncologicalFollowUp, ruledOutEventId) : prev.nonOncologicalFollowUp,
-      })),
+      onDraftsChange((prev) =>
+        prev.diagnosticStatus?.fromSymptoms
+          ? { ...prev, ...fromSymptomsChange(v, changed, prev, ruledOutEventId) }
+          : {
+              ...prev,
+              diagnosticStatus: changed.startsWith("ds") ? statusDraft(v) : prev.diagnosticStatus,
+              nonOncologicalFollowUp:
+                changed.startsWith("no") || (changed === "dsStatus" && v.dsStatus === "RULED_OUT") ? nonOncologicalDraft(v, prev.nonOncologicalFollowUp, ruledOutEventId) : prev.nonOncologicalFollowUp,
+            },
+      ),
   )
+  const fromSymptoms = drafts.diagnosticStatus?.fromSymptoms ? drafts.diagnosticStatus : undefined
   const status = values.dsStatus ?? current?.status
 
   if (locked)
@@ -169,6 +196,66 @@ export function BusquedaSection({ drafts, onDraftsChange, current, locked, ruled
           {current.supportedBySepa !== null ? `. Soporte SEPA: ${current.supportedBySepa ? "sí" : "no"}` : ""}.
         </TabNote>
       )}
+      {fromSymptoms ? (
+        <FromSymptoms result={fromSymptoms} nonOncological={drafts.nonOncologicalFollowUp?.diagnosis} values={values} onChange={answer} />
+      ) : (
+        <ManualResult values={values} onChange={answer} status={status} />
+      )}
+    </div>
+  )
+}
+
+function FromSymptoms({
+  result,
+  nonOncological,
+  values,
+  onChange,
+}: {
+  result: DiagnosticStatusDraft
+  nonOncological: string | undefined
+  values: Values
+  onChange: (id: string, value: string | null) => void
+}) {
+  const labels = catalogSelectItems(useCatalog("non_oncological_diagnosis").data ?? [])
+  const groups = fromSymptomsGroups(result.status)
+  const diagnosis = nonOncological && (labels.find((item) => item.value === nonOncological)?.label ?? nonOncological)
+  // El diagnóstico ya se eligió en Síntomas: aquí no se vuelve a preguntar.
+  const details: Group[] = nonOncologicalGroups.map((g) => ({
+    ...g,
+    title: `Diagnóstico no oncológico: ${diagnosis}`,
+    description: "Completa su tratamiento y controles, si los tiene.",
+    questions: g.questions.filter((q) => q.id !== "noDiagnosis"),
+  }))
+  const detailValues = { ...values, noDiagnosis: nonOncological ?? null }
+  return (
+    <>
+      <TabNote>
+        {result.status === "SUSPECTED" ? (
+          <>
+            Según lo que contó en Diagnóstico, se registrará un <strong className="font-medium text-zinc-900">descarte parcial (sospecha)</strong>: «{result.suspectedDiagnosis}». El
+            paciente pasará a control anual, en la subcategoría de pacientes con descarte, y quedará la sospecha en su historial por si luego se confirma.
+          </>
+        ) : (
+          <>
+            Según lo que contó en Diagnóstico, se registrará el <strong className="font-medium text-zinc-900">cáncer descartado</strong>. El paciente pasará a control anual, en la
+            subcategoría de pacientes con descarte.
+          </>
+        )}
+      </TabNote>
+      <QuestionForm groups={groups} values={values} onChange={onChange} />
+      {diagnosis && (
+        <>
+          <QuestionForm groups={details} values={detailValues} onChange={onChange} />
+          <MissingNote groups={details} values={detailValues} what="el diagnóstico no oncológico" />
+        </>
+      )}
+    </>
+  )
+}
+
+function ManualResult({ values, onChange: answer, status }: { values: Values; onChange: (id: string, value: string | null) => void; status: string | undefined }) {
+  return (
+    <>
       <QuestionForm groups={statusGroups} values={values} onChange={answer} />
       {values.dsStatus && (
         <TabNote>
@@ -186,6 +273,6 @@ export function BusquedaSection({ drafts, onDraftsChange, current, locked, ruled
           <MissingNote groups={nonOncologicalGroups} values={values} what="el diagnóstico no oncológico" />
         </>
       )}
-    </div>
+    </>
   )
 }

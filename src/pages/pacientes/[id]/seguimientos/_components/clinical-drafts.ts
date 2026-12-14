@@ -132,9 +132,13 @@ export type DiagnosticStatusDraft = {
   eventId?: string
   status: Exclude<TransitionPatientDiagnosticStatusDto["status"], "SEARCHING">
   diagnosis?: string
+  /** Descarte parcial: el posible diagnóstico oncológico que le dieron. */
+  suspectedDiagnosis?: string
   supportedBySepa?: boolean
   notes?: string
   healthSubcategory?: TransitionPatientDiagnosticStatusDto["healthSubcategory"]
+  /** El resultado sale de lo que contó en Síntomas (no oncológico o posible diagnóstico). */
+  fromSymptoms?: boolean
 }
 
 /** Contact choice kept as draft in historical mode (no immediate PATCH). */

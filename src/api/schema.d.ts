@@ -4516,7 +4516,7 @@ export interface components {
         };
         CreateCatalogItemDto: {
             /** @enum {string} */
-            kind: "cancer_stage" | "education_level" | "insurance_type" | "eps_provider" | "native_language" | "medical_specialty" | "cancer_diagnosis" | "cancer_specific_diagnosis" | "entry_source" | "entry_sub_source" | "zone_type" | "health_center_category" | "care_program" | "access_barrier" | "treatment_situation" | "sepa_shelter" | "sepa_transport" | "program_dropout_reason" | "patient_health_phase" | "patient_health_subcategory" | "treatment_type" | "country" | "chemotherapy_route" | "surgical_procedure" | "location_share_status" | "temporary_housing_type" | "alert_category" | "alert_derivation_entity" | "reenrollment_reason" | "companion_relationship" | "educational_talk" | "complaint_channel" | "complaint_outcome" | "social_worker_outcome" | "fissal_outcome" | "conadis_outcome";
+            kind: "cancer_stage" | "education_level" | "insurance_type" | "eps_provider" | "native_language" | "medical_specialty" | "cancer_diagnosis" | "cancer_specific_diagnosis" | "entry_source" | "entry_sub_source" | "zone_type" | "health_center_category" | "care_program" | "access_barrier" | "treatment_situation" | "sepa_shelter" | "sepa_transport" | "program_dropout_reason" | "patient_health_phase" | "patient_health_subcategory" | "treatment_type" | "country" | "chemotherapy_route" | "surgical_procedure" | "location_share_status" | "temporary_housing_type" | "alert_category" | "alert_derivation_entity" | "reenrollment_reason" | "companion_relationship" | "educational_talk" | "complaint_channel" | "complaint_outcome" | "social_worker_outcome" | "fissal_outcome" | "conadis_outcome" | "non_oncological_diagnosis";
             code: string;
             label: string;
             parentCode?: string | null;
@@ -6061,7 +6061,7 @@ export interface components {
             /** Format: uuid */
             followUpId: string | null;
             /** @enum {string} */
-            status: "SEARCHING" | "CONFIRMED" | "RULED_OUT";
+            status: "SEARCHING" | "CONFIRMED" | "RULED_OUT" | "SUSPECTED";
             /** Format: date-time */
             occurredAt: string;
             reportedDiagnosis: string | null;
@@ -6120,16 +6120,18 @@ export interface components {
         };
         TransitionPatientDiagnosticStatusDto: {
             /** @enum {string} */
-            status: "CONFIRMED" | "RULED_OUT";
+            status: "CONFIRMED" | "RULED_OUT" | "SUSPECTED";
             /** Format: uuid */
             followUpId: string;
             /** Format: date-time */
             occurredAt?: string;
             diagnosis?: components["schemas"]["DiagnosticStatusDiagnosisDto"];
+            /** @description Required only for SUSPECTED: the possible oncological diagnosis the patient was told (free text). */
+            suspectedDiagnosis?: string;
             supportedBySepa?: boolean;
             notes?: string;
             /**
-             * @description Required only for CONFIRMED. Defaults to ACTIVE_TREATMENT. Ignored for RULED_OUT.
+             * @description Required only for CONFIRMED. Defaults to ACTIVE_TREATMENT. Ignored for RULED_OUT and SUSPECTED.
              * @enum {string}
              */
             healthSubcategory?: "SIGNS_AND_SYMPTOMS_PATIENT" | "ACTIVE_TREATMENT" | "UNDER_CONTROLS" | "TREATMENT_ABANDONED" | "PALLIATIVE_NO_ACTIVE_TREATMENT" | "CANCER_RULED_OUT";
@@ -10573,7 +10575,7 @@ export interface operations {
         parameters: {
             query?: {
                 includeInactive?: boolean;
-                kind?: "cancer_stage" | "education_level" | "insurance_type" | "eps_provider" | "native_language" | "medical_specialty" | "cancer_diagnosis" | "cancer_specific_diagnosis" | "entry_source" | "entry_sub_source" | "zone_type" | "health_center_category" | "care_program" | "access_barrier" | "treatment_situation" | "sepa_shelter" | "sepa_transport" | "program_dropout_reason" | "patient_health_phase" | "patient_health_subcategory" | "treatment_type" | "country" | "chemotherapy_route" | "surgical_procedure" | "location_share_status" | "temporary_housing_type" | "alert_category" | "alert_derivation_entity" | "reenrollment_reason" | "companion_relationship" | "educational_talk" | "complaint_channel" | "complaint_outcome" | "social_worker_outcome" | "fissal_outcome" | "conadis_outcome";
+                kind?: "cancer_stage" | "education_level" | "insurance_type" | "eps_provider" | "native_language" | "medical_specialty" | "cancer_diagnosis" | "cancer_specific_diagnosis" | "entry_source" | "entry_sub_source" | "zone_type" | "health_center_category" | "care_program" | "access_barrier" | "treatment_situation" | "sepa_shelter" | "sepa_transport" | "program_dropout_reason" | "patient_health_phase" | "patient_health_subcategory" | "treatment_type" | "country" | "chemotherapy_route" | "surgical_procedure" | "location_share_status" | "temporary_housing_type" | "alert_category" | "alert_derivation_entity" | "reenrollment_reason" | "companion_relationship" | "educational_talk" | "complaint_channel" | "complaint_outcome" | "social_worker_outcome" | "fissal_outcome" | "conadis_outcome" | "non_oncological_diagnosis";
             };
             header?: never;
             path?: never;

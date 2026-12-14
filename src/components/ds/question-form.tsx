@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { CatalogPicker } from "./catalog-picker"
 import { useCatalogSource } from "./catalog-source"
-import { ChoiceGroup, DurationField, Field, ScaleField, SelectField, TextArea, TextInput } from "./form"
+import { CheckGroup, ChoiceGroup, DurationField, Field, ScaleField, SelectField, TextArea, TextInput } from "./form"
 import { cn } from "@/lib/utils"
 import { Chip } from "./badge"
 import { Card } from "./card"
@@ -139,7 +139,8 @@ function QuestionField({
             case "duration":
               return <DurationField id={id} value={value} onChange={set} units={q.units} />
             case "multi":
-              return q.catalog ? <MultiCatalogQuestion id={id} catalog={q.catalog} placeholder={q.placeholder} value={value} onChange={set} /> : null
+              if (q.catalog) return <MultiCatalogQuestion id={id} catalog={q.catalog} placeholder={q.placeholder} value={value} onChange={set} />
+              return <CheckGroup label={q.label} value={multiValues(value)} options={options} onChange={(next) => set(next.length ? next.join(",") : null)} />
             case "number":
               return <TextInput id={id} type="number" min={0} inputMode="numeric" value={value ?? ""} onChange={(e) => set(e.target.value || null)} placeholder={q.placeholder} />
             case "date":

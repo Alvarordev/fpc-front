@@ -252,6 +252,11 @@ export async function commitFollowUpDrafts({ patientId, followUp, drafts, nextFo
         !diagnosticStatusDraft.diagnosis?.trim()
       )
         throw new Error("Indica el diagnóstico formal")
+      if (
+        diagnosticStatusDraft.status === "SUSPECTED" &&
+        !diagnosticStatusDraft.suspectedDiagnosis?.trim()
+      )
+        throw new Error("Indica el posible diagnóstico")
 
       const event = await patientsApi.transitionDiagnosticStatus(patientId, {
         status: diagnosticStatusDraft.status,
@@ -265,6 +270,12 @@ export async function commitFollowUpDrafts({ patientId, followUp, drafts, nextFo
               healthSubcategory:
                 diagnosticStatusDraft.healthSubcategory ??
                 "ACTIVE_TREATMENT",
+            }
+          : {}),
+        ...(diagnosticStatusDraft.status === "SUSPECTED"
+          ? {
+              suspectedDiagnosis:
+                diagnosticStatusDraft.suspectedDiagnosis!.trim(),
             }
           : {}),
         supportedBySepa: diagnosticStatusDraft.supportedBySepa,
@@ -287,7 +298,7 @@ export async function commitFollowUpDrafts({ patientId, followUp, drafts, nextFo
 
   if (
     clinicalDrafts.nonOncologicalFollowUp &&
-    (!diagnosticStatusDraft || diagnosticStatusDraft.status === "RULED_OUT")
+    (!diagnosticStatusDraft || diagnosticStatusDraft.status !== "CONFIRMED")
   ) {
     const record = clinicalDrafts.nonOncologicalFollowUp
     const treatmentFrequency = toDurationInput(record.treatmentFrequency)
