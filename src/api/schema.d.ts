@@ -1287,6 +1287,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/prospects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProspectsController_list"];
+        put?: never;
+        post: operations["ProspectsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prospects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProspectsController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prospects/{id}/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProspectsController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prospects/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProspectsController_act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/patients/{patientId}/diagnoses": {
         parameters: {
             query?: never;
@@ -3960,6 +4024,8 @@ export interface components {
             notAttendingConsultationsNote?: string | null;
             notReceivingTreatmentReason?: string | null;
             /** Format: uuid */
+            prospectReferralId?: string;
+            /** Format: uuid */
             patientId?: string;
             followUp: components["schemas"]["EnrollmentFollowUpDto"];
             /** @enum {string} */
@@ -5284,6 +5350,143 @@ export interface components {
             occurredAt?: string;
             /** @description Free-text notes about the dropout */
             reasonDetail?: string;
+        };
+        ProspectRow: {
+            id: string;
+            version: number;
+            status: string;
+            full_name: string;
+            phone: string | null;
+            agent_id: string | null;
+            agent: string | null;
+            do_not_contact: boolean;
+            patient_id: string | null;
+            source: string;
+            entry_date: string;
+            scheduled_at: string | null;
+            attempts: number;
+            last_contact: string | null;
+        };
+        ProspectPage: {
+            items: components["schemas"]["ProspectRow"][];
+            total: number;
+        };
+        ContactRow: {
+            id: string;
+            full_name: string;
+            phone: string | null;
+            relationship: string | null;
+            institution: string | null;
+            is_primary: boolean;
+        };
+        ReferralRow: {
+            priority: string | null;
+            screened_on: string | null;
+            contact_id: string | null;
+            id: string;
+            source: string;
+            entry_date: string;
+            notes: string | null;
+            status: string;
+            closure_reason: string | null;
+            scheduled_at: string | null;
+            campaign_name: string | null;
+            screening_result: string | null;
+            screening_type: string | null;
+            health_center: string | null;
+        };
+        InteractionRow: {
+            id: string;
+            referral_id: string;
+            contact_id: string;
+            actor: string;
+            direction: string;
+            channel: string;
+            notes: string;
+            guidance: string | null;
+            outcome: string;
+            occurred_at: string;
+        };
+        EventRow: {
+            id: string;
+            referral_id: string;
+            action: string;
+            previous_status: string | null;
+            status: string;
+            reason: string | null;
+            created_at: string;
+            actor: string | null;
+        };
+        ProspectDetail: {
+            contacts: components["schemas"]["ContactRow"][];
+            referrals: components["schemas"]["ReferralRow"][];
+            interactions: components["schemas"]["InteractionRow"][];
+            history: components["schemas"]["EventRow"][];
+            patient_name: string | null;
+            document_type: string | null;
+            document_number: string | null;
+            primary_phone: string | null;
+            id: string;
+            version: number;
+            status: string;
+            full_name: string;
+            phone: string | null;
+            agent_id: string | null;
+            agent: string | null;
+            do_not_contact: boolean;
+            patient_id: string | null;
+            source: string;
+            entry_date: string;
+            scheduled_at: string | null;
+            attempts: number;
+            last_contact: string | null;
+        };
+        NewProspect: {
+            fullName: string;
+            phone: string;
+            /** Format: uuid */
+            agentId?: string;
+            source: string;
+            entryDate: string;
+            notes?: string;
+            scheduledAt?: string;
+        };
+        ProspectKey: {
+            id: string;
+        };
+        AddReferral: {
+            version: number;
+            source: string;
+            entryDate: string;
+            notes?: string;
+            scheduledAt?: string;
+        };
+        ProspectAction: {
+            /** @enum {string} */
+            action: "INTERACTION" | "SCHEDULE" | "ASSIGN" | "CLOSE" | "REOPEN" | "CANCEL" | "CONTACT" | "ADD_CONTACT";
+            /** @enum {string} */
+            outcome?: "ORIENTATION" | "NO_ANSWER" | "DO_NOT_CALL" | "WRONG_NUMBER" | "CALL_BACK" | "REJECTED" | "CONTACTED";
+            /** @enum {string} */
+            reason?: "DECLINED" | "UNREACHABLE" | "INVALID_DATA" | "NOT_ELIGIBLE" | "ORIENTATION_ONLY" | "DO_NOT_CONTACT" | "REFERRED_ELSEWHERE" | "OTHER";
+            /** Format: uuid */
+            referralId: string;
+            /** Format: uuid */
+            agentId?: string;
+            /** Format: uuid */
+            prospectContactId?: string;
+            fullName?: string;
+            phone?: string;
+            relationship?: string;
+            institution?: string;
+            /** @enum {string} */
+            channel?: "CALL" | "WHATSAPP" | "VIDEO_CALL" | "EMAIL" | "IN_PERSON" | "FACEBOOK";
+            /** @enum {string} */
+            direction?: "INBOUND" | "OUTBOUND";
+            occurredAt?: string;
+            scheduledAt?: string;
+            notes?: string;
+            guidance?: string;
+            version: number;
         };
         CreatePatientDiagnosisDto: {
             /** @description Optional cancer_specific_diagnosis catalog code */
@@ -11495,6 +11698,128 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ProspectsController_list: {
+        parameters: {
+            query?: {
+                search?: string;
+                status?: string;
+                source?: string;
+                reason?: string;
+                date?: string;
+                agentId?: string;
+                pending?: "all" | "mine";
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectPage"];
+                };
+            };
+        };
+    };
+    ProspectsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProspect"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectKey"];
+                };
+            };
+        };
+    };
+    ProspectsController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectDetail"];
+                };
+            };
+        };
+    };
+    ProspectsController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddReferral"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectKey"];
+                };
+            };
+        };
+    };
+    ProspectsController_act: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProspectAction"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectKey"];
+                };
             };
         };
     };

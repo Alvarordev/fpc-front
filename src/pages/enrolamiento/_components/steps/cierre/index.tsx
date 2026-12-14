@@ -103,6 +103,7 @@ export function Step8Cierre({ historical = false, embedded = false }: { historic
       const patientId = result && "patientId" in result ? result.patientId : useEnrollmentStore.getState().draft.patientId
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["patients"] }),
+        queryClient.invalidateQueries({ queryKey: ["prospects"] }),
         ...(patientId ? [queryClient.invalidateQueries({ queryKey: ["patient-profile", patientId] })] : []),
       ])
       completeEnrollment()

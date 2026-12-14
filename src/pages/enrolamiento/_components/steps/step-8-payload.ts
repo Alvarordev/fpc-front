@@ -507,6 +507,7 @@ export function buildEnrollmentPayload({
   const payload = {
     // Con un prospecto se manda su id y lo registrado en el asistente, que completa su ficha.
     ...(draft.patientId ? { patientId: draft.patientId } : {}),
+    ...(!historical && draft.prospectReferralId ? { prospectReferralId: draft.prospectReferralId } : {}),
     patient: {
       fullName: draft.patientData.fullName.trim(),
       ...(value(draft.patientData.primaryPhone)
