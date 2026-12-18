@@ -71,7 +71,7 @@ export function TratamientosTab({ drafts, onDraftsChange, patientId, diagnoses, 
     id: String(i),
     kind: d.mode === "REPLACE" ? "Actualización" : "Nuevo",
     title: typeName(d.treatmentType),
-    detail: [d.completedSessions != null && d.scheduledSessions ? `sesión ${d.completedSessions} de ${d.scheduledSessions}` : null, d.changeReason, d.medications?.length ? `${d.medications.length} medicamentos` : null].filter(Boolean).join(", ") || (d.mode === "REPLACE" ? "Actualización" : "En paralelo"),
+    detail: [d.treatmentType !== "CIRUGIA" && d.completedSessions != null && d.scheduledSessions ? `sesión ${d.completedSessions} de ${d.scheduledSessions}` : null, d.changeReason, d.medications?.length ? `${d.medications.length} medicamentos` : null].filter(Boolean).join(", ") || (d.mode === "REPLACE" ? "Actualización" : "En paralelo"),
   }))
 
   return (
@@ -94,8 +94,11 @@ export function TratamientosTab({ drafts, onDraftsChange, patientId, diagnoses, 
               key={t.id}
               title={typeName(t.treatmentType)}
               tags={updating ? <Chip tone="blue">Con cambios</Chip> : undefined}
-              meta={[t.startDate && `desde el ${formatDate(t.startDate)}`].filter(Boolean).join(", ") || undefined}
-              body={t.scheduledSessions ? <SegmentedProgress done={t.completedSessions ?? 0} total={t.scheduledSessions} /> : undefined}
+              meta={[
+                t.startDate && `desde el ${formatDate(t.startDate)}`,
+                t.treatmentType === "CIRUGIA" && t.endDate && `hasta el ${formatDate(t.endDate)}`,
+              ].filter(Boolean).join(", ") || undefined}
+              body={t.treatmentType !== "CIRUGIA" && t.scheduledSessions ? <SegmentedProgress done={t.completedSessions ?? 0} total={t.scheduledSessions} /> : undefined}
               onOpen={onViewTreatment ? () => onViewTreatment(t) : undefined}
               openLabel={`Ver ${typeName(t.treatmentType).toLowerCase()}`}
               actions={

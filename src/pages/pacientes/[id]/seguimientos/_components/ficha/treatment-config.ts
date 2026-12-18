@@ -11,6 +11,8 @@ import { compact, fromBool, fromDuration, fromNumber, text, toBool, toDuration, 
 
 export type Medication = NonNullable<TreatmentDraft["medications"]>[number]
 
+const showRecurringFields = (v: Values) => v.type !== "CIRUGIA"
+
 export function treatmentGroups(diagnoses: Option[], replacing: boolean): Group[] {
   return [
     {
@@ -19,13 +21,13 @@ export function treatmentGroups(diagnoses: Option[], replacing: boolean): Group[
         { id: "diagnosisId", label: "Diagnóstico asociado", type: "select", options: diagnoses, required: true },
         { id: "type", label: "Tipo de tratamiento", type: "select", catalog: "treatment_type", required: true },
         { id: "chemoRoute", label: "Vía de quimioterapia", type: "select", catalog: "chemotherapy_route", showIf: is("type", "QUIMIOTERAPIA") },
-        { id: "operation", label: "Procedimiento quirúrgico", type: "select", catalog: "surgical_procedure", required: true, showIf: is("type", "CIRUGIA") },
-        { id: "program", label: "Programa de atención", type: "select", catalog: "care_program" },
-        { id: "frequency", label: "Frecuencia del tratamiento", type: "duration", units: ["DAY", "WEEK", "MONTH", "YEAR"] },
+        { id: "operation", label: "Procedimiento quirúrgico", type: "select", catalog: "surgical_procedure", required: true, wide: true, showIf: is("type", "CIRUGIA") },
+        { id: "program", label: "Programa de atención", type: "select", catalog: "care_program", showIf: showRecurringFields },
+        { id: "frequency", label: "Frecuencia del tratamiento", type: "duration", units: ["DAY", "WEEK", "MONTH", "YEAR"], showIf: showRecurringFields },
         { id: "startDate", label: "Fecha de inicio", type: "date" },
         { id: "endDate", label: "Fecha de fin", type: "date", hint: "Opcional." },
-        { id: "scheduled", label: "Sesiones programadas", type: "number" },
-        { id: "completed", label: "Sesiones realizadas", type: "number" },
+        { id: "scheduled", label: "Sesiones programadas", type: "number", showIf: showRecurringFields },
+        { id: "completed", label: "Sesiones realizadas", type: "number", showIf: showRecurringFields },
       ],
     },
     {
@@ -202,8 +204,9 @@ export const savedTreatmentValues = (t: PatientTreatment) => ({ ...treatmentValu
 
 /** Borrador del tratamiento; devuelve el error en texto si algo no cuadra. */
 export function toTreatment(v: Values, base: Pick<TreatmentDraft, "mode" | "seriesId">, medications: Medication[]): TreatmentDraft | string {
-  const frequency = toDurationInput(toDuration(v.frequency))
-  if (v.frequency && !frequency) return "Completa correctamente la frecuencia del tratamiento"
+  const hasRecurringFields = showRecurringFields(v)
+  const frequency = hasRecurringFields ? toDurationInput(toDuration(v.frequency)) : undefined
+  if (hasRecurringFields && v.frequency && !frequency) return "Completa correctamente la frecuencia del tratamiento"
   const referred = v.referred === "yes"
   if (referred && v.source === v.receiving) return "El hospital de origen y el receptor deben ser diferentes"
   if (v.startDate && v.endDate && v.endDate < v.startDate) return "La fecha de fin debe ser igual o posterior a la de inicio"
@@ -213,19 +216,21 @@ export function toTreatment(v: Values, base: Pick<TreatmentDraft, "mode" | "seri
     ...base,
     diagnosisId: v.diagnosisId!,
     treatmentType: v.type!,
-    treatmentFrequency: frequency,
+    ...(hasRecurringFields ? {
+      careProgram: (v.program ?? undefined) as TreatmentDraft["careProgram"],
+      treatmentFrequency: frequency,
+      scheduledSessions: toInt(v.scheduled),
+      completedSessions: toInt(v.completed),
+    } : {}),
     treatmentSituation: (v.situation ?? undefined) as TreatmentDraft["treatmentSituation"],
     operationName: v.type === "CIRUGIA" ? text(v.operation) : undefined,
     chemotherapyRoute: v.type === "QUIMIOTERAPIA" ? text(v.chemoRoute) : undefined,
-    careProgram: (v.program ?? undefined) as TreatmentDraft["careProgram"],
     receivesTeleconsultation: tele,
     ...(tele ? { teleconsultationNote: text(v.teleNote), ...(specialties.length ? { teleconsultationSpecialties: specialties } : {}) } : {}),
     ...(v.situation === "ABANDONADO" ? { treatmentAbandonmentReason: text(v.abandonment) } : {}),
     interruptionReason: v.situation === "SUSPENDIDO" ? ((v.interruption ?? undefined) as TreatmentDraft["interruptionReason"]) : undefined,
     interruptionReasonOther: v.situation === "SUSPENDIDO" && v.interruption === "OTHER" ? text(v.interruptionOther) : undefined,
     treatmentViaSepa: toBool(v.viaSepa),
-    scheduledSessions: toInt(v.scheduled),
-    completedSessions: toInt(v.completed),
     hormonalTreatmentCompleted: v.type === "HORMONOTERAPIA" ? toBool(v.hormonal) : undefined,
     accessBarrierCode: (v.barrier ?? undefined) as TreatmentDraft["accessBarrierCode"],
     accessBarrierOther: v.barrier === "OTHER" ? text(v.barrierOther) : undefined,
