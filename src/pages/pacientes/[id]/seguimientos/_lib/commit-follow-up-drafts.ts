@@ -56,10 +56,9 @@ export function treatmentCreateInput(treatmentDraft: TreatmentDraft, diagnosisId
   if (treatmentDraft.mode === "REPLACE" && !treatmentDraft.seriesId) {
     throw new Error("Selecciona el tratamiento que deseas actualizar")
   }
-  const normalizedFrequency = toDurationInput(
-    treatmentDraft.treatmentFrequency,
-  )
-  if (treatmentDraft.treatmentFrequency && !normalizedFrequency) {
+  const isSurgery = treatmentDraft.treatmentType === "CIRUGIA"
+  const normalizedFrequency = isSurgery ? undefined : toDurationInput(treatmentDraft.treatmentFrequency)
+  if (!isSurgery && treatmentDraft.treatmentFrequency && !normalizedFrequency) {
     throw new Error("Completa correctamente la frecuencia del tratamiento")
   }
 
@@ -85,13 +84,17 @@ export function treatmentCreateInput(treatmentDraft: TreatmentDraft, diagnosisId
     endDate: treatmentDraft.endDate,
     changeReason: treatmentDraft.changeReason,
     notReceivingReason: treatmentDraft.notReceivingReason,
-    ...(treatmentDraft.treatmentType === "CIRUGIA"
+    ...(isSurgery
       ? { operationName: treatmentDraft.operationName }
-      : {}),
+      : {
+          careProgram: treatmentDraft.careProgram,
+          scheduledSessions: treatmentDraft.scheduledSessions,
+          completedSessions: treatmentDraft.completedSessions,
+          treatmentFrequency: normalizedFrequency,
+        }),
     ...(treatmentDraft.treatmentType === "QUIMIOTERAPIA"
       ? { chemotherapyRoute: treatmentDraft.chemotherapyRoute }
       : {}),
-    careProgram: treatmentDraft.careProgram,
     receivesTeleconsultation: treatmentDraft.receivesTeleconsultation,
     teleconsultationNote:
       treatmentDraft.receivesTeleconsultation === true
@@ -109,15 +112,12 @@ export function treatmentCreateInput(treatmentDraft: TreatmentDraft, diagnosisId
     interruptionReason: treatmentDraft.interruptionReason,
     interruptionReasonOther: treatmentDraft.interruptionReasonOther,
     treatmentViaSepa: treatmentDraft.treatmentViaSepa,
-    scheduledSessions: treatmentDraft.scheduledSessions,
-    completedSessions: treatmentDraft.completedSessions,
     hormonalTreatmentCompleted: treatmentDraft.hormonalTreatmentCompleted,
     accessBarrierCode: treatmentDraft.accessBarrierCode,
     accessBarrierOther: treatmentDraft.accessBarrierOther,
     orientedRegardingBarriers: treatmentDraft.orientedRegardingBarriers,
     hasLatestPrescription: treatmentDraft.hasLatestPrescription,
     latestPrescriptionDate: treatmentDraft.latestPrescriptionDate,
-    treatmentFrequency: normalizedFrequency,
     ...(normalizedMedications?.length
       ? { medications: normalizedMedications }
       : {}),

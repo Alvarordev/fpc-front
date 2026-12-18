@@ -107,7 +107,7 @@ function GlanceCard({ patient, timeline }: { patient: PatientDetailsResponse; ti
         items={[
           ["Situación de salud", patient.details?.healthSubcategory ? <CatalogValue kind="patient_health_subcategory" code={patient.details.healthSubcategory} /> : patient.details?.healthPhase ? <CatalogValue kind="patient_health_phase" code={patient.details.healthPhase} /> : "Sin clasificar"],
           ["Diagnóstico", diagnoses.length ? diagnoses.map((d) => `${catalogLabel(cancers, d.diagnosis)}${d.cancerStage ? `, ${catalogLabel(stages, d.cancerStage).toLowerCase()}` : ""}`).join("; ") : "Sin diagnóstico activo"],
-          ["Tratamiento", treatments.length ? treatments.map((t) => `${catalogLabel(types, t.treatmentType)}${t.scheduledSessions ? `, sesión ${t.completedSessions ?? 0} de ${t.scheduledSessions}` : ""}`).join("; ") : "Sin tratamiento activo"],
+          ["Tratamiento", treatments.length ? treatments.map((t) => `${catalogLabel(types, t.treatmentType)}${t.treatmentType !== "CIRUGIA" && t.scheduledSessions ? `, sesión ${t.completedSessions ?? 0} de ${t.scheduledSessions}` : ""}`).join("; ") : "Sin tratamiento activo"],
           ["Seguro", insurance ? catalogLabel(insurances, insurance.insuranceType) : "Sin seguro registrado"],
         ]}
       />
