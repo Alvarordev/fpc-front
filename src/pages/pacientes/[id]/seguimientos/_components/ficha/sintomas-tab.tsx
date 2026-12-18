@@ -1,6 +1,6 @@
 import { QuestionForm } from "@/components/ds/question-form"
 import { multiValues, no, yes, type Group, type Values } from "@/components/ds/questions"
-import type { PatientDiagnosticStatusEvent, PatientSymptomReport } from "@/api/patients"
+import type { PatientDiagnosticStatusEvent, PatientMedicalAppointment, PatientSymptomReport } from "@/api/patients"
 import { HEALTH_CENTER } from "@/components/app-catalog-source"
 import { enrollmentSymptomDraft } from "../clinical-symptom-draft"
 import type { ClinicalDrafts, SymptomReportDraft } from "../clinical-drafts"
@@ -117,9 +117,9 @@ function symptomGroups(primaryCareQuestions: boolean, historical: boolean): Grou
   ]
 }
 
-function initialValues(drafts: ClinicalDrafts, enrollment: PatientSymptomReport | undefined, historical: boolean): Values {
+function initialValues(drafts: ClinicalDrafts, enrollment: PatientSymptomReport | undefined, appointments: PatientMedicalAppointment[], historical: boolean): Values {
   const draft = drafts.symptomReport
-  const d: SymptomReportDraft = { ...(enrollment ? enrollmentSymptomDraft(enrollment) : {}), ...draft }
+  const d: SymptomReportDraft = { ...(enrollment ? enrollmentSymptomDraft(enrollment, appointments) : {}), ...draft }
   // En seguimiento operativo solo se conservan estas respuestas si ya estaban
   // en el borrador de este seguimiento.
   const treatmentAndPain = historical ? d : draft
@@ -238,6 +238,8 @@ function symptomResult(v: Values, prev: ClinicalDrafts): Pick<ClinicalDrafts, "d
 
 type Props = SheetTabProps & {
   enrollmentReport: PatientSymptomReport | undefined
+  /** Citas del paciente: la consulta del enrolamiento vive en una de ellas. */
+  appointments?: PatientMedicalAppointment[]
   historical: boolean
   current: PatientDiagnosticStatusEvent | null | undefined
   locked: boolean
@@ -246,10 +248,10 @@ type Props = SheetTabProps & {
   primaryCareQuestions: boolean
 }
 
-export function SintomasTab({ drafts, onDraftsChange, enrollmentReport, historical, primaryCareQuestions, current, locked, ruledOutEventId }: Props) {
+export function SintomasTab({ drafts, onDraftsChange, enrollmentReport, appointments = [], historical, primaryCareQuestions, current, locked, ruledOutEventId }: Props) {
   const groups = symptomGroups(primaryCareQuestions, historical)
   const { values, answer } = useAnswers(
-    () => initialValues(drafts, enrollmentReport, historical),
+    () => initialValues(drafts, enrollmentReport, appointments, historical),
     (v, changed) =>
       onDraftsChange((prev) => ({
         ...prev,

@@ -43,8 +43,11 @@ export function ClinicalSheet({ patientId, followUpId = "", drafts, onDraftsChan
   const { data: companions = [] } = useQuery({ queryKey: ["patient-companions", patientId], queryFn: () => patientsApi.companions(patientId), enabled: Boolean(patientId), staleTime: 30_000 })
   const { data: addresses = [] } = usePatientAddresses(patientId)
   const { data: socialNotes = [] } = usePatientSocialNotes(patientId)
+  // La consulta médica del enrolamiento de signos y síntomas queda en una cita.
+  const symptomPhase = patient?.details?.healthPhase === "SIGNS_AND_SYMPTOMS"
+  const appointments = useQuery({ queryKey: ["patient-medical-appointments", patientId], queryFn: () => patientsApi.listMedicalAppointments(patientId), enabled: Boolean(patientId) && symptomPhase, staleTime: 30_000 })
 
-  if (!patient || enrollments === undefined || status.isLoading) return <p className="py-6 text-center text-[13px] text-zinc-500">Cargando la ficha…</p>
+  if (!patient || enrollments === undefined || status.isLoading || appointments.isLoading) return <p className="py-6 text-center text-[13px] text-zinc-500">Cargando la ficha…</p>
 
   const latest = enrollments[0]
   const primaryCareQuestions = !latest || (latest.currentlyAttendingConsultations === false && latest.currentlyReceivingTreatment === false)
@@ -59,6 +62,7 @@ export function ClinicalSheet({ patientId, followUpId = "", drafts, onDraftsChan
       <SintomasTab
         {...tabProps}
         enrollmentReport={enrollmentReport}
+        appointments={appointments.data}
         historical={historical}
         primaryCareQuestions={primaryCareQuestions}
         current={current}
