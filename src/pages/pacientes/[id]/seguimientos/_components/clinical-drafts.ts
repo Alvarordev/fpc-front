@@ -134,6 +134,10 @@ export type DiagnosticStatusDraft = {
   diagnosis?: string
   /** Descarte parcial: el posible diagnóstico oncológico que le dieron. */
   suspectedDiagnosis?: string
+  /** Fecha del hecho del resultado (descarte o sospecha). */
+  factDate?: string
+  /** Cáncer encontrado: fecha del diagnóstico. */
+  diagnosisDate?: string
   supportedBySepa?: boolean
   notes?: string
   healthSubcategory?: TransitionPatientDiagnosticStatusDto["healthSubcategory"]

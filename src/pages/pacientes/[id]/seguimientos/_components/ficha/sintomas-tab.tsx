@@ -14,7 +14,7 @@ import type { SheetTabProps } from "./sheet-types"
 // marcar ambas: un diagnóstico no oncológico y, además, una sospecha.
 const NON_ONCOLOGICAL = "NON_ONCOLOGICAL"
 const SUSPECTED = "SUSPECTED"
-const DIAGNOSIS_ANSWERS = new Set(["consulted", "diagnosed", "diagnosisKinds", "nonOncological", "suspected", "suspectedNotes"])
+const DIAGNOSIS_ANSWERS = new Set(["consulted", "diagnosed", "diagnosisKinds", "nonOncological", "nonOncologicalDate", "suspected", "suspectedDate", "suspectedNotes"])
 const marked = (kind: string) => (v: Values) => v.consulted === "yes" && v.diagnosed === "yes" && multiValues(v.diagnosisKinds).includes(kind)
 
 function symptomGroups(primaryCareQuestions: boolean, historical: boolean): Group[] {
@@ -65,7 +65,8 @@ function symptomGroups(primaryCareQuestions: boolean, historical: boolean): Grou
           wide: true,
           showIf: yes("diagnosed"),
         },
-        { id: "nonOncological", label: "Diagnóstico no oncológico", type: "select", catalog: "non_oncological_diagnosis", required: true, placeholder: "Ej. melasma", wide: true, showIf: marked(NON_ONCOLOGICAL) },
+        { id: "nonOncological", label: "Diagnóstico no oncológico", type: "select", catalog: "non_oncological_diagnosis", required: true, placeholder: "Ej. melasma", showIf: marked(NON_ONCOLOGICAL) },
+        { id: "nonOncologicalDate", label: "Fecha del hecho", type: "date", required: true, hint: "Cuándo le dieron el diagnóstico no oncológico.", showIf: marked(NON_ONCOLOGICAL) },
         {
           id: "suspected",
           label: "Posible diagnóstico oncológico",
@@ -76,6 +77,7 @@ function symptomGroups(primaryCareQuestions: boolean, historical: boolean): Grou
           wide: true,
           showIf: marked(SUSPECTED),
         },
+        { id: "suspectedDate", label: "Fecha del hecho", type: "date", required: true, hint: "Cuándo le dieron el posible diagnóstico.", showIf: marked(SUSPECTED) },
         { id: "suspectedNotes", label: "Notas de la sospecha", type: "textarea", placeholder: "Exámenes pendientes, qué le indicaron, próximos pasos", showIf: marked(SUSPECTED) },
       ],
     },
@@ -147,7 +149,9 @@ function initialValues(drafts: ClinicalDrafts, enrollment: PatientSymptomReport 
     diagnosed: fromBool(draft?.hasReceivedDiagnosis),
     diagnosisKinds: [nonOncological && NON_ONCOLOGICAL, suspected && SUSPECTED].filter(Boolean).join(",") || undefined,
     nonOncological,
+    nonOncologicalDate: nonOncological ? drafts.nonOncologicalFollowUp?.occurredOn : undefined,
     suspected: suspected ? result.suspectedDiagnosis : undefined,
+    suspectedDate: suspected ? result.factDate : undefined,
     suspectedNotes: suspected ? result.notes : undefined,
     referredViaSepa: fromBool(d.referredViaSepa),
     primaryCare: fromBool(d.attendedPrimaryCareViaSepa),
@@ -213,6 +217,7 @@ function symptomResult(v: Values, prev: ClinicalDrafts): Pick<ClinicalDrafts, "d
   const kinds = v.consulted === "yes" && v.diagnosed === "yes" ? multiValues(v.diagnosisKinds) : []
   const suspected = kinds.includes(SUSPECTED) ? text(v.suspected) : undefined
   const nonOncological = kinds.includes(NON_ONCOLOGICAL) ? (v.nonOncological ?? undefined) : undefined
+  const nonOncologicalDate = nonOncological ? (v.nonOncologicalDate ?? undefined) : undefined
   const own = prev.diagnosticStatus?.fromSymptoms ? prev.diagnosticStatus : undefined
   const status = suspected ? "SUSPECTED" : nonOncological ? "RULED_OUT" : undefined
   return {
@@ -222,6 +227,7 @@ function symptomResult(v: Values, prev: ClinicalDrafts): Pick<ClinicalDrafts, "d
           status,
           fromSymptoms: true,
           suspectedDiagnosis: suspected,
+          factDate: (suspected ? v.suspectedDate : nonOncologicalDate) ?? undefined,
           notes: status === "SUSPECTED" ? (text(v.suspectedNotes) ?? "") : (own?.status === status ? own.notes : ""),
           supportedBySepa: own?.supportedBySepa,
         }
@@ -229,7 +235,7 @@ function symptomResult(v: Values, prev: ClinicalDrafts): Pick<ClinicalDrafts, "d
         ? undefined
         : prev.diagnosticStatus,
     nonOncologicalFollowUp: nonOncological
-      ? { status: "ACTIVE", ...(own ? prev.nonOncologicalFollowUp : {}), diagnosis: nonOncological }
+      ? { status: "ACTIVE", ...(own ? prev.nonOncologicalFollowUp : {}), diagnosis: nonOncological, occurredOn: nonOncologicalDate ?? null }
       : own
         ? undefined
         : prev.nonOncologicalFollowUp,

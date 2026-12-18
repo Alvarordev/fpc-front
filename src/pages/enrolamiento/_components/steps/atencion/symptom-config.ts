@@ -7,6 +7,11 @@ import { REFERRAL_NOT_REQUIRED_REASON } from "@/types"
 const referralOptions = [...TRI_MENTION, { value: "not-required", label: REFERRAL_NOT_REQUIRED_REASON }]
 
 const consulted = (v: { consulted?: string | null }) => v.consulted === "yes"
+type DiagnosisValues = { consulted?: string | null; hasReceived?: string | null; diagnosisKinds?: string | null }
+const kindMarked = (kind: string) => (v: DiagnosisValues) =>
+  consulted(v) && v.hasReceived === "yes" && Boolean(v.diagnosisKinds?.split(",").includes(kind))
+const nonOncologicalMarked = kindMarked("NON_ONCOLOGICAL")
+const suspectedMarked = kindMarked("SUSPECTED")
 
 export const symptomGroups: Group[] = [
   {
@@ -49,19 +54,22 @@ export const symptomGroups: Group[] = [
       {
         id: "reportedText",
         label: "Diagnóstico no oncológico",
-        type: "text",
+        type: "select",
+        catalog: "non_oncological_diagnosis",
         required: true,
         placeholder: "Ej. melasma",
-        showIf: (v) => consulted(v) && v.hasReceived === "yes" && Boolean(v.diagnosisKinds?.split(",").includes("NON_ONCOLOGICAL")),
+        showIf: nonOncologicalMarked,
       },
+      { id: "nonOncologicalDate", label: "Fecha del hecho", type: "date", required: true, hint: "Cuándo le dieron el diagnóstico no oncológico.", showIf: nonOncologicalMarked },
       {
         id: "suspected",
         label: "Posible diagnóstico oncológico",
         type: "text",
         required: true,
         placeholder: "Ej. posible melanoma",
-        showIf: (v) => consulted(v) && v.hasReceived === "yes" && Boolean(v.diagnosisKinds?.split(",").includes("SUSPECTED")),
+        showIf: suspectedMarked,
       },
+      { id: "suspectedDate", label: "Fecha del hecho", type: "date", required: true, hint: "Cuándo le dieron el posible diagnóstico.", showIf: suspectedMarked },
       {
         id: "legacyDiagnosis",
         label: "Diagnóstico oncológico del borrador",

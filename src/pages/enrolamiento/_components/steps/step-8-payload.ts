@@ -348,6 +348,8 @@ export function buildEnrollmentPayload({
   const nonOncologicalDiagnosis = value(symptom.nonOncologicalDiagnosis)
     ?? (symptom.isNonOncologicalDiagnosis ? value(symptom.reportedDiagnosis) : undefined)
   const suspectedDiagnosis = value(symptom.suspectedDiagnosis)
+  const nonOncologicalDiagnosisDate = nonOncologicalDiagnosis ? value(symptom.nonOncologicalDiagnosisDate) : undefined
+  const suspectedDiagnosisDate = suspectedDiagnosis ? value(symptom.suspectedDiagnosisDate) : undefined
   const reportedDiagnosis = symptom.isNonOncologicalDiagnosis
     ? undefined
     : value(symptom.reportedDiagnosis)
@@ -453,6 +455,10 @@ export function buildEnrollmentPayload({
           throw new Error("Indica el diagnóstico no oncológico")
         if (typeof symptom.suspectedDiagnosis === "string" && !suspectedDiagnosis)
           throw new Error("Indica el posible diagnóstico oncológico")
+        if (nonOncologicalDiagnosis && !nonOncologicalDiagnosisDate)
+          throw new Error("Indica la fecha del hecho del diagnóstico no oncológico")
+        if (suspectedDiagnosis && !suspectedDiagnosisDate)
+          throw new Error("Indica la fecha del hecho del posible diagnóstico")
         if (!nonOncologicalDiagnosis && !suspectedDiagnosis && !reportedDiagnosis)
           throw new Error("Selecciona el tipo de diagnóstico recibido y completa su descripción")
       }
@@ -718,8 +724,8 @@ export function buildEnrollmentPayload({
                   ...(symptom.hasReceivedDiagnosis === true
                     ? {
                         ...(reportedDiagnosis ? { reportedDiagnosis } : {}),
-                        ...(nonOncologicalDiagnosis ? { nonOncologicalDiagnosis } : {}),
-                        ...(suspectedDiagnosis ? { suspectedDiagnosis } : {}),
+                        ...(nonOncologicalDiagnosis ? { nonOncologicalDiagnosis, nonOncologicalDiagnosisDate } : {}),
+                        ...(suspectedDiagnosis ? { suspectedDiagnosis, suspectedDiagnosisDate } : {}),
                       }
                     : {}),
                   ...(value(symptom.nextConsultationDate)

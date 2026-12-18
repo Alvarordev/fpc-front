@@ -266,6 +266,9 @@ export async function commitFollowUpDrafts({ patientId, followUp, drafts, nextFo
               diagnosis: {
                 diagnosis: diagnosticStatusDraft.diagnosis!.trim(),
                 mode: "PARALLEL",
+                ...(diagnosticStatusDraft.diagnosisDate
+                  ? { diagnosisDate: diagnosticStatusDraft.diagnosisDate }
+                  : {}),
               },
               healthSubcategory:
                 diagnosticStatusDraft.healthSubcategory ??
@@ -280,6 +283,9 @@ export async function commitFollowUpDrafts({ patientId, followUp, drafts, nextFo
           : {}),
         supportedBySepa: diagnosticStatusDraft.supportedBySepa,
         notes: diagnosticStatusDraft.notes?.trim() || undefined,
+        ...(diagnosticStatusDraft.factDate
+          ? { factDate: diagnosticStatusDraft.factDate }
+          : {}),
       })
       diagnosticStatusEventId = event.id
       useFollowUpDraftStore.getState().updateClinical((previous) =>

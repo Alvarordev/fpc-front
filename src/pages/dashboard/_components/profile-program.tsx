@@ -7,6 +7,22 @@ import type {
 } from "@/api/dashboard"
 import { Button } from "@/components/ds/button"
 import { formatAvgDays, number } from "./dashboard-labels"
+
+// Tiempo desde que el paciente ingresa con signos y síntomas hasta cada
+// resultado de la búsqueda diagnóstica, con la fecha del hecho.
+function searchResultItems(productivity: DashboardProductivity) {
+  const definitions = productivity.meta.definitions
+  return [
+    { label: "Signos y síntomas → cáncer encontrado", avg: productivity.avgDaysSearchToConfirmed, patients: productivity.searchToConfirmedPatients, definition: definitions.avgDaysSearchToConfirmed },
+    { label: "Signos y síntomas → cáncer descartado", avg: productivity.avgDaysSearchToRuledOut, patients: productivity.searchToRuledOutPatients, definition: definitions.avgDaysSearchToRuledOut },
+    { label: "Signos y síntomas → sospecha", avg: productivity.avgDaysSearchToSuspected, patients: productivity.searchToSuspectedPatients, definition: definitions.avgDaysSearchToSuspected },
+  ].map(({ label, avg, patients, definition }) => ({
+    label,
+    definition,
+    value: avg == null ? "—" : `${formatAvgDays(avg)} · ${number.format(patients)} ${patients === 1 ? "paciente" : "pacientes"}`,
+    numeric: avg ?? 0,
+  }))
+}
 import { IndicatorDefinition } from "./indicator-definition"
 import { DistributionBars } from "./distribution-bars"
 import { DashboardSection } from "./dashboard-shell"
@@ -155,6 +171,7 @@ export function ProfileProgram({
           value: formatAvgDays(productivity.avgDaysSymptomsToDiagnosis),
           numeric: productivity.avgDaysSymptomsToDiagnosis ?? 0,
         },
+        ...searchResultItems(productivity),
         {
           label: "Pacientes activos",
           value: productivity.activePatients,

@@ -14,7 +14,7 @@ function renderSymptoms() {
   return render(
     <QueryClientProvider client={queryClient}>
       <CatalogSourceContext.Provider value={{
-        useOptions: () => ({ options: [] }),
+        useOptions: () => ({ options: [{ value: "MIOMA_UTERINO", label: "Mioma uterino" }] }),
         singular: (key) => key,
         searchable: () => false,
         canAdd: () => false,
@@ -40,22 +40,25 @@ it("guarda ambas respuestas y recupera la selección del borrador", async () => 
   await user.click(screen.getByRole("checkbox", { name: "No oncológico" }))
 
   expect(screen.getByRole("checkbox", { name: "No oncológico", checked: true })).toBeTruthy()
-  expect(screen.getByRole<HTMLInputElement>("textbox", { name: /Diagnóstico no oncológico/ }).value).toBe("")
+  expect(screen.getByRole("combobox", { name: /Diagnóstico no oncológico/ })).toBeTruthy()
 
   view.unmount()
   await useEnrollmentStore.persist.rehydrate()
   renderSymptoms()
   expect(screen.getByRole("checkbox", { name: "No oncológico", checked: true })).toBeTruthy()
-  await user.type(screen.getByRole("textbox", { name: /Diagnóstico no oncológico/ }), "Mioma")
+  await user.click(screen.getByRole("combobox", { name: /Diagnóstico no oncológico/ }))
+  await user.click(await screen.findByRole("option", { name: "Mioma uterino" }))
   await user.click(screen.getByRole("checkbox", { name: "Posible diagnóstico" }))
   await user.type(screen.getByRole("textbox", { name: /Posible diagnóstico oncológico/ }), "Posible melanoma")
+  // Cada diagnóstico pide su fecha del hecho.
+  expect(screen.getAllByText(/Fecha del hecho/)).toHaveLength(2)
   expect(useEnrollmentStore.getState().draft.symptomReport).toMatchObject({
-    nonOncologicalDiagnosis: "Mioma",
+    nonOncologicalDiagnosis: "MIOMA_UTERINO",
     suspectedDiagnosis: "Posible melanoma",
   })
 
   await user.click(screen.getByRole("checkbox", { name: "No oncológico" }))
-  expect(screen.queryByRole("textbox", { name: /Diagnóstico no oncológico/ })).toBeNull()
+  expect(screen.queryByRole("combobox", { name: /Diagnóstico no oncológico/ })).toBeNull()
   expect(useEnrollmentStore.getState().draft.symptomReport.nonOncologicalDiagnosis).toBeNull()
   expect(screen.getByRole<HTMLInputElement>("textbox", { name: /Posible diagnóstico oncológico/ }).value).toBe("Posible melanoma")
 })
@@ -71,5 +74,5 @@ it("recupera el texto de un diagnóstico no oncológico guardado sin la nueva el
   renderSymptoms()
 
   expect(screen.getByRole("checkbox", { name: "No oncológico", checked: true })).toBeTruthy()
-  expect(screen.getByRole<HTMLInputElement>("textbox", { name: /Diagnóstico no oncológico/ }).value).toBe("Mioma")
+  expect(screen.getByRole("combobox", { name: /Diagnóstico no oncológico/ }).textContent).toContain("Mioma")
 })

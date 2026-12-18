@@ -36,7 +36,9 @@ export function symptomValues(report: EnrollmentSymptomReportDraft, other: boole
     ].filter(Boolean).join(","),
     legacyDiagnosis: other ? null : report.reportedDiagnosis,
     reportedText: nonOncological,
+    nonOncologicalDate: report.nonOncologicalDiagnosisDate,
     suspected: report.suspectedDiagnosis,
+    suspectedDate: report.suspectedDiagnosisDate,
     nextDate: report.nextConsultationDate,
     nextSpecialty: report.nextConsultationSpecialty,
     nextNote: report.nextConsultationNote,
@@ -155,6 +157,8 @@ export function applySymptom(report: EnrollmentSymptomReportDraft, id: string, v
           ? report.nonOncologicalDiagnosis ?? (other ? report.reportedDiagnosis ?? "" : "")
           : null,
         suspectedDiagnosis: kinds.includes("SUSPECTED") ? report.suspectedDiagnosis ?? "" : null,
+        nonOncologicalDiagnosisDate: kinds.includes("NON_ONCOLOGICAL") ? report.nonOncologicalDiagnosisDate : undefined,
+        suspectedDiagnosisDate: kinds.includes("SUSPECTED") ? report.suspectedDiagnosisDate : undefined,
       }
     }
     case "legacyDiagnosis":
@@ -163,6 +167,10 @@ export function applySymptom(report: EnrollmentSymptomReportDraft, id: string, v
       return { nonOncologicalDiagnosis: value ?? "", reportedDiagnosis: null, isNonOncologicalDiagnosis: undefined }
     case "suspected":
       return { suspectedDiagnosis: value ?? "" }
+    case "nonOncologicalDate":
+      return { nonOncologicalDiagnosisDate: value ?? undefined }
+    case "suspectedDate":
+      return { suspectedDiagnosisDate: value ?? undefined }
     case "nextDate":
       return { nextConsultationDate: value }
     case "nextSpecialty":
