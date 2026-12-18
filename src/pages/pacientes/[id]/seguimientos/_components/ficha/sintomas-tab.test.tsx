@@ -103,7 +103,7 @@ function renderConsulted(drafts: { current: ClinicalDrafts }) {
 
 const question = "¿Le han brindado un diagnóstico no oncológico o posible diagnóstico?"
 
-it("un posible diagnóstico se registra como descarte parcial (sospecha)", async () => {
+it("una sospecha conserva al paciente en signos y síntomas", async () => {
   const drafts = { current: {} as ClinicalDrafts }
   renderConsulted(drafts)
   const user = userEvent.setup()
@@ -120,7 +120,7 @@ it("un posible diagnóstico se registra como descarte parcial (sospecha)", async
     notes: "Biopsia pendiente",
   })
   expect(drafts.current.nonOncologicalFollowUp).toBeUndefined()
-  expect(screen.getByText(/descarte parcial \(sospecha\)/)).toBeTruthy()
+  expect(screen.getByText("Signos y síntomas")).toBeTruthy()
 
   await user.click(screen.getByRole("checkbox", { name: "Posible diagnóstico" }))
   expect(drafts.current.diagnosticStatus).toBeUndefined()
@@ -140,4 +140,9 @@ it("un diagnóstico no oncológico se registra como descarte con su seguimiento"
 
   expect(drafts.current.diagnosticStatus).toMatchObject({ status: "RULED_OUT", fromSymptoms: true })
   expect(drafts.current.nonOncologicalFollowUp).toMatchObject({ diagnosis: "MELASMA", status: "ACTIVE" })
+
+  await user.click(screen.getByRole("checkbox", { name: "Posible diagnóstico" }))
+  await user.type(screen.getByRole("textbox", { name: /Posible diagnóstico oncológico/ }), "Posible melanoma")
+  expect(drafts.current.diagnosticStatus?.status).toBe("SUSPECTED")
+  expect(drafts.current.nonOncologicalFollowUp?.diagnosis).toBe("MELASMA")
 })

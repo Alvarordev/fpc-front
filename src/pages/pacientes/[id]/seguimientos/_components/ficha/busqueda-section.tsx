@@ -232,8 +232,8 @@ function FromSymptoms({
       <TabNote>
         {result.status === "SUSPECTED" ? (
           <>
-            Según lo que contó en Diagnóstico, se registrará un <strong className="font-medium text-zinc-900">descarte parcial (sospecha)</strong>: «{result.suspectedDiagnosis}». El
-            paciente pasará a control anual, en la subcategoría de pacientes con descarte, y quedará la sospecha en su historial por si luego se confirma.
+            Se registrará la sospecha «{result.suspectedDiagnosis}» en el historial.
+            El paciente seguirá en <strong className="font-medium text-zinc-900">Signos y síntomas</strong> mientras continúa la búsqueda diagnóstica.
           </>
         ) : (
           <>
