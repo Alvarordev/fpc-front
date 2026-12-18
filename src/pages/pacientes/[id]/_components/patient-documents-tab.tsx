@@ -23,6 +23,7 @@ import { EmptyState } from "@/components/ds/empty-state"
 import { Modal } from "@/components/ds/modal"
 import type { CatalogItem } from "@/api/catalogs"
 import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
+import { patientDocumentTitle } from "../_lib/patient-document-title"
 import { usePatientDocuments } from "../_hooks/use-patient-documents"
 import { PatientDocumentPreviewDialog } from "./patient-document-preview-dialog"
 import { PatientDocumentUploadDialog } from "./patient-document-upload-dialog"
@@ -230,6 +231,8 @@ function PatientDocumentRow({
   const isArchived = document.status === "ARCHIVED"
 
   const isImage = document.mediaType.startsWith("image/")
+  const title = patientDocumentTitle(document)
+  const detail = document.documentType === "OTHER" ? document.originalFileName : document.description
   return (
     <Item
       leading={
@@ -237,9 +240,9 @@ function PatientDocumentRow({
           {isImage ? <FileImage className="size-5" /> : <FileText className="size-5" />}
         </span>
       }
-      title={<span title={document.originalFileName}>{document.originalFileName}</span>}
+      title={<span title={title} className="wrap-anywhere">{title}</span>}
       tags={<Chip tone={isArchived ? "gray" : "blue"}>{isArchived ? "Archivado" : DOCUMENT_TYPE_LABELS[document.documentType]}</Chip>}
-      meta={association ?? document.description ?? "Documento del paciente"}
+      meta={<span className="wrap-anywhere">{association ?? (detail !== title ? detail : null) ?? "Documento del paciente"}</span>}
       body={<span className="text-zinc-500">{formatBytes(document.sizeBytes)}, {formatDate(document.createdAt)}</span>}
       actions={
         isArchived ? undefined : (
@@ -284,7 +287,7 @@ function PatientDocumentArchiveDialog({
         </>
       }
     >
-      <p className="px-1 text-sm break-words text-zinc-700">{document.originalFileName}</p>
+      <p className="px-1 text-sm break-words text-zinc-700">{patientDocumentTitle(document)}</p>
     </Modal>
   )
 }

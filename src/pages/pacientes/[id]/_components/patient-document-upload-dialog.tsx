@@ -79,18 +79,20 @@ function UploadModal({ onOpenChange, diagnoses, treatments, isPending, onSubmit,
           showIf: (v) => is("type", "PRESCRIPTION")(v) && !lockedTreatmentId,
         },
         {
-          id: "description",
-          label: "Descripción",
-          type: "textarea",
+          id: "name",
+          label: "Nombre del documento",
+          type: "text",
           required: true,
-          placeholder: "Ej: resultado de laboratorio enviado por el paciente",
+          wide: true,
+          placeholder: "Ej. Cronograma de radiocirugía",
           showIf: is("type", "OTHER"),
         },
         { id: "description", label: "Descripción", type: "textarea", placeholder: "Opcional", showIf: (v) => v.type !== "OTHER" },
       ],
     },
   ]
-  const missing = progress(groups, values).missingRequired + (file ? 0 : 1)
+  const name = values.name?.trim() || null
+  const missing = progress(groups, { ...values, name }).missingRequired + (file ? 0 : 1)
 
   function pick(next: File | null) {
     setFileError(null)
@@ -102,14 +104,14 @@ function UploadModal({ onOpenChange, diagnoses, treatments, isPending, onSubmit,
   }
 
   function submit() {
-    if (!file) return
+    if (!file || missing > 0 || isPending) return
     const type = values.type as PatientDocumentType
     onSubmit({
       file,
       documentType: type,
       diagnosisId: type === "MEDICAL_REPORT" ? (values.diagnosis ?? undefined) : undefined,
       treatmentId: type === "PRESCRIPTION" ? (lockedTreatmentId ?? values.treatment ?? undefined) : undefined,
-      description: values.description?.trim() || undefined,
+      description: (type === "OTHER" ? name : values.description?.trim()) || undefined,
     })
   }
 

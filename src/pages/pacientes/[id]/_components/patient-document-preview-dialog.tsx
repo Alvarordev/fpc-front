@@ -4,6 +4,7 @@ import type { PatientDocument } from "@/api/patient-documents"
 import { patientDocumentsApi } from "@/api/patient-documents"
 import { Button } from "@/components/ds/button"
 import { Modal } from "@/components/ds/modal"
+import { patientDocumentTitle } from "../_lib/patient-document-title"
 
 interface PatientDocumentPreviewDialogProps {
   patientId: string
@@ -44,6 +45,7 @@ export function PatientDocumentPreviewDialog({ patientId, document, onOpenChange
   if (!document) return null
   const current = previewState?.documentId === document.id ? previewState : null
   const isImage = document.mediaType.startsWith("image/")
+  const title = patientDocumentTitle(document)
 
   return (
     <Modal
@@ -53,7 +55,7 @@ export function PatientDocumentPreviewDialog({ patientId, document, onOpenChange
         onOpenChange(false)
       }}
       icon={FileText}
-      title={document.originalFileName}
+      title={title}
       description={isImage ? "Imagen" : "Documento PDF"}
       footer={
         <Button icon={Download} onClick={() => onDownload(document)}>
@@ -70,9 +72,9 @@ export function PatientDocumentPreviewDialog({ patientId, document, onOpenChange
         ) : current.error ? (
           <p className="text-[13px] text-red-700">{current.error}</p>
         ) : isImage ? (
-          <img src={current.url} alt={document.originalFileName} className="max-h-[60vh] max-w-full object-contain" />
+          <img src={current.url} alt={title} className="max-h-[60vh] max-w-full object-contain" />
         ) : (
-          <iframe src={current.url} title={document.originalFileName} className="h-[60vh] w-full rounded-[12px] border-0" />
+          <iframe src={current.url} title={title} className="h-[60vh] w-full rounded-[12px] border-0" />
         )}
       </div>
     </Modal>
