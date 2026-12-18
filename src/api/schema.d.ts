@@ -894,7 +894,10 @@ export interface paths {
         /** List catalog items */
         get: operations["CatalogsController_findAll"];
         put?: never;
-        /** Create a catalog item (agents: open kinds only) */
+        /**
+         * Create a catalog item
+         * @description Agents can create items in open catalogs and alert categories.
+         */
         post: operations["CatalogsController_create"];
         delete?: never;
         options?: never;
@@ -10643,7 +10646,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Administrator, foundation, or agent role required; agents limited to open kinds */
+            /** @description Administrator, foundation, or agent role with permission for the catalog is required */
             403: {
                 headers: {
                     [name: string]: unknown;

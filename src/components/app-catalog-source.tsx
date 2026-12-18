@@ -89,7 +89,7 @@ export function AppCatalogProvider({ children }: { children: React.ReactNode }) 
       useOptions: useAppOptions,
       singular: singularOf,
       searchable: (key) => SEARCHABLE.has(key),
-      canAdd: (key) => staff && (key === HEALTH_CENTER || role === "ADMIN" || (OPEN_CATALOG_KINDS as readonly string[]).includes(key)),
+      canAdd: (key) => staff && (key === HEALTH_CENTER || role === "ADMIN" || key === "alert_category" || (OPEN_CATALOG_KINDS as readonly string[]).includes(key)),
       requestAdd: (key, onCreated) => setRequest({ key, onCreated }),
     }),
     [role, staff],
