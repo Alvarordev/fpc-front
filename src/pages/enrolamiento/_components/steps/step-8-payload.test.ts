@@ -133,3 +133,34 @@ describe("consultas médicas por diagnóstico", () => {
     expect(() => build(twoDiagnosesDraft({ medicalAppointments: [] }))).toThrow("Indica el establecimiento de las consultas médicas del diagnóstico 1")
   })
 })
+
+it("envía por separado el diagnóstico no oncológico y la sospecha", () => {
+  const draft = twoDiagnosesDraft({
+    symptomReport: {
+      hasDiscomfort: true,
+      hasMedicalConsultation: true,
+      healthCenterId: CENTER,
+      specialty: "ONCOLOGIA_MEDICA",
+      appointmentGranted: true,
+      grantedAppointmentDate: "2026-12-08",
+      hasReferral: null,
+      hasReceivedDiagnosis: true,
+      nonOncologicalDiagnosis: " Melasma ",
+      suspectedDiagnosis: " Posible melanoma ",
+    },
+  })
+  const buildSymptoms = () => buildEnrollmentPayload({
+    draft,
+    agentId: "agent",
+    categoriaClinica: "SIGNS_AND_SYMPTOMS",
+    today: "2026-12-08",
+  })
+
+  expect(buildSymptoms().symptomReport).toMatchObject({
+    nonOncologicalDiagnosis: "Melasma",
+    suspectedDiagnosis: "Posible melanoma",
+  })
+  expect(buildSymptoms().symptomReport).not.toHaveProperty("reportedDiagnosis")
+  draft.symptomReport.suspectedDiagnosis = ""
+  expect(buildSymptoms).toThrow("Indica el posible diagnóstico oncológico")
+})

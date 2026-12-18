@@ -374,6 +374,8 @@ export interface SymptomReportRequest {
   diagnosisSearchDuration?: DurationDraft
   hasReceivedDiagnosis?: boolean | null
   reportedDiagnosis?: string | null
+  nonOncologicalDiagnosis?: string | null
+  suspectedDiagnosis?: string | null
   isReceivingReportedTreatment?: boolean | null
   reportedTreatment?: string | null
   reportedTreatmentFrequency?: DurationDraft

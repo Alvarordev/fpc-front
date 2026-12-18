@@ -3978,6 +3978,8 @@ export interface components {
             hasReceivedDiagnosis?: boolean | null;
             /** @deprecated */
             reportedDiagnosis?: string;
+            nonOncologicalDiagnosis?: string;
+            suspectedDiagnosis?: string;
             /** @deprecated */
             isReceivingReportedTreatment?: boolean | null;
             /** @deprecated */
@@ -5911,6 +5913,8 @@ export interface components {
             hasReceivedDiagnosis?: boolean | null;
             /** @deprecated */
             reportedDiagnosis?: string;
+            nonOncologicalDiagnosis?: string;
+            suspectedDiagnosis?: string;
             /** @deprecated */
             isReceivingReportedTreatment?: boolean | null;
             /** @deprecated */
@@ -6915,6 +6919,8 @@ export interface components {
             hasReceivedDiagnosis?: boolean | null;
             /** @deprecated */
             reportedDiagnosis?: string;
+            nonOncologicalDiagnosis?: string;
+            suspectedDiagnosis?: string;
             /** @deprecated */
             isReceivingReportedTreatment?: boolean | null;
             /** @deprecated */

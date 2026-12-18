@@ -9,6 +9,8 @@ function yn(value: boolean | null | undefined) {
 }
 
 export function symptomValues(report: EnrollmentSymptomReportDraft, other: boolean): Values {
+  const nonOncological = report.nonOncologicalDiagnosis ?? (other ? report.reportedDiagnosis ?? "" : null)
+  const suspected = typeof report.suspectedDiagnosis === "string"
   return compact({
     discomfort: report.hasDiscomfort === null ? "unknown" : yn(report.hasDiscomfort),
     signs: report.signsAndSymptoms,
@@ -28,9 +30,13 @@ export function symptomValues(report: EnrollmentSymptomReportDraft, other: boole
     referredCenter: report.referredHealthCenterId,
     referralReason: report.referralNotProvidedReason,
     hasReceived: yn(report.hasReceivedDiagnosis),
-    nonOnc: other ? "yes" : report.hasReceivedDiagnosis === true ? "no" : null,
-    reported: other ? null : report.reportedDiagnosis,
-    reportedText: other ? report.reportedDiagnosis : null,
+    diagnosisKinds: [
+      nonOncological !== null && "NON_ONCOLOGICAL",
+      suspected && "SUSPECTED",
+    ].filter(Boolean).join(","),
+    legacyDiagnosis: other ? null : report.reportedDiagnosis,
+    reportedText: nonOncological,
+    suspected: report.suspectedDiagnosis,
     nextDate: report.nextConsultationDate,
     nextSpecialty: report.nextConsultationSpecialty,
     nextNote: report.nextConsultationNote,
@@ -74,6 +80,8 @@ export function applySymptom(report: EnrollmentSymptomReportDraft, id: string, v
                 hasReceivedDiagnosis: null,
                 isNonOncologicalDiagnosis: undefined,
                 reportedDiagnosis: null,
+                nonOncologicalDiagnosis: null,
+                suspectedDiagnosis: null,
                 nextConsultationDate: null,
                 nextConsultationSpecialty: null,
                 nextConsultationNote: null,
@@ -131,19 +139,30 @@ export function applySymptom(report: EnrollmentSymptomReportDraft, id: string, v
     case "hasReceived":
       return {
         hasReceivedDiagnosis: value === "yes",
-        ...keep(value === "yes" ? {} : { isNonOncologicalDiagnosis: undefined, reportedDiagnosis: null }),
+        ...keep(value === "yes" ? {} : {
+          isNonOncologicalDiagnosis: undefined,
+          reportedDiagnosis: null,
+          nonOncologicalDiagnosis: null,
+          suspectedDiagnosis: null,
+        }),
       }
-    case "nonOnc": {
-      const isNonOncologicalDiagnosis = value === "yes"
+    case "diagnosisKinds": {
+      const kinds = value?.split(",") ?? []
       return {
-        isNonOncologicalDiagnosis,
-        ...(isNonOncologicalDiagnosis !== other ? { reportedDiagnosis: null } : {}),
+        isNonOncologicalDiagnosis: undefined,
+        reportedDiagnosis: null,
+        nonOncologicalDiagnosis: kinds.includes("NON_ONCOLOGICAL")
+          ? report.nonOncologicalDiagnosis ?? (other ? report.reportedDiagnosis ?? "" : "")
+          : null,
+        suspectedDiagnosis: kinds.includes("SUSPECTED") ? report.suspectedDiagnosis ?? "" : null,
       }
     }
-    case "reported":
+    case "legacyDiagnosis":
       return { reportedDiagnosis: value }
     case "reportedText":
-      return { reportedDiagnosis: value || null }
+      return { nonOncologicalDiagnosis: value ?? "", reportedDiagnosis: null, isNonOncologicalDiagnosis: undefined }
+    case "suspected":
+      return { suspectedDiagnosis: value ?? "" }
     case "nextDate":
       return { nextConsultationDate: value }
     case "nextSpecialty":

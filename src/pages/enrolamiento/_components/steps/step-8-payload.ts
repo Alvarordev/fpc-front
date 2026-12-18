@@ -345,6 +345,12 @@ export function buildEnrollmentPayload({
   const hasTreatment = treatmentPayloads.length > 0
   const consultationStatus = draft.symptomReport.consultationStatus ?? undefined
   const symptom = draft.symptomReport
+  const nonOncologicalDiagnosis = value(symptom.nonOncologicalDiagnosis)
+    ?? (symptom.isNonOncologicalDiagnosis ? value(symptom.reportedDiagnosis) : undefined)
+  const suspectedDiagnosis = value(symptom.suspectedDiagnosis)
+  const reportedDiagnosis = symptom.isNonOncologicalDiagnosis
+    ? undefined
+    : value(symptom.reportedDiagnosis)
   // Consultas médicas por diagnóstico: cada diagnóstico al que asiste lleva su
   // consulta; al que no, una nota.
   const consultations = diagnosisDrafts.map((diagnosis, index) => {
@@ -441,12 +447,15 @@ export function buildEnrollmentPayload({
           "Indica por qué o el motivo de no haberle brindado la hoja de referencia",
         )
       if (typeof symptom.hasReceivedDiagnosis !== "boolean")
-        throw new Error("Indica si le han brindado algún diagnóstico")
-      if (
-        symptom.hasReceivedDiagnosis === true &&
-        !value(symptom.reportedDiagnosis)
-      )
-        throw new Error("Indica cuál diagnóstico le han brindado")
+        throw new Error("Indica si le han brindado un diagnóstico no oncológico o posible diagnóstico")
+      if (symptom.hasReceivedDiagnosis === true) {
+        if (typeof symptom.nonOncologicalDiagnosis === "string" && !nonOncologicalDiagnosis)
+          throw new Error("Indica el diagnóstico no oncológico")
+        if (typeof symptom.suspectedDiagnosis === "string" && !suspectedDiagnosis)
+          throw new Error("Indica el posible diagnóstico oncológico")
+        if (!nonOncologicalDiagnosis && !suspectedDiagnosis && !reportedDiagnosis)
+          throw new Error("Selecciona el tipo de diagnóstico recibido y completa su descripción")
+      }
     }
   }
   const addresses = draft.addresses
@@ -707,7 +716,11 @@ export function buildEnrollmentPayload({
                       : {}),
                   hasReceivedDiagnosis: symptom.hasReceivedDiagnosis,
                   ...(symptom.hasReceivedDiagnosis === true
-                    ? { reportedDiagnosis: value(symptom.reportedDiagnosis)! }
+                    ? {
+                        ...(reportedDiagnosis ? { reportedDiagnosis } : {}),
+                        ...(nonOncologicalDiagnosis ? { nonOncologicalDiagnosis } : {}),
+                        ...(suspectedDiagnosis ? { suspectedDiagnosis } : {}),
+                      }
                     : {}),
                   ...(value(symptom.nextConsultationDate)
                     ? {
