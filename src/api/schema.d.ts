@@ -3377,6 +3377,18 @@ export interface components {
             avgDaysDiagnosisToTreatment: number | null;
             /** @description Average days from symptom onset to oncological confirmation or rule-out. */
             avgDaysSymptomsToDiagnosis: number | null;
+            /** @description Average days from entering signs and symptoms (start of the diagnostic search) to cancer found, using the diagnosis date. Null when unknown. */
+            avgDaysSearchToConfirmed: number | null;
+            /** @description Patients behind avgDaysSearchToConfirmed. */
+            searchToConfirmedPatients: number;
+            /** @description Average days from entering signs and symptoms to cancer ruled out, using the fecha del hecho. Null when unknown. */
+            avgDaysSearchToRuledOut: number | null;
+            /** @description Patients behind avgDaysSearchToRuledOut. */
+            searchToRuledOutPatients: number;
+            /** @description Average days from entering signs and symptoms to a suspected (possible) diagnosis, using the fecha del hecho. Null when unknown. */
+            avgDaysSearchToSuspected: number | null;
+            /** @description Patients behind avgDaysSearchToSuspected. */
+            searchToSuspectedPatients: number;
             activePatients: number;
             benefitSupport: number;
             benefitPsychooncology: number;
@@ -3983,6 +3995,16 @@ export interface components {
             reportedDiagnosis?: string;
             nonOncologicalDiagnosis?: string;
             suspectedDiagnosis?: string;
+            /**
+             * Format: date
+             * @description Fecha del hecho del diagnóstico no oncológico.
+             */
+            nonOncologicalDiagnosisDate?: string;
+            /**
+             * Format: date
+             * @description Fecha del hecho del posible diagnóstico (sospecha).
+             */
+            suspectedDiagnosisDate?: string;
             /** @deprecated */
             isReceivingReportedTreatment?: boolean | null;
             /** @deprecated */
@@ -5918,6 +5940,16 @@ export interface components {
             reportedDiagnosis?: string;
             nonOncologicalDiagnosis?: string;
             suspectedDiagnosis?: string;
+            /**
+             * Format: date
+             * @description Fecha del hecho del diagnóstico no oncológico.
+             */
+            nonOncologicalDiagnosisDate?: string;
+            /**
+             * Format: date
+             * @description Fecha del hecho del posible diagnóstico (sospecha).
+             */
+            suspectedDiagnosisDate?: string;
             /** @deprecated */
             isReceivingReportedTreatment?: boolean | null;
             /** @deprecated */
@@ -6085,6 +6117,11 @@ export interface components {
             diagnosisId: string | null;
             supportedBySepa: boolean | null;
             notes: string | null;
+            /**
+             * Format: date
+             * @description Fecha del hecho
+             */
+            factDate: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -6141,6 +6178,11 @@ export interface components {
             followUpId: string;
             /** Format: date-time */
             occurredAt?: string;
+            /**
+             * Format: date
+             * @description Fecha del hecho: when the result happened. For CONFIRMED it defaults to diagnosis.diagnosisDate.
+             */
+            factDate?: string;
             diagnosis?: components["schemas"]["DiagnosticStatusDiagnosisDto"];
             /** @description Required only for SUSPECTED: the possible oncological diagnosis the patient was told (free text). */
             suspectedDiagnosis?: string;
@@ -6924,6 +6966,16 @@ export interface components {
             reportedDiagnosis?: string;
             nonOncologicalDiagnosis?: string;
             suspectedDiagnosis?: string;
+            /**
+             * Format: date
+             * @description Fecha del hecho del diagnóstico no oncológico.
+             */
+            nonOncologicalDiagnosisDate?: string;
+            /**
+             * Format: date
+             * @description Fecha del hecho del posible diagnóstico (sospecha).
+             */
+            suspectedDiagnosisDate?: string;
             /** @deprecated */
             isReceivingReportedTreatment?: boolean | null;
             /** @deprecated */

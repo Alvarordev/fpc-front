@@ -146,7 +146,9 @@ it("envía por separado el diagnóstico no oncológico y la sospecha", () => {
       hasReferral: null,
       hasReceivedDiagnosis: true,
       nonOncologicalDiagnosis: " Melasma ",
+      nonOncologicalDiagnosisDate: "2026-11-20",
       suspectedDiagnosis: " Posible melanoma ",
+      suspectedDiagnosisDate: "2026-11-25",
     },
   })
   const buildSymptoms = () => buildEnrollmentPayload({
@@ -158,9 +160,13 @@ it("envía por separado el diagnóstico no oncológico y la sospecha", () => {
 
   expect(buildSymptoms().symptomReport).toMatchObject({
     nonOncologicalDiagnosis: "Melasma",
+    nonOncologicalDiagnosisDate: "2026-11-20",
     suspectedDiagnosis: "Posible melanoma",
+    suspectedDiagnosisDate: "2026-11-25",
   })
   expect(buildSymptoms().symptomReport).not.toHaveProperty("reportedDiagnosis")
+  draft.symptomReport.suspectedDiagnosisDate = undefined
+  expect(buildSymptoms).toThrow("Indica la fecha del hecho del posible diagnóstico")
   draft.symptomReport.suspectedDiagnosis = ""
   expect(buildSymptoms).toThrow("Indica el posible diagnóstico oncológico")
 })

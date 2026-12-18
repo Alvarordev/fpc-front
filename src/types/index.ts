@@ -376,6 +376,10 @@ export interface SymptomReportRequest {
   reportedDiagnosis?: string | null
   nonOncologicalDiagnosis?: string | null
   suspectedDiagnosis?: string | null
+  /** Fecha del hecho del diagnóstico no oncológico. */
+  nonOncologicalDiagnosisDate?: string
+  /** Fecha del hecho del posible diagnóstico. */
+  suspectedDiagnosisDate?: string
   isReceivingReportedTreatment?: boolean | null
   reportedTreatment?: string | null
   reportedTreatmentFrequency?: DurationDraft

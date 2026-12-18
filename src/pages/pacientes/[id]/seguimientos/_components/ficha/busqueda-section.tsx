@@ -20,7 +20,7 @@ import type { SheetTabProps } from "./sheet-types"
 const statusGroups: Group[] = [
   {
     title: "Resultado de la búsqueda diagnóstica",
-    description: "Si ya tiene un resultado de sus consultas, regístralo aquí. Mientras no lo registres, sigue en búsqueda. Un diagnóstico no oncológico o un posible diagnóstico se marcan arriba, en Diagnóstico.",
+    description: "Si ya tiene un resultado de sus consultas, regístralo aquí. Mientras no lo registres, sigue en búsqueda.",
     questions: [
       {
         id: "dsStatus",
@@ -29,8 +29,26 @@ const statusGroups: Group[] = [
         options: [
           { value: "CONFIRMED", label: "Cáncer encontrado" },
           { value: "RULED_OUT", label: "Cáncer descartado" },
+          { value: "SUSPECTED", label: "Sospecha (posible diagnóstico)" },
         ],
         wide: true,
+      },
+      {
+        id: "dsSuspected",
+        label: "Posible diagnóstico oncológico",
+        type: "text",
+        required: true,
+        placeholder: "Ej. posible melanoma",
+        hint: "Lo que le dijeron, aunque no sea definitivo.",
+        showIf: is("dsStatus", "SUSPECTED"),
+      },
+      {
+        id: "dsFactDate",
+        label: "Fecha del hecho",
+        type: "date",
+        required: true,
+        hint: "Cuándo le dieron el resultado, no la fecha de este seguimiento.",
+        showIf: (v) => v.dsStatus === "RULED_OUT" || v.dsStatus === "SUSPECTED",
       },
       {
         id: "dsSubcategory",
@@ -41,6 +59,7 @@ const statusGroups: Group[] = [
         showIf: is("dsStatus", "CONFIRMED"),
       },
       { id: "dsDiagnosis", label: "Diagnóstico formal", type: "text", required: true, placeholder: "Escribe el diagnóstico confirmado", showIf: is("dsStatus", "CONFIRMED") },
+      { id: "dsDiagnosisDate", label: "Fecha de diagnóstico", type: "date", required: true, showIf: is("dsStatus", "CONFIRMED") },
       { id: "dsSepa", label: "¿Soportado por SEPA?", type: "yesno", showIf: (v) => Boolean(v.dsStatus) },
       { id: "dsNotes", label: "Detalle del cambio de estado", type: "text", placeholder: "Opcional", showIf: (v) => Boolean(v.dsStatus) },
     ],
@@ -65,8 +84,10 @@ const nonOncologicalGroups: Group[] = [
     title: "Diagnóstico no oncológico",
     description: "Si además le diagnosticaron otra enfermedad, regístrala con su tratamiento. Si no, déjalo vacío.",
     questions: [
-      { id: "noDiagnosis", label: "Diagnóstico no oncológico", type: "text", placeholder: "Opcional. Ej. gastritis, anemia, hipertensión" },
-      { id: "noOccurredOn", label: "Fecha del hecho", type: "date" },
+      { id: "noDiagnosis", label: "Diagnóstico no oncológico", type: "select", catalog: "non_oncological_diagnosis", placeholder: "Opcional. Ej. gastritis, anemia, hipertensión" },
+      // Con un resultado nuevo, la fecha es la del descarte (arriba); solo se
+      // pide aquí si el descarte ya estaba registrado.
+      { id: "noOccurredOn", label: "Fecha del hecho", type: "date", required: true, showIf: (v) => hasDiagnosis(v) && !v.dsStatus },
       { id: "noTreated", label: "¿Recibe tratamiento?", type: "tri", options: TRI_MENTION },
       { id: "noTreatment", label: "Nombre del tratamiento", type: "text", showIf: yes("noTreated") },
       { id: "noMedication", label: "Medicación", type: "text", showIf: yes("noTreated") },
@@ -104,10 +125,12 @@ function initialValues(drafts: ClinicalDrafts, current: Props["current"]): Value
     dsStatus: ds?.fromSymptoms ? undefined : ds?.status,
     dsSubcategory: ds?.healthSubcategory ?? "ACTIVE_TREATMENT",
     dsDiagnosis: ds?.diagnosis ?? current?.reportedDiagnosis,
+    dsDiagnosisDate: ds?.fromSymptoms ? undefined : ds?.diagnosisDate,
+    dsSuspected: ds?.fromSymptoms ? undefined : ds?.suspectedDiagnosis,
+    dsFactDate: ds?.fromSymptoms ? undefined : (ds?.factDate ?? no?.occurredOn ?? undefined),
     dsSepa: fromBool(ds?.supportedBySepa ?? current?.supportedBySepa ?? undefined),
     dsNotes: ds?.notes ?? current?.notes,
     noDiagnosis: no?.diagnosis,
-    noOccurredOn: no?.occurredOn,
     noTreated: fromBool(no?.receivesTreatment),
     noTreatment: no?.treatmentName,
     noMedication: no?.medication,
@@ -118,6 +141,7 @@ function initialValues(drafts: ClinicalDrafts, current: Props["current"]): Value
     noStatus: no?.status ?? "ACTIVE",
     noDischargedOn: no?.dischargedOn,
     noDischargeReason: no?.dischargeReason,
+    noOccurredOn: no?.occurredOn,
   })
 }
 
@@ -128,7 +152,10 @@ function statusDraft(v: Values): DiagnosticStatusDraft | undefined {
     status,
     supportedBySepa: toBool(v.dsSepa),
     notes: v.dsNotes ?? "",
-    ...(status === "CONFIRMED" ? { diagnosis: v.dsDiagnosis ?? "", healthSubcategory: v.dsSubcategory as DiagnosticStatusDraft["healthSubcategory"] } : {}),
+    ...(status === "CONFIRMED"
+      ? { diagnosis: v.dsDiagnosis ?? "", diagnosisDate: v.dsDiagnosisDate ?? undefined, healthSubcategory: v.dsSubcategory as DiagnosticStatusDraft["healthSubcategory"] }
+      : { factDate: v.dsFactDate ?? undefined }),
+    ...(status === "SUSPECTED" ? { suspectedDiagnosis: text(v.dsSuspected) ?? "" } : {}),
   }
 }
 
@@ -142,7 +169,7 @@ function nonOncologicalDraft(v: Values, previous: NonOncologicalFollowUpDraft | 
     id: previous?.id,
     diagnosticStatusEventId: eventId ?? previous?.diagnosticStatusEventId ?? null,
     diagnosis: v.noDiagnosis!.trim(),
-    occurredOn: v.noOccurredOn || null,
+    occurredOn: (v.dsStatus === "RULED_OUT" ? v.dsFactDate : v.noOccurredOn) || null,
     receivesTreatment: treated,
     treatmentName: treated === false ? null : (text(v.noTreatment) ?? null),
     medication: treated === false ? null : (text(v.noMedication) ?? null),
@@ -164,7 +191,7 @@ function fromSymptomsChange(v: Values, changed: string, prev: ClinicalDrafts, ev
   const no = prev.nonOncologicalFollowUp
   if (!changed.startsWith("no") || !no) return {}
   // El diagnóstico lo eligió en Síntomas; aquí se completa su tratamiento y controles.
-  return { nonOncologicalFollowUp: nonOncologicalDraft({ ...v, noDiagnosis: no.diagnosis }, no, eventId) ?? no }
+  return { nonOncologicalFollowUp: nonOncologicalDraft({ ...v, noDiagnosis: no.diagnosis, noOccurredOn: no.occurredOn ?? null }, no, eventId) ?? no }
 }
 
 export function BusquedaSection({ drafts, onDraftsChange, current, locked, ruledOutEventId }: Props) {
@@ -178,7 +205,9 @@ export function BusquedaSection({ drafts, onDraftsChange, current, locked, ruled
               ...prev,
               diagnosticStatus: changed.startsWith("ds") ? statusDraft(v) : prev.diagnosticStatus,
               nonOncologicalFollowUp:
-                changed.startsWith("no") || (changed === "dsStatus" && v.dsStatus === "RULED_OUT") ? nonOncologicalDraft(v, prev.nonOncologicalFollowUp, ruledOutEventId) : prev.nonOncologicalFollowUp,
+                changed.startsWith("no") || changed === "dsFactDate" || (changed === "dsStatus" && v.dsStatus === "RULED_OUT")
+                  ? v.dsStatus === "RULED_OUT" || !v.dsStatus ? nonOncologicalDraft(v, prev.nonOncologicalFollowUp, ruledOutEventId) : undefined
+                  : prev.nonOncologicalFollowUp,
             },
       ),
   )
@@ -224,7 +253,7 @@ function FromSymptoms({
     ...g,
     title: `Diagnóstico no oncológico: ${diagnosis}`,
     description: "Completa su tratamiento y controles, si los tiene.",
-    questions: g.questions.filter((q) => q.id !== "noDiagnosis"),
+    questions: g.questions.filter((q) => q.id !== "noDiagnosis" && q.id !== "noOccurredOn"),
   }))
   const detailValues = { ...values, noDiagnosis: nonOncological ?? null }
   return (
@@ -259,11 +288,13 @@ function ManualResult({ values, onChange: answer, status }: { values: Values; on
       <QuestionForm groups={statusGroups} values={values} onChange={answer} />
       {values.dsStatus && (
         <TabNote>
-          Al guardar el seguimiento el paciente pasará a{" "}
-          {values.dsStatus === "CONFIRMED"
-            ? `diagnóstico de cáncer, ${patientHealthSubcategoryLabels[values.dsSubcategory as keyof typeof patientHealthSubcategoryLabels]?.toLowerCase()}`
-            : "control anual, en la subcategoría de pacientes con descarte"}
-          .
+          {values.dsStatus === "SUSPECTED"
+            ? "Al guardar el seguimiento se registrará la sospecha en el historial. El paciente seguirá en signos y síntomas mientras continúa la búsqueda diagnóstica."
+            : `Al guardar el seguimiento el paciente pasará a ${
+                values.dsStatus === "CONFIRMED"
+                  ? `diagnóstico de cáncer, ${patientHealthSubcategoryLabels[values.dsSubcategory as keyof typeof patientHealthSubcategoryLabels]?.toLowerCase()}`
+                  : "control anual, en la subcategoría de pacientes con descarte"
+              }.`}
         </TabNote>
       )}
       <MissingNote groups={statusGroups} values={values} what="el resultado de la búsqueda" />
