@@ -43,7 +43,12 @@ export function DashboardExportButton({ query }: { query: DashboardIndicatorQuer
   }
 
   return (
-    <Button icon={Download} onClick={download} disabled={pending}>
+    <Button
+      icon={Download}
+      onClick={download}
+      disabled={pending}
+      title="Incluye a todos los pacientes del filtro, también fallecidos y retirados (dropout)"
+    >
       {pending ? "Exportando..." : "Exportar a Excel"}
     </Button>
   )
