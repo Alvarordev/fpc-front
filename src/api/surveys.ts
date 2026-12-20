@@ -8,6 +8,10 @@ export type SurveyScript = components["schemas"]["SurveyScriptResponseDto"]
 export type PendingThreeMonthSurvey =
   components["schemas"]["PendingThreeMonthSurveyDto"]
 export type PendingSurvey = components["schemas"]["PendingSurveyDto"]
+export type PatientPendingSurvey = components["schemas"]["PatientPendingSurveyDto"]
+export type SurveyHistoryEntry = components["schemas"]["SurveyHistoryEntryDto"]
+export type UpdateSurveyInput = components["schemas"]["UpdateSurveyDto"]
+export type SurveyNavigationAnswer = NonNullable<Survey["navigationAnswer"]>
 export type SurveyType = CreateSurveyInput["type"]
 export type SurveyChannel = CreateSurveyInput["channel"]
 
@@ -27,6 +31,7 @@ export const surveysApi = {
       patientId?: string
       type?: SurveyType
       psychooncologyAppointmentId?: string
+      includeHidden?: boolean
     } = {},
   ): Promise<Survey[]> {
     const { data, error, response } = await api.GET("/surveys", {
@@ -39,6 +44,46 @@ export const surveysApi = {
 
   async create(input: CreateSurveyInput): Promise<Survey> {
     const { data, error, response } = await api.POST("/surveys", { body: input })
+
+    if (!data) throw new SurveysApiError(response.status, error)
+    return data
+  },
+
+  async update(id: string, input: UpdateSurveyInput): Promise<Survey> {
+    const { data, error, response } = await api.PATCH("/surveys/{id}", {
+      params: { path: { id } },
+      body: input,
+    })
+
+    if (!data) throw new SurveysApiError(response.status, error)
+    return data
+  },
+
+  /** Oculta una encuesta registrada por error; queda en el historial con quién y por qué. */
+  async hide(id: string, reason: string): Promise<Survey> {
+    const { data, error, response } = await api.DELETE("/surveys/{id}", {
+      params: { path: { id } },
+      body: { reason },
+    })
+
+    if (!data) throw new SurveysApiError(response.status, error)
+    return data
+  },
+
+  async history(id: string): Promise<SurveyHistoryEntry[]> {
+    const { data, error, response } = await api.GET("/surveys/{id}/history", {
+      params: { path: { id } },
+    })
+
+    if (!data) throw new SurveysApiError(response.status, error)
+    return data
+  },
+
+  async pendingForPatient(patientId: string): Promise<PatientPendingSurvey[]> {
+    const { data, error, response } = await api.GET(
+      "/surveys/patients/{patientId}/pending",
+      { params: { path: { patientId } } },
+    )
 
     if (!data) throw new SurveysApiError(response.status, error)
     return data
