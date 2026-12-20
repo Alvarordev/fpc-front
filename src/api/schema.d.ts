@@ -2693,8 +2693,60 @@ export interface paths {
         /** List surveys. Volunteers only see psycho-oncology surveys. */
         get: operations["SurveysController_findAll"];
         put?: never;
-        /** Record a satisfaction survey answer (1–5) */
+        /** Record a survey answer: a 1–5 rating, or navigationAnswer for SEPA_NAVIGATION */
         post: operations["SurveysController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/surveys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Hide a survey entered by mistake. It stays in the history with who hid it, but counts nowhere. */
+        delete: operations["SurveysController_hide"];
+        options?: never;
+        head?: never;
+        /** Correct a survey entered by mistake. Stamps who edited it; change_log keeps every value. */
+        patch: operations["SurveysController_update"];
+        trace?: never;
+    };
+    "/surveys/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Changes of one survey, newest first */
+        get: operations["SurveysController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/surveys/patients/{patientId}/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Survey types the patient is due for. SEPA_NAVIGATION repeats every 90 days for active patients. */
+        get: operations["SurveysController_pendingForPatient"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2742,7 +2794,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Patients pending a survey of the given type. ENROLLMENT is scoped to the agent who enrolled them; PSYCHOONCOLOGY = 4+ completed sessions; THREE_MONTHS = 90+ days enrolled; TALK = attended an educational talk. */
+        /** Patients pending a survey of the given type. ENROLLMENT is scoped to the agent who enrolled them; PSYCHOONCOLOGY = 4+ completed sessions; THREE_MONTHS = 90+ days enrolled; TALK = attended an educational talk; SEPA_NAVIGATION = active, 90+ days since enrolling or since the last answer. */
         get: operations["SurveysController_pending"];
         put?: never;
         post?: never;
@@ -7563,12 +7615,17 @@ export interface components {
             /** Format: uuid */
             patientId: string;
             /** @enum {string} */
-            type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK";
+            type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK" | "SEPA_NAVIGATION";
             /**
-             * @description 0 = No indica
+             * @description 0 = No indica. Required for every type but SEPA_NAVIGATION.
              * @example 5
              */
-            rating: number;
+            rating?: number;
+            /**
+             * @description Only and required for SEPA_NAVIGATION.
+             * @enum {string}
+             */
+            navigationAnswer?: "MUCH" | "A_LITTLE" | "NO";
             comment?: string;
             /** @enum {string} */
             channel: "CALL" | "WHATSAPP" | "VIDEO_CALL" | "EMAIL" | "IN_PERSON" | "FORM";
@@ -7591,8 +7648,11 @@ export interface components {
             /** Format: uuid */
             patientId: string;
             /** @enum {string} */
-            type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK";
-            rating: number;
+            type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK" | "SEPA_NAVIGATION";
+            /** @description NULL only for SEPA_NAVIGATION. */
+            rating: number | null;
+            /** @enum {string|null} */
+            navigationAnswer: "MUCH" | "A_LITTLE" | "NO" | null;
             comment: string | null;
             /** @enum {string} */
             channel: "CALL" | "WHATSAPP" | "VIDEO_CALL" | "EMAIL" | "IN_PERSON" | "FORM";
@@ -7604,12 +7664,60 @@ export interface components {
             psychooncologyAppointmentId: string | null;
             /** Format: uuid */
             actorUserId: string | null;
+            actorEmail: string | null;
             /** Format: date-time */
             createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Who last corrected the survey; NULL if never edited. */
+            updatedByEmail: string | null;
+            /** Format: date-time */
+            hiddenAt: string | null;
+            hiddenByEmail: string | null;
+            hiddenReason: string | null;
+        };
+        UpdateSurveyDto: {
+            /** @description Not for SEPA_NAVIGATION surveys. */
+            rating?: number;
+            /**
+             * @description Only for SEPA_NAVIGATION surveys.
+             * @enum {string}
+             */
+            navigationAnswer?: "MUCH" | "A_LITTLE" | "NO";
+            /** @description Empty string or null clears it. */
+            comment?: string | null;
+            /** @enum {string} */
+            channel?: "CALL" | "WHATSAPP" | "VIDEO_CALL" | "EMAIL" | "IN_PERSON" | "FORM";
+            /** Format: date-time */
+            answeredAt?: string;
+        };
+        HideSurveyDto: {
+            /** @description Why the survey is hidden, e.g. "Registrada en el paciente equivocado". */
+            reason?: string;
+        };
+        SurveyHistoryEntryDto: {
+            /** Format: date-time */
+            changedAt: string;
+            /** @enum {string} */
+            operation: "INSERT" | "UPDATE" | "DELETE";
+            /** @description Changed column (snake_case); NULL for INSERT/DELETE. */
+            field: string | null;
+            /** @description JSON value before. */
+            oldValue: Record<string, never> | null;
+            /** @description JSON value after. */
+            newValue: Record<string, never> | null;
+            actorEmail: string | null;
+        };
+        PatientPendingSurveyDto: {
+            /** @enum {string} */
+            type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK" | "SEPA_NAVIGATION";
+            /** Format: date */
+            since: string | null;
+            detail: string;
         };
         SurveyScriptResponseDto: {
             /** @enum {string} */
-            type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK";
+            type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK" | "SEPA_NAVIGATION";
             /** @enum {string|null} */
             variant: "DIAGNOSED" | "SIGNS_AND_SYMPTOMS" | null;
             text: string;
@@ -16746,8 +16854,10 @@ export interface operations {
         parameters: {
             query?: {
                 patientId?: string;
-                type?: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK";
+                type?: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK" | "SEPA_NAVIGATION";
                 psychooncologyAppointmentId?: string;
+                /** @description Also return hidden surveys (for the history view). */
+                includeHidden?: boolean;
             };
             header?: never;
             path?: never;
@@ -16816,10 +16926,165 @@ export interface operations {
             };
         };
     };
+    SurveysController_hide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HideSurveyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyResponseDto"];
+                };
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Survey not found or already hidden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SurveysController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSurveyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyResponseDto"];
+                };
+            };
+            /** @description Answer does not fit the survey type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Survey not found or hidden */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SurveysController_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyHistoryEntryDto"][];
+                };
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Survey not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SurveysController_pendingForPatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPendingSurveyDto"][];
+                };
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Patient not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     SurveysController_script: {
         parameters: {
             query: {
-                type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK";
+                type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK" | "SEPA_NAVIGATION";
                 /** @description Fills the patient name and, for ENROLLMENT, picks the variant from the health phase. */
                 patientId?: string;
                 /** @description ENROLLMENT only. Overrides the variant taken from the patient. */
@@ -16891,7 +17156,7 @@ export interface operations {
     SurveysController_pending: {
         parameters: {
             query: {
-                type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK";
+                type: "ENROLLMENT" | "THREE_MONTHS" | "PSYCHOONCOLOGY" | "TALK" | "SEPA_NAVIGATION";
             };
             header?: never;
             path?: never;

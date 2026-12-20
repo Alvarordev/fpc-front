@@ -31,7 +31,7 @@ type FollowUpEvent = Extract<AgendaEvent, { kind: "follow-up" }>
 type ReminderEvent = Extract<AgendaEvent, { kind: "reminder" }>
 
 type WorklistTab = "seguimientos" | "recordatorios" | SurveyTabId
-type SurveyTabId = "enrolamiento" | "psicooncologia" | "programa" | "charlas"
+type SurveyTabId = "enrolamiento" | "psicooncologia" | "programa" | "charlas" | "navegacion"
 
 const SURVEY_TABS: {
   id: SurveyTabId
@@ -72,6 +72,14 @@ const SURVEY_TABS: {
     description: "Pacientes que asistieron a una charla de FPC, sin encuesta de satisfacción.",
     emptyTitle: "Sin encuestas de charlas pendientes",
     emptyBody: "Cuando se registre la asistencia de un paciente a una charla aparecerá aquí.",
+  },
+  {
+    id: "navegacion",
+    type: "SEPA_NAVIGATION",
+    label: "Navegación SEPA",
+    description: "Pacientes activos a los que toca preguntar si SEPA les ayudó a navegar el sistema de salud: cada 90 días desde el enrolamiento o la última respuesta.",
+    emptyTitle: "Sin encuestas de navegación pendientes",
+    emptyBody: "Cada paciente activo aparece aquí 90 días después de su enrolamiento o de su última respuesta.",
   },
 ]
 
