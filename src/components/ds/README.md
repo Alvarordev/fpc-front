@@ -34,7 +34,7 @@ para su presentación.
 | `icon.tsx` | `IconTile`, `ToneIcon`, `AiMark` | ícono enmarcado; con color de estado; contenido generado por IA |
 | `date-tile.tsx` | `DateTile` | fecha en bloque al inicio de un registro |
 | `card.tsx` | `Card`, `Item`, `Panel`, `GroupLabel` | sección (`icon` + `tone` la marca en formularios largos); registro que se gestiona o abre; bloque dentro de un modal; subgrupo |
-| `data.tsx` | `DataList`, `FieldGrid`, `InsetRow` | datos de consulta en texto; campos en dos columnas; dato clave con ícono (modales) |
+| `data.tsx` | `DataList`, `FieldGrid`, `InsetRow`, `TruncatedText` | datos de consulta en texto; campos en dos columnas; dato clave con ícono (modales); texto en una línea que muestra el valor completo en un tooltip sólo si se corta |
 | `modal.tsx` | `Modal` | detalle completo de un registro, con paneles y acciones |
 | `sliding-tabs.tsx` | `SlidingTabs` | pestañas de una pantalla |
 | `filter-toggles.tsx` | `FilterToggles` | filtros de una lista con contador |
