@@ -8,10 +8,7 @@ import {
 export function useUsers() {
   return useQuery({
     queryKey: ["users"],
-    queryFn: async () => {
-      const page = await usersApi.list();
-      return page.data;
-    },
+    queryFn: () => usersApi.listAll(),
     staleTime: 30 * 1000,
   });
 }
