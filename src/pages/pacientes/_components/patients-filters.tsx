@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Search, SlidersHorizontal, X } from "lucide-react"
-import type { PatientListItem } from "@/api/patients"
+import type { PatientFacets } from "@/api/patients"
 import { Button } from "@/components/ds/button"
 import { FilterToggles } from "@/components/ds/filter-toggles"
 import { ChoiceGroup, Field, SelectField, TextInput } from "@/components/ds/form"
 import { SearchSelect } from "@/components/ds/search-select"
-import { useCatalog, catalogLabel } from "@/hooks/use-catalog"
 import { DEPARTMENT_LABELS } from "@/pages/hospitales/_utils/departments"
 import {
   ALL_FILTER,
@@ -19,8 +18,6 @@ import {
 } from "../_lib/patient-filter-options"
 import {
   EMPTY_PATIENT_FILTERS,
-  countActivity,
-  filterPatients,
   panelFilterCount,
   readPatientFilters,
   subcategoryFitsPhase,
@@ -28,7 +25,7 @@ import {
   type PatientFilterState,
 } from "../_lib/patient-filters"
 
-export function PatientsFilters({ source }: { source: PatientListItem[] }) {
+export function PatientsFilters({ facets }: { facets: PatientFacets | undefined }) {
   const [params, setParams] = useSearchParams()
   const filters = readPatientFilters(params)
   const [searchInput, setSearchInput] = useState(filters.search)
@@ -38,7 +35,6 @@ export function PatientsFilters({ source }: { source: PatientListItem[] }) {
     setSearchInput(filters.search)
   }
   const [open, setOpen] = useState(() => panelFilterCount(filters) > 0)
-  const { data: diagnosisCatalog = [] } = useCatalog("cancer_diagnosis")
 
   useEffect(() => {
     if (searchInput === filters.search) return
@@ -60,47 +56,35 @@ export function PatientsFilters({ source }: { source: PatientListItem[] }) {
     setParams(writePatientFilters(params, next), { replace: true })
   }
 
-  const withoutStatus = useMemo(
-    () => filterPatients(source, { ...filters, activityStatus: null }),
-    [source, filters],
-  )
-  const counts = countActivity(withoutStatus)
+  const counts = facets?.activity
   const panelCount = panelFilterCount(filters)
 
-  const diagnosisOptions = useMemo(() => {
-    const codes = new Set<string>()
-    for (const patient of source) {
-      const code = patient.currentDiagnosis?.diagnosis
-      if (code) codes.add(code)
-    }
-    return [...codes]
-      .map((code) => ({ value: code, label: catalogLabel(diagnosisCatalog, code) }))
-      .sort((a, b) => a.label.localeCompare(b.label, "es"))
-  }, [source, diagnosisCatalog])
+  const diagnosisOptions = useMemo(
+    () =>
+      (facets?.diagnoses ?? [])
+        .map((item) => ({ value: item.value, label: item.label }))
+        .sort((a, b) => a.label.localeCompare(b.label, "es")),
+    [facets?.diagnoses],
+  )
 
-  const hospitalOptions = useMemo(() => {
-    const names = new Set<string>()
-    for (const patient of source) {
-      const name = patient.currentDiagnosis?.healthCenterName
-      if (name) names.add(name)
-    }
-    return [...names]
-      .sort((a, b) => a.localeCompare(b, "es"))
-      .map((name) => ({ value: name, label: name }))
-  }, [source])
+  const hospitalOptions = useMemo(
+    () =>
+      (facets?.healthCenters ?? [])
+        .map((item) => ({ value: item.id, label: item.name }))
+        .sort((a, b) => a.label.localeCompare(b.label, "es")),
+    [facets?.healthCenters],
+  )
 
-  const departmentOptions = useMemo(() => {
-    const codes = new Set<string>()
-    for (const patient of source) {
-      if (patient.currentDepartment) codes.add(patient.currentDepartment)
-    }
-    return [...codes]
-      .map((code) => ({ value: code, label: DEPARTMENT_LABELS[code] ?? code }))
-      .sort((a, b) => a.label.localeCompare(b.label, "es"))
-  }, [source])
+  const departmentOptions = useMemo(
+    () =>
+      (facets?.departments ?? [])
+        .map((code) => ({ value: code, label: DEPARTMENT_LABELS[code] ?? code }))
+        .sort((a, b) => a.label.localeCompare(b.label, "es")),
+    [facets?.departments],
+  )
 
   const subcategoryOptions = subcategoryChoices(filters.healthPhase)
-  const chips = filterChips(filters, diagnosisOptions)
+  const chips = filterChips(filters, diagnosisOptions, hospitalOptions)
 
   return (
     <div className="space-y-3">
@@ -119,10 +103,10 @@ export function PatientsFilters({ source }: { source: PatientListItem[] }) {
           value={filters.activityStatus ?? "ALL"}
           onChange={(value) => commit({ activityStatus: value === "ALL" ? null : value })}
           options={[
-            { id: "ALL", label: "Todos", count: counts.ALL },
-            { id: "ACTIVE", label: "Activos", count: counts.ACTIVE },
-            { id: "REACTIVE", label: "Reenrolados", count: counts.REACTIVE },
-            { id: "INACTIVE", label: "Inactivos", count: counts.INACTIVE },
+            { id: "ALL", label: "Todos", count: counts?.ALL },
+            { id: "ACTIVE", label: "Activos", count: counts?.ACTIVE },
+            { id: "REACTIVE", label: "Reenrolados", count: counts?.REACTIVE },
+            { id: "INACTIVE", label: "Inactivos", count: counts?.INACTIVE },
           ]}
         />
       </div>

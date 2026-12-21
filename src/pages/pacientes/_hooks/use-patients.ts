@@ -1,7 +1,12 @@
-import { useQuery } from "@tanstack/react-query"
-import { patientsApi, type PatientListFilters } from "@/api/patients"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import {
+  patientsApi,
+  type PatientFacetsFilters,
+  type PatientListFilters,
+} from "@/api/patients"
 
 const API_MAX_LIMIT = 100
+export const PATIENTS_PAGE_SIZE = 50
 
 interface UsePatientsOptions {
   enabled?: boolean
@@ -15,6 +20,32 @@ export function usePatients(options: UsePatientsOptions = {}) {
     queryKey: ["patients", filters],
     queryFn: () => listAllPatients(filters),
     enabled: options.enabled,
+    staleTime: 30 * 1000,
+  })
+}
+
+export function usePatientsPage(
+  filters: Omit<PatientListFilters, "limit" | "offset">,
+  page: number,
+) {
+  return useQuery({
+    queryKey: ["patients", "page", filters, page],
+    queryFn: () =>
+      patientsApi.list({
+        ...filters,
+        limit: PATIENTS_PAGE_SIZE,
+        offset: (page - 1) * PATIENTS_PAGE_SIZE,
+      }),
+    placeholderData: keepPreviousData,
+    staleTime: 30 * 1000,
+  })
+}
+
+export function usePatientFacets(filters: PatientFacetsFilters) {
+  return useQuery({
+    queryKey: ["patients", "facets", filters],
+    queryFn: () => patientsApi.facets(filters),
+    placeholderData: keepPreviousData,
     staleTime: 30 * 1000,
   })
 }

@@ -5,6 +5,10 @@ import { api } from "./client"
 export type PatientListFilters = NonNullable<
   paths["/patients"]["get"]["parameters"]["query"]
 >
+export type PatientFacetsFilters = NonNullable<
+  paths["/patients/facets"]["get"]["parameters"]["query"]
+>
+export type PatientFacets = components["schemas"]["PatientFacetsResponseDto"]
 export type CreatePatientInput = components["schemas"]["CreatePatientDto"]
 export type CreateCompanionInput = components["schemas"]["CreateCompanionDto"]
 export type UpdateCompanionLinkInput =
@@ -96,6 +100,18 @@ class PatientsApiError extends Error {
 export const patientsApi = {
   async list(filters: PatientListFilters = {}) {
     const { data, error, response } = await api.GET("/patients", {
+      params: { query: filters },
+    })
+
+    if (!data) {
+      throw new PatientsApiError(response.status, error)
+    }
+
+    return data
+  },
+
+  async facets(filters: PatientFacetsFilters = {}) {
+    const { data, error, response } = await api.GET("/patients/facets", {
       params: { query: filters },
     })
 

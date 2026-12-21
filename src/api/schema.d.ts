@@ -848,6 +848,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/follow-ups/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a follow-up and save everything recorded in it
+         * @description All or nothing: clinical changes, alert, next follow-up, re-enrollment, the COMPLETED status and the contact attempt are saved in one database transaction. Only the psychooncology appointment and reminders are optional: if one fails it is skipped and reported in warnings.
+         */
+        post: operations["FollowUpCompletionController_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health-centers": {
         parameters: {
             query?: never;
@@ -1159,6 +1179,26 @@ export interface paths {
         head?: never;
         /** Update a companion link */
         patch: operations["PatientsController_updateCompanionLink"];
+        trace?: never;
+    };
+    "/patients/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Patient list facets
+         * @description Activity counts and the distinct diagnosis, health center and department options among patients matching the given filters. Each option list ignores its own filter so the current selection stays selectable.
+         */
+        get: operations["PatientsController_facets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/patients/{id}/accompanies": {
@@ -3732,12 +3772,13 @@ export interface components {
             /** @enum {string} */
             role: "ADMIN" | "FOUNDATION" | "AGENT" | "VOLUNTEER";
         };
-        LoginResponseDto: {
-            accessToken: string;
+        SessionResponseDto: {
             user: components["schemas"]["AuthenticatedUserResponseDto"];
-        };
-        RefreshResponseDto: {
-            accessToken: string;
+            /**
+             * Format: date-time
+             * @description When the access token cookie expires. The token itself travels only in an httpOnly cookie.
+             */
+            accessTokenExpiresAt: string;
         };
         EnrollmentPatientDto: {
             fullName: string;
@@ -4502,6 +4543,571 @@ export interface components {
             createdAt: string;
             isHistorical: boolean;
         };
+        UpdatePatientDiagnosisDto: {
+            /**
+             * Format: uuid
+             * @description Follow-up in which the correction is recorded
+             */
+            followUpId: string;
+            /** @description Why the diagnosis is being corrected */
+            changeReason: string;
+            cancerStage?: string | null;
+            /** @description Corrected general diagnosis catalog code */
+            diagnosis?: string;
+            diagnosisOther?: string | null;
+            /** @description Optional cancer_specific_diagnosis catalog code; null clears it */
+            specificDiagnosis?: string | null;
+            /** Format: date */
+            diagnosisDate?: string | null;
+            /** Format: date */
+            firstSymptomsDate?: string | null;
+            /** Format: uuid */
+            healthCenterId?: string | null;
+            /** Format: uuid */
+            referredHealthCenterId?: string | null;
+            hasReferral?: boolean | null;
+            /** Format: uuid */
+            currentCareHealthCenterId?: string | null;
+            /** Format: date */
+            referralDate?: string | null;
+            /** Format: uuid */
+            referralOriginHealthCenterId?: string | null;
+            noReferralNote?: string | null;
+            diagnosisSpecialty?: string | null;
+            diagnosisSpecialtyOther?: string | null;
+            /**
+             * @deprecated
+             * @description Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists.
+             */
+            symptomLeadingToCheckup?: string | null;
+            diseaseEvolution?: string | null;
+            /** @description Omit to recompute from the dates when both are set; null clears it. */
+            waitTimeForDiagnosis?: components["schemas"]["DurationDto"] | null;
+            isSepaActiveReferral?: boolean | null;
+            hasMedicalReport?: boolean;
+        };
+        DiagnosisCorrectionItemDto: {
+            /** Format: uuid */
+            diagnosisId: string;
+            data: components["schemas"]["UpdatePatientDiagnosisDto"];
+        };
+        CreatePatientDiagnosisDto: {
+            /** @description Optional cancer_specific_diagnosis catalog code */
+            specificDiagnosis?: string | null;
+            diagnosisOther?: string | null;
+            /**
+             * @example PARALLEL
+             * @enum {string}
+             */
+            mode: "PARALLEL" | "REPLACE";
+            /**
+             * Format: uuid
+             * @description Required when mode is REPLACE; the active diagnosis to retire
+             */
+            replacementDiagnosisId?: string;
+            /** Format: uuid */
+            referredHealthCenterId?: string | null;
+            hasReferral?: boolean | null;
+            /** Format: uuid */
+            currentCareHealthCenterId?: string | null;
+            /** Format: date */
+            referralDate?: string | null;
+            /** Format: uuid */
+            referralOriginHealthCenterId?: string | null;
+            noReferralNote?: string | null;
+            diagnosisSpecialtyOther?: string | null;
+            /**
+             * @deprecated
+             * @description Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists.
+             */
+            symptomLeadingToCheckup?: string;
+            diseaseEvolution?: string;
+            waitTimeForDiagnosis?: components["schemas"]["DurationDto"] | null;
+            /** Format: uuid */
+            followUpId: string;
+            diagnosis: string;
+            cancerStage?: string;
+            diagnosisDate?: string;
+            firstSymptomsDate?: string;
+            /** Format: uuid */
+            healthCenterId?: string;
+            diagnosisSpecialty?: string;
+            hasMedicalReport?: boolean;
+            isSepaActiveReferral?: boolean;
+            changeReason?: string;
+        };
+        NewDiagnosisItemDto: {
+            /** @description Client key of this new diagnosis, so treatments in the same request can point to it. */
+            draftId: string;
+            data: components["schemas"]["CreatePatientDiagnosisDto"];
+        };
+        TreatmentDataDto: {
+            /** Format: uuid */
+            followUpId: string;
+            /** Format: uuid */
+            seriesId?: string;
+            treatmentType: string;
+            treatmentTypeOther?: string;
+            treatmentFrequency?: components["schemas"]["DurationDto"];
+            isReferred?: boolean;
+            /** Format: uuid */
+            sourceHealthCenterId?: string;
+            /** Format: uuid */
+            receivingHealthCenterId?: string;
+            startDate?: string;
+            endDate?: string;
+            changeReason?: string;
+            notReceivingReason?: string;
+            operationName?: string;
+            chemotherapyRoute?: string;
+            careProgram?: string;
+            receivesTeleconsultation?: boolean;
+            teleconsultationNote?: string;
+            teleconsultationSpecialties?: string[];
+            treatmentSituation?: string;
+            treatmentAbandonmentReason?: string;
+            /** @enum {string} */
+            interruptionReason?: "ADVERSE_REACTION" | "THERAPEUTIC_OPTION_EVAL" | "OTHER";
+            interruptionReasonOther?: string;
+            treatmentViaSepa?: boolean;
+            scheduledSessions?: number;
+            completedSessions?: number;
+            hormonalTreatmentCompleted?: boolean;
+            accessBarrierCode?: string;
+            accessBarrierOther?: string;
+            orientedRegardingBarriers?: boolean;
+            hasLatestPrescription?: boolean;
+            latestPrescriptionDate?: string;
+            medications?: components["schemas"]["CreateTreatmentMedicationDto"][];
+        };
+        TreatmentItemDto: {
+            /**
+             * Format: uuid
+             * @description An existing diagnosis. Give this or diagnosisDraftId.
+             */
+            diagnosisId?: string;
+            /** @description The draftId of a diagnosis created in this same request. */
+            diagnosisDraftId?: string;
+            data: components["schemas"]["TreatmentDataDto"];
+        };
+        CreatePatientSocialReferralDto: {
+            /** Format: uuid */
+            followUpId: string;
+            /** @enum {string} */
+            type: "COMPLAINT" | "SOCIAL_WORKER" | "FISSAL" | "CONADIS";
+            /** @description Catalog `complaint_channel` code. */
+            complaintChannel?: string;
+            /** Format: uuid */
+            healthCenterId?: string;
+            /** @description What the complaint is about. */
+            issue?: string;
+            note?: string;
+            /**
+             * Format: date
+             * @description Defaults to today.
+             */
+            openedAt?: string;
+        };
+        CreatePatientSocialReferralUpdateDto: {
+            /** Format: uuid */
+            followUpId: string;
+            /** @description Code from the outcome catalog of the referral type. */
+            outcome: string;
+            note?: string;
+            /**
+             * Format: date
+             * @description Fecha real del resultado. Por defecto, la fecha del seguimiento si es histórico; si no, hoy.
+             */
+            occurredOn?: string;
+        };
+        SocialReferralUpdateItemDto: {
+            /** Format: uuid */
+            referralId: string;
+            data: components["schemas"]["CreatePatientSocialReferralUpdateDto"];
+        };
+        CreatePatientSocialNoteDto: {
+            /** Format: uuid */
+            followUpId: string;
+            /** @enum {string} */
+            type: "SOCIAL_WORKER" | "CONADIS" | "FISSAL";
+            note: string;
+        };
+        CreatePatientSymptomReportDto: {
+            /** @deprecated */
+            firstConsultationDate?: string;
+            /** @deprecated */
+            isAwaitingDiagnosis?: boolean | null;
+            /** @deprecated */
+            hasReferral?: boolean | null;
+            /**
+             * Format: uuid
+             * @deprecated
+             */
+            referredHealthCenterId?: string;
+            /** @deprecated */
+            referralNotProvidedReason?: string;
+            /** @deprecated */
+            nextConsultationDate?: string;
+            /**
+             * Format: uuid
+             * @deprecated
+             */
+            healthCenterId?: string;
+            /**
+             * @deprecated
+             * @description Legacy owner field. Persist on patient_medical_appointments instead.
+             */
+            specialty?: string;
+            /** @deprecated */
+            hasReceivedDiagnosis?: boolean | null;
+            /** @deprecated */
+            reportedDiagnosis?: string;
+            nonOncologicalDiagnosis?: string;
+            suspectedDiagnosis?: string;
+            /**
+             * Format: date
+             * @description Fecha del hecho del diagnóstico no oncológico.
+             */
+            nonOncologicalDiagnosisDate?: string;
+            /**
+             * Format: date
+             * @description Fecha del hecho del posible diagnóstico (sospecha).
+             */
+            suspectedDiagnosisDate?: string;
+            /** @deprecated */
+            isReceivingReportedTreatment?: boolean | null;
+            /** @deprecated */
+            reportedTreatment?: string;
+            /** @deprecated */
+            reportedTreatmentFrequency?: components["schemas"]["DurationDto"];
+            /** @deprecated */
+            notReceivingTreatmentReason?: string;
+            /** @description Whether the patient was referred to a higher-complexity facility with SEPA support. */
+            referredViaSepa?: boolean | null;
+            /** @description Whether the patient attended a first primary-care consultation with SEPA support. */
+            attendedPrimaryCareViaSepa?: boolean | null;
+            /**
+             * Format: date
+             * @description Date of the first primary-care consultation attended with SEPA support.
+             */
+            firstPrimaryCareViaSepaAt?: string | null;
+            /** Format: uuid */
+            followUpId: string;
+            /** Format: uuid */
+            enrollmentId?: string;
+            discomfortSeverity?: string;
+            discomfortDescription?: string;
+            hasDiscomfort?: boolean | null;
+            checkupMotivation?: string;
+            signsAndSymptoms?: string;
+            indicationsReceived?: string;
+            symptomDuration?: components["schemas"]["DurationDto"];
+            symptomFrequency?: components["schemas"]["DurationDto"];
+            isPainPresent?: boolean;
+            painIntensity?: number;
+            painLocation?: string;
+            painDescription?: string;
+            hasSoughtMedicalConsultation?: boolean;
+            hasRequestedMedicalConsultation?: boolean | null;
+            hasMedicalConsultation?: boolean | null;
+            noMedicalConsultationReason?: string;
+            appointmentGranted?: boolean | null;
+            grantedAppointmentDate?: string;
+            appointmentNotGrantedReason?: string;
+            nextConsultationSpecialty?: string;
+            nextConsultationNote?: string;
+            /** @enum {string} */
+            consultationStatus?: "NOT_OBTAINED" | "SCHEDULED" | "ATTENDED";
+            consultationNotObtainedReason?: string;
+            diagnosisSearchDuration?: components["schemas"]["DurationDto"];
+        };
+        DiagnosticStatusDiagnosisDto: {
+            /** @description Optional cancer_specific_diagnosis catalog code */
+            specificDiagnosis?: string | null;
+            diagnosisOther?: string | null;
+            /**
+             * @example PARALLEL
+             * @enum {string}
+             */
+            mode: "PARALLEL" | "REPLACE";
+            /**
+             * Format: uuid
+             * @description Required when mode is REPLACE; the active diagnosis to retire
+             */
+            replacementDiagnosisId?: string;
+            /** Format: uuid */
+            referredHealthCenterId?: string | null;
+            hasReferral?: boolean | null;
+            /** Format: uuid */
+            currentCareHealthCenterId?: string | null;
+            /** Format: date */
+            referralDate?: string | null;
+            /** Format: uuid */
+            referralOriginHealthCenterId?: string | null;
+            noReferralNote?: string | null;
+            diagnosisSpecialtyOther?: string | null;
+            /**
+             * @deprecated
+             * @description Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists.
+             */
+            symptomLeadingToCheckup?: string;
+            diseaseEvolution?: string;
+            waitTimeForDiagnosis?: components["schemas"]["DurationDto"] | null;
+            diagnosis: string;
+            cancerStage?: string;
+            diagnosisDate?: string;
+            firstSymptomsDate?: string;
+            /** Format: uuid */
+            healthCenterId?: string;
+            diagnosisSpecialty?: string;
+            hasMedicalReport?: boolean;
+            isSepaActiveReferral?: boolean;
+            changeReason?: string;
+        };
+        TransitionPatientDiagnosticStatusDto: {
+            /** @enum {string} */
+            status: "CONFIRMED" | "RULED_OUT" | "SUSPECTED";
+            /** Format: uuid */
+            followUpId: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            /**
+             * Format: date
+             * @description Fecha del hecho: when the result happened. For CONFIRMED it defaults to diagnosis.diagnosisDate.
+             */
+            factDate?: string;
+            diagnosis?: components["schemas"]["DiagnosticStatusDiagnosisDto"];
+            /** @description Required only for SUSPECTED: the possible oncological diagnosis the patient was told (free text). */
+            suspectedDiagnosis?: string;
+            supportedBySepa?: boolean;
+            notes?: string;
+            /**
+             * @description Required only for CONFIRMED. Defaults to ACTIVE_TREATMENT. Ignored for RULED_OUT and SUSPECTED.
+             * @enum {string}
+             */
+            healthSubcategory?: "SIGNS_AND_SYMPTOMS_PATIENT" | "ACTIVE_TREATMENT" | "UNDER_CONTROLS" | "TREATMENT_ABANDONED" | "PALLIATIVE_NO_ACTIVE_TREATMENT" | "CANCER_RULED_OUT";
+        };
+        CreatePatientNonOncologicalFollowUpDto: {
+            /** Format: uuid */
+            followUpId?: string | null;
+            /** Format: uuid */
+            enrollmentId?: string | null;
+            /** Format: uuid */
+            diagnosticStatusEventId?: string | null;
+            diagnosis: string;
+            /** Format: date */
+            occurredOn?: string;
+            receivesTreatment?: boolean | null;
+            treatmentName?: string | null;
+            medication?: string | null;
+            treatmentFrequency?: components["schemas"]["DurationDto"] | null;
+            hasControls?: boolean | null;
+            controlSpecialty?: string | null;
+            controlPeriodicity?: components["schemas"]["DurationDto"] | null;
+            /** @enum {string} */
+            status?: "ACTIVE" | "DISCHARGED";
+            /** Format: date */
+            dischargedOn?: string | null;
+            dischargeReason?: string | null;
+        };
+        UpdatePatientNonOncologicalFollowUpDto: {
+            /** Format: uuid */
+            diagnosticStatusEventId?: string | null;
+            diagnosis?: string;
+            /** Format: date */
+            occurredOn?: string;
+            receivesTreatment?: boolean | null;
+            treatmentName?: string | null;
+            medication?: string | null;
+            treatmentFrequency?: components["schemas"]["DurationDto"] | null;
+            hasControls?: boolean | null;
+            controlSpecialty?: string | null;
+            controlPeriodicity?: components["schemas"]["DurationDto"] | null;
+            /** @enum {string} */
+            status?: "ACTIVE" | "DISCHARGED";
+            /** Format: date */
+            dischargedOn?: string | null;
+            dischargeReason?: string | null;
+        };
+        NonOncologicalFollowUpUpdateItemDto: {
+            /** Format: uuid */
+            id: string;
+            data: components["schemas"]["UpdatePatientNonOncologicalFollowUpDto"];
+        };
+        CreatePatientInsuranceDto: {
+            insuranceType: string;
+            epsProvider?: string;
+            /** @description ESSALUD activation achieved by SEPA. SIS affiliations by SEPA belong to sis-affiliation. */
+            affiliatedViaSepa?: boolean;
+            /** Format: uuid */
+            followUpId: string;
+            changeReason?: string;
+            startDate?: string;
+            endDate?: string;
+        };
+        CreatePatientSisAffiliationDto: {
+            /** Format: uuid */
+            followUpId: string;
+            canAffiliate: boolean;
+            affiliatedViaSepa?: boolean;
+            expectedDate?: string;
+            cantAffiliateReason?: string;
+            affiliatedAt?: string;
+            comments?: string;
+        };
+        CreatePatientHealthBackgroundAssessmentDto: {
+            /** Format: uuid */
+            followUpId: string;
+            hasPsychiatry?: boolean;
+            activeComorbidities?: components["schemas"]["CreatePatientActiveComorbidityDto"][];
+            limitations?: components["schemas"]["CreatePatientLimitationDto"][];
+            familyCancerHistory?: components["schemas"]["CreatePatientFamilyCancerHistoryDto"][];
+        };
+        CreatePatientAddressDto: {
+            /** @enum {string} */
+            department?: "AMAZONAS" | "ANCASH" | "APURIMAC" | "AREQUIPA" | "AYACUCHO" | "CAJAMARCA" | "CALLAO" | "CUSCO" | "HUANCAVELICA" | "HUANUCO" | "ICA" | "JUNIN" | "LA_LIBERTAD" | "LAMBAYEQUE" | "LIMA" | "LORETO" | "MADRE_DE_DIOS" | "MOQUEGUA" | "PASCO" | "PIURA" | "PUNO" | "SAN_MARTIN" | "TACNA" | "TUMBES" | "UCAYALI";
+            travelTimeToHospital?: components["schemas"]["DurationDto"];
+            /** @enum {string} */
+            averageLodgingCostPeriod?: "NIGHT" | "MONTH";
+            /** Format: uuid */
+            followUpId?: string;
+            /** @enum {string} */
+            type: "PERMANENT" | "TEMPORARY";
+            isPrimary?: boolean;
+            address?: string;
+            district?: string;
+            province?: string;
+            reference?: string;
+            /** Format: uri */
+            locationUrl?: string;
+            locationShareStatus?: string;
+            locationShareStatusOther?: string;
+            housingType?: string;
+            housingTypeOther?: string;
+            shelterName?: string;
+            averageLodgingCost?: number;
+            dniMatchesAddress?: boolean;
+            validFrom?: string;
+            validTo?: string;
+        };
+        CreatePsychooncologyAppointmentDto: {
+            /** @enum {string} */
+            beneficiaryType?: "PATIENT" | "COMPANION";
+            /** Format: uuid */
+            companionId?: string | null;
+            /** @description Required once the base cycle already has its 4 sessions (scheduled by an agent) */
+            isAdditionalSession?: boolean;
+            /**
+             * @default MANUAL
+             * @enum {string}
+             */
+            reminderMode: "TWO_HOURS" | "ONE_DAY" | "CUSTOM" | "MANUAL";
+            /**
+             * Format: date-time
+             * @description Required when reminderMode is CUSTOM
+             */
+            remindAt?: string;
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            availabilityId: string;
+            /** Format: uuid */
+            followUpId?: string;
+            patientEmail?: string;
+            /** Format: uri */
+            zoomLink?: string;
+            /** @enum {string} */
+            modality: "CALL" | "VIDEO_CALL";
+            schedulingNotes?: string;
+        };
+        ReminderItemDto: {
+            /**
+             * @description Defaults to EMAIL for appointment reminders of patients with an email, MANUAL otherwise
+             * @enum {string}
+             */
+            channel?: "EMAIL" | "MANUAL";
+            /**
+             * @description How long before the appointment (dueAt) to remind. Defaults to ONE_DAY. Only for MEDICAL_APPOINTMENT reminders.
+             * @enum {string}
+             */
+            lead?: "TWO_HOURS" | "ONE_DAY" | "CUSTOM";
+            /**
+             * Format: date-time
+             * @description Required when lead is CUSTOM. For GENERIC reminders defaults to dueAt.
+             */
+            remindAt?: string;
+            dueAt: string;
+            description?: string;
+            /** Format: uuid */
+            assignedAgentId?: string;
+            /** @enum {string} */
+            kind?: "GENERIC" | "MEDICAL_APPOINTMENT";
+            medicalAppointment?: components["schemas"]["CreateReminderMedicalAppointmentDto"];
+        };
+        CreateReenrollmentDto: {
+            /** @description Código del catálogo reenrollment_reason */
+            reason: string;
+            /** @description Código del catálogo entry_source */
+            entrySource: string;
+            /** @description Código del catálogo entry_sub_source */
+            entrySubSource?: string;
+            /** @enum {string} */
+            healthPhase: "CANCER_DIAGNOSIS" | "SIGNS_AND_SYMPTOMS";
+            /** @enum {string} */
+            healthSubcategory?: "SIGNS_AND_SYMPTOMS_PATIENT" | "ACTIVE_TREATMENT" | "UNDER_CONTROLS" | "TREATMENT_ABANDONED" | "PALLIATIVE_NO_ACTIVE_TREATMENT" | "CANCER_RULED_OUT";
+            /**
+             * @description El agente revisó teléfono, dirección, seguro y contacto principal (se editan con sus endpoints).
+             * @example true
+             */
+            contactDataConfirmed: boolean;
+            notes?: string;
+        };
+        CompleteFollowUpDto: {
+            /** @description The attempt in which the patient was reached. */
+            attempt: components["schemas"]["CreateFollowUpAttemptDto"];
+            /** Format: date-time */
+            completedAt?: string;
+            /** @description Follow-up note saved with the closing. */
+            notes?: string;
+            /**
+             * Format: uuid
+             * @description Who the agent spoke with: the patient or a companion.
+             */
+            interlocutorId?: string;
+            details?: components["schemas"]["UpsertPatientDetailsDto"];
+            diagnosisCorrections?: components["schemas"]["DiagnosisCorrectionItemDto"][];
+            diagnoses?: components["schemas"]["NewDiagnosisItemDto"][];
+            treatments?: components["schemas"]["TreatmentItemDto"][];
+            socialReferrals?: components["schemas"]["CreatePatientSocialReferralDto"][];
+            socialReferralUpdates?: components["schemas"]["SocialReferralUpdateItemDto"][];
+            socialNotes?: components["schemas"]["CreatePatientSocialNoteDto"][];
+            symptomReport?: components["schemas"]["CreatePatientSymptomReportDto"];
+            diagnosticStatus?: components["schemas"]["TransitionPatientDiagnosticStatusDto"];
+            /** @description Without diagnosticStatusEventId it links to the diagnostic status event created in this request, if any. */
+            nonOncologicalFollowUp?: components["schemas"]["CreatePatientNonOncologicalFollowUpDto"];
+            nonOncologicalFollowUpUpdate?: components["schemas"]["NonOncologicalFollowUpUpdateItemDto"];
+            insurance?: components["schemas"]["CreatePatientInsuranceDto"];
+            sisAffiliation?: components["schemas"]["CreatePatientSisAffiliationDto"];
+            healthBackground?: components["schemas"]["CreatePatientHealthBackgroundAssessmentDto"];
+            addresses?: components["schemas"]["CreatePatientAddressDto"][];
+            alert?: components["schemas"]["CreateAlertDto"];
+            /** @description Optional step: if it fails, the rest is still saved and the failure comes back in warnings. */
+            psychooncologyAppointment?: components["schemas"]["CreatePsychooncologyAppointmentDto"];
+            nextFollowUp?: components["schemas"]["CreateFollowUpDto"];
+            /** @description Optional steps: a reminder that fails is skipped and reported in warnings. */
+            reminders?: components["schemas"]["ReminderItemDto"][];
+            reenrollment?: components["schemas"]["CreateReenrollmentDto"];
+        };
+        CompleteFollowUpWarningDto: {
+            /** @enum {string} */
+            step: "PSYCHOONCOLOGY_APPOINTMENT" | "REMINDER";
+            message: string;
+        };
+        CompleteFollowUpResponseDto: {
+            /** Format: uuid */
+            followUpId: string;
+            warnings: components["schemas"]["CompleteFollowUpWarningDto"][];
+        };
         CreateHealthCenterDto: {
             name: string;
             /** @enum {string} */
@@ -4957,6 +5563,28 @@ export interface components {
             contactRole?: "PRIMARY" | "SECONDARY" | null;
             isCaregiver?: boolean;
             relationship?: string;
+        };
+        PatientActivityFacetsDto: {
+            ALL: number;
+            ACTIVE: number;
+            INACTIVE: number;
+            REACTIVE: number;
+        };
+        PatientDiagnosisFacetDto: {
+            value: string;
+            label: string;
+        };
+        PatientHealthCenterFacetDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        PatientFacetsResponseDto: {
+            /** @description Patients per activity status among those matching every other filter. */
+            activity: components["schemas"]["PatientActivityFacetsDto"];
+            diagnoses: components["schemas"]["PatientDiagnosisFacetDto"][];
+            healthCenters: components["schemas"]["PatientHealthCenterFacetDto"][];
+            departments: string[];
         };
         CurrentDiagnosisResponseDto: {
             /** Format: uuid */
@@ -5654,105 +6282,6 @@ export interface components {
             guidance?: string;
             version: number;
         };
-        CreatePatientDiagnosisDto: {
-            /** @description Optional cancer_specific_diagnosis catalog code */
-            specificDiagnosis?: string | null;
-            diagnosisOther?: string | null;
-            /**
-             * @example PARALLEL
-             * @enum {string}
-             */
-            mode: "PARALLEL" | "REPLACE";
-            /**
-             * Format: uuid
-             * @description Required when mode is REPLACE; the active diagnosis to retire
-             */
-            replacementDiagnosisId?: string;
-            /** Format: uuid */
-            referredHealthCenterId?: string | null;
-            hasReferral?: boolean | null;
-            /** Format: uuid */
-            currentCareHealthCenterId?: string | null;
-            /** Format: date */
-            referralDate?: string | null;
-            /** Format: uuid */
-            referralOriginHealthCenterId?: string | null;
-            noReferralNote?: string | null;
-            diagnosisSpecialtyOther?: string | null;
-            /**
-             * @deprecated
-             * @description Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists.
-             */
-            symptomLeadingToCheckup?: string;
-            diseaseEvolution?: string;
-            waitTimeForDiagnosis?: components["schemas"]["DurationDto"] | null;
-            /** Format: uuid */
-            followUpId: string;
-            diagnosis: string;
-            cancerStage?: string;
-            diagnosisDate?: string;
-            firstSymptomsDate?: string;
-            /** Format: uuid */
-            healthCenterId?: string;
-            diagnosisSpecialty?: string;
-            hasMedicalReport?: boolean;
-            isSepaActiveReferral?: boolean;
-            changeReason?: string;
-        };
-        UpdatePatientDiagnosisDto: {
-            /**
-             * Format: uuid
-             * @description Follow-up in which the correction is recorded
-             */
-            followUpId: string;
-            /** @description Why the diagnosis is being corrected */
-            changeReason: string;
-            cancerStage?: string | null;
-            /** @description Corrected general diagnosis catalog code */
-            diagnosis?: string;
-            diagnosisOther?: string | null;
-            /** @description Optional cancer_specific_diagnosis catalog code; null clears it */
-            specificDiagnosis?: string | null;
-            /** Format: date */
-            diagnosisDate?: string | null;
-            /** Format: date */
-            firstSymptomsDate?: string | null;
-            /** Format: uuid */
-            healthCenterId?: string | null;
-            /** Format: uuid */
-            referredHealthCenterId?: string | null;
-            hasReferral?: boolean | null;
-            /** Format: uuid */
-            currentCareHealthCenterId?: string | null;
-            /** Format: date */
-            referralDate?: string | null;
-            /** Format: uuid */
-            referralOriginHealthCenterId?: string | null;
-            noReferralNote?: string | null;
-            diagnosisSpecialty?: string | null;
-            diagnosisSpecialtyOther?: string | null;
-            /**
-             * @deprecated
-             * @description Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists.
-             */
-            symptomLeadingToCheckup?: string | null;
-            diseaseEvolution?: string | null;
-            /** @description Omit to recompute from the dates when both are set; null clears it. */
-            waitTimeForDiagnosis?: components["schemas"]["DurationDto"] | null;
-            isSepaActiveReferral?: boolean | null;
-            hasMedicalReport?: boolean;
-        };
-        CreatePatientInsuranceDto: {
-            insuranceType: string;
-            epsProvider?: string;
-            /** @description ESSALUD activation achieved by SEPA. SIS affiliations by SEPA belong to sis-affiliation. */
-            affiliatedViaSepa?: boolean;
-            /** Format: uuid */
-            followUpId: string;
-            changeReason?: string;
-            startDate?: string;
-            endDate?: string;
-        };
         CreatePatientMedicalAppointmentDto: {
             /** Format: uuid */
             followUpId: string;
@@ -5784,16 +6313,6 @@ export interface components {
             reminderAt?: string;
             /** @enum {string} */
             reminderChannel?: "EMAIL" | "MANUAL";
-        };
-        CreatePatientSisAffiliationDto: {
-            /** Format: uuid */
-            followUpId: string;
-            canAffiliate: boolean;
-            affiliatedViaSepa?: boolean;
-            expectedDate?: string;
-            cantAffiliateReason?: string;
-            affiliatedAt?: string;
-            comments?: string;
         };
         CreatePatientTreatmentDto: {
             /** Format: uuid */
@@ -5876,33 +6395,6 @@ export interface components {
             followUpId?: string;
             notes?: string;
         };
-        CreatePatientAddressDto: {
-            /** @enum {string} */
-            department?: "AMAZONAS" | "ANCASH" | "APURIMAC" | "AREQUIPA" | "AYACUCHO" | "CAJAMARCA" | "CALLAO" | "CUSCO" | "HUANCAVELICA" | "HUANUCO" | "ICA" | "JUNIN" | "LA_LIBERTAD" | "LAMBAYEQUE" | "LIMA" | "LORETO" | "MADRE_DE_DIOS" | "MOQUEGUA" | "PASCO" | "PIURA" | "PUNO" | "SAN_MARTIN" | "TACNA" | "TUMBES" | "UCAYALI";
-            travelTimeToHospital?: components["schemas"]["DurationDto"];
-            /** @enum {string} */
-            averageLodgingCostPeriod?: "NIGHT" | "MONTH";
-            /** Format: uuid */
-            followUpId?: string;
-            /** @enum {string} */
-            type: "PERMANENT" | "TEMPORARY";
-            isPrimary?: boolean;
-            address?: string;
-            district?: string;
-            province?: string;
-            reference?: string;
-            /** Format: uri */
-            locationUrl?: string;
-            locationShareStatus?: string;
-            locationShareStatusOther?: string;
-            housingType?: string;
-            housingTypeOther?: string;
-            shelterName?: string;
-            averageLodgingCost?: number;
-            dniMatchesAddress?: boolean;
-            validFrom?: string;
-            validTo?: string;
-        };
         PatientAddressResponseDto: {
             /** Format: uuid */
             id: string;
@@ -5965,102 +6457,6 @@ export interface components {
             validFrom?: string;
             validTo?: string;
         };
-        CreatePatientSymptomReportDto: {
-            /** @deprecated */
-            firstConsultationDate?: string;
-            /** @deprecated */
-            isAwaitingDiagnosis?: boolean | null;
-            /** @deprecated */
-            hasReferral?: boolean | null;
-            /**
-             * Format: uuid
-             * @deprecated
-             */
-            referredHealthCenterId?: string;
-            /** @deprecated */
-            referralNotProvidedReason?: string;
-            /** @deprecated */
-            nextConsultationDate?: string;
-            /**
-             * Format: uuid
-             * @deprecated
-             */
-            healthCenterId?: string;
-            /**
-             * @deprecated
-             * @description Legacy owner field. Persist on patient_medical_appointments instead.
-             */
-            specialty?: string;
-            /** @deprecated */
-            hasReceivedDiagnosis?: boolean | null;
-            /** @deprecated */
-            reportedDiagnosis?: string;
-            nonOncologicalDiagnosis?: string;
-            suspectedDiagnosis?: string;
-            /**
-             * Format: date
-             * @description Fecha del hecho del diagnóstico no oncológico.
-             */
-            nonOncologicalDiagnosisDate?: string;
-            /**
-             * Format: date
-             * @description Fecha del hecho del posible diagnóstico (sospecha).
-             */
-            suspectedDiagnosisDate?: string;
-            /** @deprecated */
-            isReceivingReportedTreatment?: boolean | null;
-            /** @deprecated */
-            reportedTreatment?: string;
-            /** @deprecated */
-            reportedTreatmentFrequency?: components["schemas"]["DurationDto"];
-            /** @deprecated */
-            notReceivingTreatmentReason?: string;
-            /** @description Whether the patient was referred to a higher-complexity facility with SEPA support. */
-            referredViaSepa?: boolean | null;
-            /** @description Whether the patient attended a first primary-care consultation with SEPA support. */
-            attendedPrimaryCareViaSepa?: boolean | null;
-            /**
-             * Format: date
-             * @description Date of the first primary-care consultation attended with SEPA support.
-             */
-            firstPrimaryCareViaSepaAt?: string | null;
-            /** Format: uuid */
-            followUpId: string;
-            /** Format: uuid */
-            enrollmentId?: string;
-            discomfortSeverity?: string;
-            discomfortDescription?: string;
-            hasDiscomfort?: boolean | null;
-            checkupMotivation?: string;
-            signsAndSymptoms?: string;
-            indicationsReceived?: string;
-            symptomDuration?: components["schemas"]["DurationDto"];
-            symptomFrequency?: components["schemas"]["DurationDto"];
-            isPainPresent?: boolean;
-            painIntensity?: number;
-            painLocation?: string;
-            painDescription?: string;
-            hasSoughtMedicalConsultation?: boolean;
-            hasRequestedMedicalConsultation?: boolean | null;
-            hasMedicalConsultation?: boolean | null;
-            noMedicalConsultationReason?: string;
-            appointmentGranted?: boolean | null;
-            grantedAppointmentDate?: string;
-            appointmentNotGrantedReason?: string;
-            nextConsultationSpecialty?: string;
-            nextConsultationNote?: string;
-            /** @enum {string} */
-            consultationStatus?: "NOT_OBTAINED" | "SCHEDULED" | "ATTENDED";
-            consultationNotObtainedReason?: string;
-            diagnosisSearchDuration?: components["schemas"]["DurationDto"];
-        };
-        CreatePatientSocialNoteDto: {
-            /** Format: uuid */
-            followUpId: string;
-            /** @enum {string} */
-            type: "SOCIAL_WORKER" | "CONADIS" | "FISSAL";
-            note: string;
-        };
         PatientSocialNoteResponseDto: {
             /** Format: uuid */
             id: string;
@@ -6075,24 +6471,6 @@ export interface components {
             authorId: string;
             /** Format: date-time */
             createdAt: string;
-        };
-        CreatePatientSocialReferralDto: {
-            /** Format: uuid */
-            followUpId: string;
-            /** @enum {string} */
-            type: "COMPLAINT" | "SOCIAL_WORKER" | "FISSAL" | "CONADIS";
-            /** @description Catalog `complaint_channel` code. */
-            complaintChannel?: string;
-            /** Format: uuid */
-            healthCenterId?: string;
-            /** @description What the complaint is about. */
-            issue?: string;
-            note?: string;
-            /**
-             * Format: date
-             * @description Defaults to today.
-             */
-            openedAt?: string;
         };
         PatientSocialReferralUpdateResponseDto: {
             /** Format: uuid */
@@ -6138,26 +6516,6 @@ export interface components {
             /** @description Outcome history, newest first. */
             updates: components["schemas"]["PatientSocialReferralUpdateResponseDto"][];
         };
-        CreatePatientSocialReferralUpdateDto: {
-            /** Format: uuid */
-            followUpId: string;
-            /** @description Code from the outcome catalog of the referral type. */
-            outcome: string;
-            note?: string;
-            /**
-             * Format: date
-             * @description Fecha real del resultado. Por defecto, la fecha del seguimiento si es histórico; si no, hoy.
-             */
-            occurredOn?: string;
-        };
-        CreatePatientHealthBackgroundAssessmentDto: {
-            /** Format: uuid */
-            followUpId: string;
-            hasPsychiatry?: boolean;
-            activeComorbidities?: components["schemas"]["CreatePatientActiveComorbidityDto"][];
-            limitations?: components["schemas"]["CreatePatientLimitationDto"][];
-            familyCancerHistory?: components["schemas"]["CreatePatientFamilyCancerHistoryDto"][];
-        };
         PatientDiagnosticStatusEventResponseDto: {
             /** Format: uuid */
             id: string;
@@ -6184,72 +6542,6 @@ export interface components {
             /** Format: date-time */
             searchStartedAt: string | null;
             searchDurationMinutes: number | null;
-        };
-        DiagnosticStatusDiagnosisDto: {
-            /** @description Optional cancer_specific_diagnosis catalog code */
-            specificDiagnosis?: string | null;
-            diagnosisOther?: string | null;
-            /**
-             * @example PARALLEL
-             * @enum {string}
-             */
-            mode: "PARALLEL" | "REPLACE";
-            /**
-             * Format: uuid
-             * @description Required when mode is REPLACE; the active diagnosis to retire
-             */
-            replacementDiagnosisId?: string;
-            /** Format: uuid */
-            referredHealthCenterId?: string | null;
-            hasReferral?: boolean | null;
-            /** Format: uuid */
-            currentCareHealthCenterId?: string | null;
-            /** Format: date */
-            referralDate?: string | null;
-            /** Format: uuid */
-            referralOriginHealthCenterId?: string | null;
-            noReferralNote?: string | null;
-            diagnosisSpecialtyOther?: string | null;
-            /**
-             * @deprecated
-             * @description Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists.
-             */
-            symptomLeadingToCheckup?: string;
-            diseaseEvolution?: string;
-            waitTimeForDiagnosis?: components["schemas"]["DurationDto"] | null;
-            diagnosis: string;
-            cancerStage?: string;
-            diagnosisDate?: string;
-            firstSymptomsDate?: string;
-            /** Format: uuid */
-            healthCenterId?: string;
-            diagnosisSpecialty?: string;
-            hasMedicalReport?: boolean;
-            isSepaActiveReferral?: boolean;
-            changeReason?: string;
-        };
-        TransitionPatientDiagnosticStatusDto: {
-            /** @enum {string} */
-            status: "CONFIRMED" | "RULED_OUT" | "SUSPECTED";
-            /** Format: uuid */
-            followUpId: string;
-            /** Format: date-time */
-            occurredAt?: string;
-            /**
-             * Format: date
-             * @description Fecha del hecho: when the result happened. For CONFIRMED it defaults to diagnosis.diagnosisDate.
-             */
-            factDate?: string;
-            diagnosis?: components["schemas"]["DiagnosticStatusDiagnosisDto"];
-            /** @description Required only for SUSPECTED: the possible oncological diagnosis the patient was told (free text). */
-            suspectedDiagnosis?: string;
-            supportedBySepa?: boolean;
-            notes?: string;
-            /**
-             * @description Required only for CONFIRMED. Defaults to ACTIVE_TREATMENT. Ignored for RULED_OUT and SUSPECTED.
-             * @enum {string}
-             */
-            healthSubcategory?: "SIGNS_AND_SYMPTOMS_PATIENT" | "ACTIVE_TREATMENT" | "UNDER_CONTROLS" | "TREATMENT_ABANDONED" | "PALLIATIVE_NO_ACTIVE_TREATMENT" | "CANCER_RULED_OUT";
         };
         PatientDocumentResponseDto: {
             /** Format: uuid */
@@ -6283,36 +6575,6 @@ export interface components {
             total: number;
             limit: number;
             offset: number;
-        };
-        CreatePsychooncologyAppointmentDto: {
-            /** @enum {string} */
-            beneficiaryType?: "PATIENT" | "COMPANION";
-            /** Format: uuid */
-            companionId?: string | null;
-            /** @description Required once the base cycle already has its 4 sessions (scheduled by an agent) */
-            isAdditionalSession?: boolean;
-            /**
-             * @default MANUAL
-             * @enum {string}
-             */
-            reminderMode: "TWO_HOURS" | "ONE_DAY" | "CUSTOM" | "MANUAL";
-            /**
-             * Format: date-time
-             * @description Required when reminderMode is CUSTOM
-             */
-            remindAt?: string;
-            /** Format: uuid */
-            patientId: string;
-            /** Format: uuid */
-            availabilityId: string;
-            /** Format: uuid */
-            followUpId?: string;
-            patientEmail?: string;
-            /** Format: uri */
-            zoomLink?: string;
-            /** @enum {string} */
-            modality: "CALL" | "VIDEO_CALL";
-            schedulingNotes?: string;
         };
         PsychooncologyAppointmentResponseDto: {
             /** Format: uuid */
@@ -7408,48 +7670,6 @@ export interface components {
             /** @description Code from the alert_derivation_entity catalog (DERIVE) */
             entityCode?: string;
         };
-        CreatePatientNonOncologicalFollowUpDto: {
-            /** Format: uuid */
-            followUpId?: string | null;
-            /** Format: uuid */
-            enrollmentId?: string | null;
-            /** Format: uuid */
-            diagnosticStatusEventId?: string | null;
-            diagnosis: string;
-            /** Format: date */
-            occurredOn?: string;
-            receivesTreatment?: boolean | null;
-            treatmentName?: string | null;
-            medication?: string | null;
-            treatmentFrequency?: components["schemas"]["DurationDto"] | null;
-            hasControls?: boolean | null;
-            controlSpecialty?: string | null;
-            controlPeriodicity?: components["schemas"]["DurationDto"] | null;
-            /** @enum {string} */
-            status?: "ACTIVE" | "DISCHARGED";
-            /** Format: date */
-            dischargedOn?: string | null;
-            dischargeReason?: string | null;
-        };
-        UpdatePatientNonOncologicalFollowUpDto: {
-            /** Format: uuid */
-            diagnosticStatusEventId?: string | null;
-            diagnosis?: string;
-            /** Format: date */
-            occurredOn?: string;
-            receivesTreatment?: boolean | null;
-            treatmentName?: string | null;
-            medication?: string | null;
-            treatmentFrequency?: components["schemas"]["DurationDto"] | null;
-            hasControls?: boolean | null;
-            controlSpecialty?: string | null;
-            controlPeriodicity?: components["schemas"]["DurationDto"] | null;
-            /** @enum {string} */
-            status?: "ACTIVE" | "DISCHARGED";
-            /** Format: date */
-            dischargedOn?: string | null;
-            dischargeReason?: string | null;
-        };
         ChangeLogEntryResponseDto: {
             /** Format: uuid */
             id: string;
@@ -7863,24 +8083,6 @@ export interface components {
             data: components["schemas"]["KnowledgeDocumentResponseDto"][];
             total: number;
         };
-        CreateReenrollmentDto: {
-            /** @description Código del catálogo reenrollment_reason */
-            reason: string;
-            /** @description Código del catálogo entry_source */
-            entrySource: string;
-            /** @description Código del catálogo entry_sub_source */
-            entrySubSource?: string;
-            /** @enum {string} */
-            healthPhase: "CANCER_DIAGNOSIS" | "SIGNS_AND_SYMPTOMS";
-            /** @enum {string} */
-            healthSubcategory?: "SIGNS_AND_SYMPTOMS_PATIENT" | "ACTIVE_TREATMENT" | "UNDER_CONTROLS" | "TREATMENT_ABANDONED" | "PALLIATIVE_NO_ACTIVE_TREATMENT" | "CANCER_RULED_OUT";
-            /**
-             * @description El agente revisó teléfono, dirección, seguro y contacto principal (se editan con sus endpoints).
-             * @example true
-             */
-            contactDataConfirmed: boolean;
-            notes?: string;
-        };
         ReenrollmentResponseDto: {
             /** Format: uuid */
             id: string;
@@ -8255,7 +8457,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Esta acción la puede hacer solo la fundación. */
+            /** @description Esta acción la puede hacer solo la fundación o un administrador. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9274,6 +9476,8 @@ export interface operations {
                 from?: string;
                 /** @description Exclusive Lima calendar date. Use with from. */
                 to?: string;
+                /** @description Dashboard calendar timezone. Only America/Lima is supported. */
+                timezone?: "America/Lima";
                 /** @description Residence department of the primary address (catalog value, case and spaces ignored). */
                 department?: string;
                 /** @description Primary health center of the patient. */
@@ -9281,11 +9485,9 @@ export interface operations {
                 /** @description Patients with at least one follow-up handled by this agent. */
                 agentId?: string;
                 /** @description Current health phase of the patient. */
-                healthPhase?: NonNullable<operations["DashboardController_getDemographics"]["parameters"]["query"]>["healthPhase"];
+                healthPhase?: "CANCER_DIAGNOSIS" | "ANNUAL_CHECKUP" | "SIGNS_AND_SYMPTOMS";
                 /** @description Current health subcategory of the patient. */
-                healthSubcategory?: NonNullable<operations["DashboardController_getDemographics"]["parameters"]["query"]>["healthSubcategory"];
-                /** @description Dashboard calendar timezone. Only America/Lima is supported. */
-                timezone?: "America/Lima";
+                healthSubcategory?: "SIGNS_AND_SYMPTOMS_PATIENT" | "ACTIVE_TREATMENT" | "UNDER_CONTROLS" | "TREATMENT_ABANDONED" | "PALLIATIVE_NO_ACTIVE_TREATMENT" | "CANCER_RULED_OUT";
             };
             header?: never;
             path?: never;
@@ -9749,7 +9951,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginResponseDto"];
+                    "application/json": components["schemas"]["SessionResponseDto"];
                 };
             };
             /** @description Correo o contraseña incorrectos. */
@@ -9775,7 +9977,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RefreshResponseDto"];
+                    "application/json": components["schemas"]["SessionResponseDto"];
                 };
             };
             /** @description Tu sesión expiró. Vuelve a iniciar sesión. */
@@ -10619,6 +10821,56 @@ export interface operations {
             };
         };
     };
+    FollowUpCompletionController_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteFollowUpDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompleteFollowUpResponseDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No se encontró el seguimiento. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     HealthCentersController_findAll: {
         parameters: {
             query?: {
@@ -11320,6 +11572,8 @@ export interface operations {
                 hasCompanion?: boolean;
                 /** @description Scheduled or overdue follow-up not superseded by a reschedule. */
                 hasPendingFollowUps?: boolean;
+                /** @description Latest follow-up: none (no follow-ups), overdue, scheduled, or stale (latest follow-up is not scheduled and its date is 30 or more days ago, Lima time). */
+                followUp?: "none" | "overdue" | "scheduled" | "stale";
                 minAge?: number;
                 maxAge?: number;
                 gender?: "M" | "F" | "OTHER";
@@ -11693,6 +11947,79 @@ export interface operations {
             };
             /** @description Patient or companion link not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientsController_facets: {
+        parameters: {
+            query?: {
+                /** @description Registered primary or secondary phone. */
+                hasPhone?: boolean;
+                /** @description At least one linked companion. */
+                hasCompanion?: boolean;
+                /** @description Scheduled or overdue follow-up not superseded by a reschedule. */
+                hasPendingFollowUps?: boolean;
+                /** @description Latest follow-up: none (no follow-ups), overdue, scheduled, or stale (latest follow-up is not scheduled and its date is 30 or more days ago, Lima time). */
+                followUp?: "none" | "overdue" | "scheduled" | "stale";
+                minAge?: number;
+                maxAge?: number;
+                gender?: "M" | "F" | "OTHER";
+                /** @description Current primary residence department, case insensitive. */
+                department?: string;
+                /** @description Primary health center. */
+                healthCenterId?: string;
+                /** @description Current diagnosis code; combined with cancerStage on the same diagnosis. */
+                diagnosis?: string;
+                /** @description Current cancer stage catalog code. */
+                cancerStage?: string;
+                /** @description Current insurance catalog code. */
+                insuranceType?: string;
+                /** @description Current treatment type; combined with treatmentSituation on the same treatment. */
+                treatmentType?: string;
+                /** @description Current treatment situation catalog code. */
+                treatmentSituation?: string;
+                /** @description First enrollment on or after this date (inclusive). */
+                enrolledFrom?: string;
+                /** @description First enrollment before this date (exclusive). */
+                enrolledTo?: string;
+                /** @description Last completed contact before this date (exclusive). Excludes patients with no completed contact. */
+                lastContactBefore?: string;
+                /** @description Whether a non-empty email is registered. */
+                hasEmail?: boolean;
+                /** @description Whether the patient has at least one pending reminder, including historical records. */
+                hasPendingReminders?: boolean;
+                role?: "UNKNOWN" | "PATIENT";
+                status?: "UNENROLLED" | "ENROLLED";
+                healthPhase?: string;
+                healthSubcategory?: string;
+                segment?: "CARE" | "PROSPECTS";
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientFacetsResponseDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
