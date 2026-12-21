@@ -1,6 +1,7 @@
 import type { AvailabilitySlot, Volunteer } from "@/types"
 import { getDaysInMonth, groupSlotsByDay, WEEKDAY_LABELS } from "@/lib/calendar-helpers"
 import { CalendarDayCell } from "./calendar-day-cell"
+import { toLocalDateKey } from "@/lib/local-date"
 
 export function AvailabilityCalendar({
   year,
@@ -31,7 +32,7 @@ export function AvailabilityCalendar({
       </div>
       <div className="grid grid-cols-7 gap-2">
         {days.map((date, index) => {
-          const isoKey = date.toISOString().slice(0, 10)
+          const isoKey = toLocalDateKey(date)
           return (
             <CalendarDayCell
               key={index}

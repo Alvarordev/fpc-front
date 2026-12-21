@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
@@ -24,10 +24,12 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import {
   MedicalAppointmentFields,
-  resolveSpecialty,
-  resolveSpecialtyLabel,
   type MedicalAppointmentFieldsValue,
 } from "@/components/medical-appointment-fields"
+import {
+  resolveSpecialty,
+  resolveSpecialtyLabel,
+} from "@/components/medical-appointment-fields-utils"
 import { useCatalog } from "@/hooks/use-catalog"
 import { cn } from "@/lib/utils"
 import { Field, SelectField } from "./historical-form-fields"
@@ -38,6 +40,9 @@ import {
   type SelectOption,
 } from "./historical-record-options"
 
+type MedicalAppointment = Awaited<
+  ReturnType<typeof patientsApi.listMedicalAppointments>
+>[number]
 type ReminderKind = NonNullable<CreateHistoricalReminderInput["kind"]>
 type ReminderStatus = CreateHistoricalReminderInput["status"]
 type AppointmentStatus =
@@ -83,7 +88,6 @@ interface HistoricalReminderDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   patientId: string
-  /** When set the dialog edits that reminder instead of creating a new one. */
   reminderId?: string | null
   followUpItems: SelectOption[]
   defaultFollowUpId?: string
@@ -109,7 +113,20 @@ export function HistoricalReminderDialog({
   const existing = isEditing
     ? remindersQuery.data?.find((reminder) => reminder.id === reminderId)
     : undefined
-  const isReady = !isEditing || Boolean(existing)
+  const medicalAppointmentsQuery = useQuery({
+    queryKey: ["patient-medical-appointments", patientId],
+    queryFn: () => patientsApi.listMedicalAppointments(patientId),
+    enabled: open && Boolean(existing?.medicalAppointmentId),
+    staleTime: 30_000,
+  })
+  const fullAppointment = existing?.medicalAppointmentId
+    ? medicalAppointmentsQuery.data?.find(
+        (item) => item.id === existing.medicalAppointmentId,
+      )
+    : undefined
+  const isAppointmentReady =
+    !existing?.medicalAppointmentId || !medicalAppointmentsQuery.isPending
+  const isReady = (!isEditing || Boolean(existing)) && isAppointmentReady
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -131,6 +148,7 @@ export function HistoricalReminderDialog({
             patientId={patientId}
             reminderId={reminderId ?? null}
             existing={existing}
+            fullAppointment={fullAppointment}
             followUpItems={followUpItems}
             defaultFollowUpId={defaultFollowUpId}
             onClose={() => onOpenChange(false)}
@@ -146,14 +164,11 @@ export function HistoricalReminderDialog({
   )
 }
 
-/**
- * Split from the dialog so every field can seed itself from the already
- * resolved record; the dialog only mounts it once the data is available.
- */
 function HistoricalReminderForm({
   patientId,
   reminderId,
   existing,
+  fullAppointment,
   followUpItems,
   defaultFollowUpId,
   onClose,
@@ -162,6 +177,7 @@ function HistoricalReminderForm({
   patientId: string
   reminderId: string | null
   existing?: Reminder
+  fullAppointment?: MedicalAppointment
   followUpItems: SelectOption[]
   defaultFollowUpId?: string
   onClose: () => void
@@ -169,6 +185,8 @@ function HistoricalReminderForm({
 }) {
   const queryClient = useQueryClient()
   const medical = existing?.medicalAppointment
+  const full = fullAppointment
+  const source = full ?? medical
 
   const [kind, setKind] = useState<ReminderKind>(
     () => existing?.kind ?? "GENERIC",
@@ -193,32 +211,44 @@ function HistoricalReminderForm({
   )
   const [appointment, setAppointment] = useState<MedicalAppointmentFieldsValue>(
     () =>
-      medical
+      source
         ? {
-            specialty: medical.specialty,
-            healthCenterId: medical.healthCenterId ?? "",
-            isFirstConsultation: medical.isFirstConsultation,
+            specialty: source.specialty,
+            healthCenterId: source.healthCenterId ?? "",
+            isFirstConsultation: source.isFirstConsultation,
           }
         : EMPTY_APPOINTMENT,
   )
   const [appointmentDate, setAppointmentDate] = useState(() =>
-    toDateInputValue(medical?.appointmentDate),
+    toDateInputValue(source?.appointmentDate),
   )
   const [appointmentTime, setAppointmentTime] = useState(
-    () => medical?.appointmentTime?.slice(0, 5) ?? "",
+    () => source?.appointmentTime?.slice(0, 5) ?? "",
   )
   const [appointmentStatus, setAppointmentStatus] = useState<AppointmentStatus>(
-    () => medical?.status ?? "COMPLETED",
+    () => source?.status ?? "COMPLETED",
   )
-  const [hasReferralSheet, setHasReferralSheet] = useState(false)
-  const [referredTo, setReferredTo] = useState("")
-  const [referralNotProvidedReason, setReferralNotProvidedReason] = useState("")
-  const [difficulties, setDifficulties] = useState("")
-  const [nextAppointmentDate, setNextAppointmentDate] = useState("")
-  const [nextAppointmentSpecialty, setNextAppointmentSpecialty] = useState("")
-  const [changeReason, setChangeReason] = useState("")
-  const [attendedViaSepa, setAttendedViaSepa] = useState<boolean | undefined>()
-  const [referredViaSepa, setReferredViaSepa] = useState<boolean | undefined>()
+  const [hasReferralSheet, setHasReferralSheet] = useState(
+    full?.hasReferralSheet === true,
+  )
+  const [referredTo, setReferredTo] = useState(full?.referredTo ?? "")
+  const [referralNotProvidedReason, setReferralNotProvidedReason] = useState(
+    full?.referralNotProvidedReason ?? "",
+  )
+  const [difficulties, setDifficulties] = useState(full?.difficulties ?? "")
+  const [nextAppointmentDate, setNextAppointmentDate] = useState(
+    toDateInputValue(full?.nextAppointmentDate),
+  )
+  const [nextAppointmentSpecialty, setNextAppointmentSpecialty] = useState(
+    full?.nextAppointmentSpecialty ?? "",
+  )
+  const [changeReason, setChangeReason] = useState(full?.changeReason ?? "")
+  const [attendedViaSepa, setAttendedViaSepa] = useState<boolean | undefined>(
+    full?.attendedViaSepa ?? undefined,
+  )
+  const [referredViaSepa, setReferredViaSepa] = useState<boolean | undefined>(
+    full?.referredViaSepa ?? undefined,
+  )
   const [error, setError] = useState<string | null>(null)
 
   const agentsQuery = useQuery({
@@ -227,42 +257,6 @@ function HistoricalReminderForm({
     staleTime: 60_000,
   })
   const { data: specialtyItems = [] } = useCatalog("medical_specialty")
-  const medicalAppointmentsQuery = useQuery({
-    queryKey: ["patient-medical-appointments", patientId],
-    queryFn: () => patientsApi.listMedicalAppointments(patientId),
-    enabled: Boolean(existing?.medicalAppointmentId),
-    staleTime: 30_000,
-  })
-
-  useEffect(() => {
-    const appointmentId = existing?.medicalAppointmentId
-    if (!appointmentId || !medicalAppointmentsQuery.data) return
-    const full = medicalAppointmentsQuery.data.find(
-      (item) => item.id === appointmentId,
-    )
-    if (!full) return
-    setAppointment({
-      specialty: full.specialty,
-      healthCenterId: full.healthCenterId ?? "",
-      isFirstConsultation: full.isFirstConsultation,
-    })
-    setAppointmentDate(toDateInputValue(full.appointmentDate))
-    setAppointmentTime(full.appointmentTime?.slice(0, 5) ?? "")
-    setAppointmentStatus(full.status)
-    setHasReferralSheet(full.hasReferralSheet === true)
-    setReferredTo(full.referredTo ?? "")
-    setReferralNotProvidedReason(full.referralNotProvidedReason ?? "")
-    setDifficulties(full.difficulties ?? "")
-    setNextAppointmentDate(toDateInputValue(full.nextAppointmentDate))
-    setNextAppointmentSpecialty(full.nextAppointmentSpecialty ?? "")
-    setChangeReason(full.changeReason ?? "")
-    setAttendedViaSepa(
-      full.attendedViaSepa === null ? undefined : full.attendedViaSepa,
-    )
-    setReferredViaSepa(
-      full.referredViaSepa === null ? undefined : full.referredViaSepa,
-    )
-  }, [existing?.medicalAppointmentId, medicalAppointmentsQuery.data])
 
   const isMedical = kind === "MEDICAL_APPOINTMENT"
   const specialty = resolveSpecialty(appointment)

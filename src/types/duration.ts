@@ -2,7 +2,6 @@ import type { components } from "@/api/schema"
 
 export type DurationUnit = components["schemas"]["DurationDto"]["unit"]
 
-/** Partial while the user is filling the two numeric fields and the unit. */
 export interface DurationDraft {
   valueMin?: number
   valueMax?: number
@@ -28,7 +27,7 @@ export const DURATION_UNIT_OPTIONS = Object.entries(DURATION_UNIT_LABELS).map(
   ([value, label]) => ({ value: value as DurationUnit, label }),
 )
 
-export const DURATION_UNIT_MINUTES: Record<DurationUnit, number> = {
+const DURATION_UNIT_MINUTES: Record<DurationUnit, number> = {
   MINUTE: 1,
   HOUR: 60,
   DAY: 60 * 24,
@@ -80,7 +79,6 @@ function unitFromLegacyLabel(label: string): DurationUnit | undefined {
   return undefined
 }
 
-/** Converts both API responses and values from the old free-text draft. */
 export function normalizeDuration(value: unknown): DurationDraft | undefined {
   if (!value) return undefined
 

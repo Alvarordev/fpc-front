@@ -26,7 +26,6 @@ export function AlertsContent() {
   const selected = alerts.find((alert) => alert.id === selectedId) ?? null
   const columns = useMemo(() => alertColumns(), [])
   const empty = alerts.length === 0
-  // Solo el agente puede reportar: la API responde 403 a los demás roles.
   const canReport = useAuthStore((state) => state.user?.role) === "AGENT"
 
   return (

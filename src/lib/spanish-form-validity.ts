@@ -1,5 +1,3 @@
-// Los globos de validación nativos (required, type="email", min…) salen en el idioma
-// del navegador. Se reemplazan por textos en español para toda la app.
 function spanishMessage(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) {
   const { validity } = field
   if (validity.valueMissing) {

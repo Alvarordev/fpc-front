@@ -19,18 +19,13 @@ import { TratamientosTab } from "./tratamientos-tab"
 import { SHEET_TABS, type SheetTabId } from "./sheet-tabs"
 import type { SheetTabProps } from "./sheet-types"
 
-// Ficha clínica del seguimiento: nueve pestañas con las preguntas que el agente
-// hace. Las respuestas quedan en el borrador y se guardan al completar; las
-// pestañas con cambios se marcan. Todas quedan montadas para no perder lo escrito.
 
 
 export type ClinicalSheetProps = SheetTabProps & {
   patientId: string
-  /** Obligatorio en el seguimiento; en la carga histórica puede no existir todavía. */
   followUpId?: string
   onViewDiagnosis?: (diagnosis: PatientDiagnosis) => void
   onViewTreatment?: (treatment: PatientTreatment) => void
-  /** La carga histórica deja el contacto en borrador y no ofrece correcciones. */
   variant?: "operational" | "historical"
 }
 
@@ -43,7 +38,6 @@ export function ClinicalSheet({ patientId, followUpId = "", drafts, onDraftsChan
   const { data: companions = [] } = useQuery({ queryKey: ["patient-companions", patientId], queryFn: () => patientsApi.companions(patientId), enabled: Boolean(patientId), staleTime: 30_000 })
   const { data: addresses = [] } = usePatientAddresses(patientId)
   const { data: socialNotes = [] } = usePatientSocialNotes(patientId)
-  // La consulta médica del enrolamiento de signos y síntomas queda en una cita.
   const symptomPhase = patient?.details?.healthPhase === "SIGNS_AND_SYMPTOMS"
   const appointments = useQuery({ queryKey: ["patient-medical-appointments", patientId], queryFn: () => patientsApi.listMedicalAppointments(patientId), enabled: Boolean(patientId) && symptomPhase, staleTime: 30_000 })
 

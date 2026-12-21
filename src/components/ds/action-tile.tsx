@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils"
 import { ToneIcon } from "./icon"
 import type { Tone } from "./tone"
 
-/** Acción que abre un formulario. `done` la marca como agregada y cambia su ayuda. */
 export function ActionTile({ icon, tone, label, hint, done, doneHint = "Agregado, toca para editar", onClick }: { icon: LucideIcon; tone: Tone; label: string; hint: string; done?: boolean; doneHint?: string; onClick: () => void }) {
   return (
     <button

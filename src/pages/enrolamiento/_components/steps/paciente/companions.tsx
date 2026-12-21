@@ -14,11 +14,7 @@ import { SectionBlock } from "../section-block"
 import { companionValues, toCompanion } from "./adapter"
 import { personGroups } from "./config"
 
-// Contacto principal, contactos secundarios y los acompañantes del paciente.
-// Quien llamó (paso Identificación) aparece como acompañante. Al pedir un
-// contacto secundario sin nadie a quien marcar, se agrega uno ya marcado.
 
-/** Qué crea o edita el modal: un acompañante nuevo con su rol, o uno existente. */
 type Target = { kind: "new"; role: "primary" | "secondary" | "none" } | { kind: "edit"; index: number }
 
 export function CompanionsSection({
@@ -37,7 +33,6 @@ export function CompanionsSection({
   draft: EnrollmentDraft
   callerReady: boolean
   minor: boolean
-  /** Ya se intentó continuar: muestra el aviso de contacto secundario. */
   tried: boolean
   groups: Group[]
   values: Values
@@ -54,8 +49,6 @@ export function CompanionsSection({
   function answer(id: string, value: string | null) {
     if (id === "primarySource" && value === NEW_PERSON) return setTarget({ kind: "new", role: "primary" })
     onChange(id, value)
-    // Sin ningún acompañante, el contacto secundario se crea al momento. Si ya
-    // hay alguno, se marca en su fila.
     if (id === "secondaryEnabled" && value === "yes" && people.length === 0 && !callerReady) setTarget({ kind: "new", role: "secondary" })
   }
 
@@ -171,7 +164,6 @@ export function CompanionsSection({
   )
 }
 
-/** Marca en la fila del acompañante: contacto secundario o cuidador. */
 function MarkToggle({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
     <button

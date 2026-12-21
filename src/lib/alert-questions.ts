@@ -1,7 +1,6 @@
 import { HEALTH_CENTER } from "@/components/app-catalog-source"
 import type { Group } from "@/components/ds/questions"
 
-/** Preguntas de una incidencia. El seguimiento y Alertas usan el mismo grupo. */
 export const alertGroups: Group[] = [
   {
     title: "",

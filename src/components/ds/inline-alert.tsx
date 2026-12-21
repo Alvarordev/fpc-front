@@ -9,11 +9,6 @@ const TONES: Record<InlineAlertTone, { box: string; icon: string; aside: string 
   neutral: { box: "bg-zinc-100 text-zinc-700", icon: "text-zinc-500", aside: "text-zinc-500" },
 }
 
-/**
- * Aviso en línea. `danger` para alertas abiertas; `warning` para algo que
- * revisar; `neutral` para un estado definitivo que solo hay que conocer (p. ej.
- * un paciente fallecido).
- */
 export function InlineAlert({ tone = "danger", children, aside }: { tone?: InlineAlertTone; children: React.ReactNode; aside?: React.ReactNode }) {
   const t = TONES[tone]
   const Icon = tone === "neutral" ? Info : AlertTriangle

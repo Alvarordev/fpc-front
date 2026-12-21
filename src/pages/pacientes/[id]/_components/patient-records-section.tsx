@@ -29,7 +29,6 @@ function locationOf(address: PatientAddress) {
     .join(", ")
 }
 
-/** Vivienda, gasto, referencia y ubicación web: lo que no cabe en el título. */
 function AddressDetails({ address }: { address: PatientAddress }) {
   const lodging = [
     address.travelTimeToHospital?.label && `${address.travelTimeToHospital.label} al hospital`,

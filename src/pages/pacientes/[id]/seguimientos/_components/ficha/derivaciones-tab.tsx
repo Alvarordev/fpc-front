@@ -17,9 +17,6 @@ import { formatDate } from "../../../_lib/ficha-format"
 import type { SocialReferralDraft, SocialReferralUpdateDraft } from "../clinical-drafts"
 import type { SheetTabProps } from "./sheet-types"
 
-// Derivaciones sociales: reclamos, asistencia social, FISSAL y CONADIS. Se abren
-// cuando el agente orienta al paciente y en cada seguimiento se registra qué
-// pasó. Todo queda en el borrador y se guarda con el seguimiento.
 
 const TYPES: { type: SocialReferralType; title: string; description: string; outcomeKind: CatalogKind }[] = [
   {
@@ -35,14 +32,12 @@ const TYPES: { type: SocialReferralType; title: string; description: string; out
 
 const TYPE_BY_CODE = Object.fromEntries(TYPES.map((t) => [t.type, t])) as Record<SocialReferralType, (typeof TYPES)[number]>
 
-/** Por qué no se puede abrir una derivación de este tipo, si no se puede. */
 function blockedReason(type: SocialReferralType, insuranceType: string | null, hasConadisCard: boolean | null) {
   if (type === "FISSAL" && insuranceType !== "SIS") return insuranceType ? "FISSAL solo aplica a pacientes con SIS." : "Registra el seguro del paciente para derivar a FISSAL."
   if (type === "CONADIS" && hasConadisCard === true) return "El paciente ya tiene carnet CONADIS."
   return null
 }
 
-/** Canales de reclamo que admite el seguro del paciente (metadata.insuranceTypes). */
 function channelAllowed(item: CatalogItem, insuranceType: string | null) {
   const allowed = item.metadata?.insuranceTypes
   if (!Array.isArray(allowed) || allowed.length === 0) return true
@@ -53,7 +48,6 @@ const referralTitle = (r: { type: SocialReferralType; issue?: string | null }) =
 
 type Props = SheetTabProps & {
   patientId: string
-  /** Seguro vigente, contando el del borrador: decide si FISSAL aplica y qué canales de reclamo hay. */
   insuranceType: string | null
   hasConadisCard: boolean | null
 }
@@ -105,7 +99,6 @@ export function DerivacionesTab({ drafts, onDraftsChange, patientId, insuranceTy
     if (referral) setModal({ kind: "outcome", referral, draft: updates.find((u) => u.referralId === key) })
   }
 
-  // Orden cronológico: lo abierto se distingue con su etiqueta, no reordenando.
   const sorted = [...referrals].sort((a, b) => b.openedAt.localeCompare(a.openedAt))
 
   return (
@@ -165,7 +158,6 @@ export function DerivacionesTab({ drafts, onDraftsChange, patientId, insuranceTy
   )
 }
 
-/** Etiqueta del resultado según el catálogo de cada tipo de derivación (incluye inactivos: el historial los conserva). */
 function useOutcomeLabel() {
   const catalogs: Record<SocialReferralType, CatalogItem[]> = {
     COMPLAINT: useCatalog("complaint_outcome", true).data ?? [],
@@ -247,7 +239,6 @@ function ReferralModal({
   const available = TYPES.filter((t) => !blockedReason(t.type, insuranceType, hasConadisCard))
   const blocked = TYPES.map((t) => blockedReason(t.type, insuranceType, hasConadisCard)).filter(Boolean)
   const note = { id: "note", label: "Nota", type: "textarea", placeholder: "Orientación brindada y próximos pasos (opcional)" } as const
-  // Un grupo por tipo, visible al elegirlo: su descripción explica a dónde va.
   const groups: Group[] = [
     {
       title: "",

@@ -52,11 +52,10 @@ export interface CompanionDraft {
   relationship?: string
   isCaregiver?: boolean
   isPrimaryContact?: boolean
-  /** Marcado como contacto secundario en el paso Paciente. */
   isSecondaryContact?: boolean
 }
 
-export type EnrollmentContactDraft = CompanionDraft
+type EnrollmentContactDraft = CompanionDraft
 
 export interface EnrollmentNoteDraft {
   text: string
@@ -89,20 +88,13 @@ export interface EnrollmentDraft {
   diagnoses: EnrollmentDiagnosisDraft[]
   treatments: EnrollmentTreatmentDraft[]
   addresses: EnrollmentAddressRequest[]
-  /** Una consulta por cada diagnóstico al que el paciente asiste (`diagnosisRef`). */
   medicalAppointments: EnrollmentAppointmentDraft[]
   familyPreventionTalkInterests: FamilyPreventionTalkInterestRequest[]
   psychooncologySupportAssessment: PsychooncologySupportAssessmentRequest
   sisAffiliation: AddSisAffiliationRequest
   companion: CompanionDraft
-  /**
-   * Contacto principal: el paciente, quien llama (`companion`) o uno de los
-   * acompañantes de `contactPeople` (el que lleva `isPrimaryContact`).
-   */
   primaryContactSource?: EnrollmentContactSource
-  /** Acompañantes agregados en el paso Paciente. Cada uno puede ser contacto secundario. */
   contactPeople: EnrollmentContactDraft[]
-  /** "¿Tiene contactos secundarios?". Los secundarios se marcan en quien llama o en `contactPeople`. */
   secondaryContactEnabled?: boolean
   enrollmentMetadata: EnrollmentMetadataDraft
 }
@@ -130,19 +122,14 @@ export function getEnrollmentComments(metadata: EnrollmentMetadataDraft) {
 
 export type EnrollmentDiagnosisDraft = AddDiagnosisRequest & {
   draftId: string
-  /** UI-only; when false the API receives no firstSymptomsDate. */
   remembersFirstSymptomsDate?: boolean
   waitTimeForDiagnosisManuallyEdited?: boolean
-  /** UI-only; when false the API receives the `waitTimeRecall` answer. */
   remembersWaitTimeForDiagnosis?: boolean
-  /** UI-only; answer when the wait time isn't remembered as an amount. */
   waitTimeRecall?: FixedWaitTimeRecall
-  /** Si el paciente asiste a sus consultas médicas por este diagnóstico. */
   attendingConsultations?: boolean
   notAttendingConsultationsNote?: string | null
 }
 
-/** Consulta médica del enrolamiento, ligada al diagnóstico por el que se atiende. */
 export type EnrollmentAppointmentDraft = AddMedicalAppointmentRequest & {
   diagnosisRef?: string
 }
@@ -224,9 +211,6 @@ function normalizeSymptomReport(
     ...(raw ?? {}),
   } as EnrollmentDraft["symptomReport"] & Record<string, unknown>
 
-  // Keep legacy values when a hidden field is absent or cannot be normalized.
-  // Historical drafts must not lose information just because the new form no
-  // longer renders that field.
   for (const field of LEGACY_DURATION_FIELDS) {
     if (!raw || !Object.prototype.hasOwnProperty.call(raw, field)) continue
     const normalizedValue = normalizeDuration(raw[field])
@@ -252,16 +236,12 @@ function normalizeDraft(
   type RawEnrollmentDraft = Partial<EnrollmentDraft> & {
     diagnosis?: LegacyDiagnosisDraft
     treatment?: LegacyTreatmentDraft
-    // Forma anterior de los contactos (un principal y un secundario sueltos).
     primaryContact?: EnrollmentContactDraft
     secondaryContactSource?: EnrollmentContactSource
     secondaryContact?: EnrollmentContactDraft
     additionalSecondaryContacts?: EnrollmentContactDraft[]
   }
   const raw = draft as RawEnrollmentDraft | undefined
-  // Legacy drafts (persisted before the companion step was expanded) stored the
-  // companion's name/phone as loose strings on enrollmentMetadata — migrate them
-  // into `companion` so in-progress work isn't lost.
   const legacyMeta = raw?.enrollmentMetadata as
     | (EnrollmentDraft["enrollmentMetadata"] & {
         nombreTercero?: string
@@ -672,10 +652,6 @@ export const useEnrollmentStore = create<EnrollmentState>()(
   ),
 )
 
-/**
- * Borradores guardados antes de registrar las consultas por diagnóstico: con un
- * solo diagnóstico, la respuesta general y la consulta pasan a ser de él.
- */
 function consultationsByDiagnosis(
   diagnoses: EnrollmentDiagnosisDraft[],
   appointments: EnrollmentAppointmentDraft[],

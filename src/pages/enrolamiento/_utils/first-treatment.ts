@@ -1,7 +1,5 @@
 import type { EnrollmentMetadataRequest } from "@/types"
 
-// "¿Cuándo fue su primer tratamiento?" (Sí con fecha / No / No recuerda).
-// La comparten el enrolamiento y la carga histórica, en la UI nueva y la legacy.
 
 type FirstTreatmentMeta = Pick<
   EnrollmentMetadataRequest,

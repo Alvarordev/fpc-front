@@ -15,6 +15,5 @@ export function ContactsSection({
   showMissing: boolean
   onChange: (id: string, value: string | null) => void
 }) {
-  // Cada grupo es su propia tarjeta; en el modo continuo, un subtítulo dentro del paso.
   return <QuestionForm cards={!embedded} groups={withIcons(groups)} values={values} showMissing={showMissing} onChange={onChange} />
 }

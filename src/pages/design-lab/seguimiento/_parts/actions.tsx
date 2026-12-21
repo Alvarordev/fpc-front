@@ -15,8 +15,6 @@ import { longDate, type MockPatient } from "../../_data/mock-patient"
 import { alertGroups, followUpGroups, psychoGroups, reminderGroups, slotsFor } from "./sheet/config/acciones"
 import { pendingSummary, type DerivedKind, type FollowUpDraft } from "./use-draft"
 
-// Acciones que nacen del seguimiento (derivar, reportar, agendar, recordar) y
-// el cierre. Todo queda en borrador y se guarda al completar.
 
 const DERIVED: { kind: DerivedKind; label: string; hint: string; icon: LucideIcon; tone: Tone }[] = [
   { kind: "psico", label: "Derivar a psicooncología", hint: "Agenda una sesión con un voluntario", icon: Brain, tone: "violet" },
@@ -134,7 +132,6 @@ const CLOSING: Record<Closing, { title: string; body: string; confirm: string; i
   CANCELLED: { title: "Cancelar seguimiento", body: "El seguimiento queda cancelado y se descartan los borradores.", confirm: "Cancelar seguimiento", icon: XCircle },
 }
 
-/** La nota del seguimiento siempre a mano (Alt + N), con quién se habló y el cierre. */
 export function NotesDock({ draft, patient }: { draft: FollowUpDraft; patient: MockPatient }) {
   const [confirm, setConfirm] = useState<Closing | null>(null)
   const summary = pendingSummary(draft)

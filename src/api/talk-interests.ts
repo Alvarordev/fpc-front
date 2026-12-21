@@ -2,7 +2,6 @@ import { apiErrorFromBody } from "./api-error"
 import type { components, paths } from "./schema"
 import { api } from "./client"
 
-// Interés de los acompañantes en las charlas educativas (catálogo educational_talk).
 
 export type TalkInterest = components["schemas"]["TalkInterestResponseDto"]
 export type TalkInterestFilters = NonNullable<paths["/talk-interests"]["get"]["parameters"]["query"]>

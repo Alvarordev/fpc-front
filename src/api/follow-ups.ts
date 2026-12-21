@@ -19,7 +19,7 @@ export type Reenrollment = components["schemas"]["ReenrollmentResponseDto"]
 export type RescheduleFollowUpInput =
   components["schemas"]["RescheduleFollowUpDto"]
 
-export class FollowUpsApiError extends Error {
+class FollowUpsApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {
@@ -142,7 +142,6 @@ export const followUpsApi = {
     return data
   },
 
-  /** Registra el reenrolamiento: actualiza los datos, reactiva al paciente y completa el seguimiento. */
   async createReenrollment(id: string, input: CreateReenrollmentInput): Promise<Reenrollment> {
     const { data, error, response } = await api.POST("/follow-ups/{id}/reenrollment", {
       params: { path: { id } },

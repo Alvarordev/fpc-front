@@ -18,8 +18,6 @@ import { Kpi, Pill } from "./ui"
 import { TableroResumen } from "./resumen"
 import { TableroAcompanantes, TableroDocumentos, TableroPsico, TableroRecordatorios, TableroSeguimiento } from "./tabs"
 
-// Tablero: la ficha como panel de cliente de un CRM. Identidad y cifras clave
-// siempre visibles; las pestañas en píldoras y los registros en tablas.
 
 const FONT = { fontFamily: '"Onest", ui-sans-serif, system-ui, sans-serif' }
 

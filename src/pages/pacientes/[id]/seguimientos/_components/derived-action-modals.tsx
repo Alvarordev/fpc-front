@@ -20,8 +20,6 @@ import { compact, text } from "./ficha/answers"
 import type { DerivedAction } from "./follow-up-actions"
 import { useFollowUpDraftStore } from "../_store/follow-up-draft-store"
 
-// Modales de las acciones que nacen del seguimiento. Lo que se completa queda en
-// el borrador y se crea al completar el seguimiento.
 
 const FOOTNOTE = "Se creará al completar el seguimiento"
 const options = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
@@ -153,13 +151,11 @@ export function DerivedActionModal(props: Props) {
 
 const NEW_COMPANION = "new"
 
-/** "Jue 5 nov, 15:00". */
 function slotLabel(slot: { date: string; startTime: string }) {
   const date = new Date(`${slot.date}T12:00:00`).toLocaleDateString("es-PE", { weekday: "short", day: "numeric", month: "short" }).replace(".", "")
   return `${date.charAt(0).toUpperCase()}${date.slice(1)}, ${slot.startTime.slice(0, 5)}`
 }
 
-/** Sesión de psicooncología: los horarios dependen del psicooncólogo elegido. */
 function PsychoModal({ patientId, followUpId, onClose }: Props) {
   const queryClient = useQueryClient()
   const setPsico = useFollowUpDraftStore((s) => s.setPsico)

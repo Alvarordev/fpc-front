@@ -44,7 +44,6 @@ export function HistoricalAlertsSection({
   defaultFollowUpId?: string
 }) {
   const queryClient = useQueryClient()
-  // `token` changes on every open so the next dialog remounts with fresh state.
   const [dialog, setDialog] = useState<{
     target: Target
     open: boolean

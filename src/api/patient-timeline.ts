@@ -16,7 +16,7 @@ export type PatientTimelineListParams = {
   offset?: number
 }
 
-export class PatientTimelineApiError extends Error {
+class PatientTimelineApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {
@@ -34,7 +34,6 @@ export const patientTimelineApi = {
     const { data, error, response } = await api.GET("/patients/{id}/timeline", {
       params: {
         path: { id: patientId },
-        // OpenAPI tipa estos ints de Nest como Object; en runtime son number.
         query: {
           limit: params.limit,
           offset: params.offset,

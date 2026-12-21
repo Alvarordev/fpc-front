@@ -53,7 +53,6 @@ const fieldLabels: Record<string, string> = {
   role: "Rol",
 }
 
-// Columnas técnicas que no aportan al historial (versionado, claves, marcas de tiempo).
 const hiddenFields = new Set([
   "id",
   "is_current",
@@ -62,10 +61,8 @@ const hiddenFields = new Set([
   "patient_id",
   "follow_up_id",
   "previous_version_id",
-  // Copias de solo fecha de scheduled_at / completed_at: repetirían el mismo cambio.
   "scheduled_on",
   "completed_on",
-  // Identificadores internos: el valor sería un código sin sentido para quien lee.
   "agent_id",
   "interlocutor_companion_id",
 ])
@@ -119,12 +116,12 @@ const entityLabels: Record<string, string> = {
   surveys: "encuesta",
 }
 
-export function changeLogFieldLabel(field: string | null | undefined) {
+function changeLogFieldLabel(field: string | null | undefined) {
   if (!field) return "Registro"
   return fieldLabels[field] ?? field.replaceAll("_", " ")
 }
 
-export function changeLogEntityLabel(entityType: string) {
+function changeLogEntityLabel(entityType: string) {
   return entityLabels[entityType] ?? entityType.replaceAll("_", " ")
 }
 
@@ -145,7 +142,6 @@ export function describeChangeLogEntry(entry: ChangeLogEntry) {
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/
 
-/** Fechas legibles: "30 oct. 2026" o "30 oct. 2026, 04:26 p. m." (hora de Lima del navegador). */
 function dateLabel(value: string) {
   if (DATE_ONLY.test(value)) return new Date(`${value}T00:00:00`).toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric" })
   const date = new Date(value)
@@ -153,7 +149,7 @@ function dateLabel(value: string) {
   return date.toLocaleString("es-PE", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
 }
 
-export function changeLogValueLabel(value: unknown) {
+function changeLogValueLabel(value: unknown) {
   if (value == null || value === "") return "—"
   if (typeof value === "string" && (DATE_ONLY.test(value) || DATE_TIME.test(value))) return dateLabel(value)
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {

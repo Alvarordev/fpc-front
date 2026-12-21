@@ -20,10 +20,6 @@ import { sectionIcon, withIcons } from "../../../_utils/section-icons"
 import { patientsApi } from "@/api/patients"
 import { unlinkedPeople } from "../../../_utils/contacts"
 
-/**
- * La API solo da de alta acompañantes nuevos como contacto. Los que no se
- * marcaron como contacto se registran aquí, ya enrolado el paciente.
- */
 async function registerUnlinked(patientId: string, draft: EnrollmentDraft) {
   const people = unlinkedPeople(draft)
   const results = await Promise.allSettled(
@@ -99,7 +95,6 @@ export function Step8Cierre({ historical = false, embedded = false }: { historic
       return enrollment
     },
     onSuccess: async (result) => {
-      // Un prospecto ya tiene su ficha en caché: que se vea enrolado al abrirla.
       const patientId = result && "patientId" in result ? result.patientId : useEnrollmentStore.getState().draft.patientId
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["patients"] }),

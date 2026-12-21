@@ -8,8 +8,6 @@ import {
   type Tone,
 } from "../../_data/mock-patient"
 
-// Actividad reciente: lo que ya pasó con el paciente, de cualquier módulo, con
-// su estado. Es lo primero que necesita el agente para saber cómo seguir.
 
 export type ActivityKind = "seguimiento" | "psico" | "recordatorio" | "documento" | "cambio"
 

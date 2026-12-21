@@ -24,7 +24,6 @@ export function ImageDraftGrid({ images, onRemove }: { images: ImageDraft[]; onR
   )
 }
 
-/** Zona para arrastrar o elegir imágenes. `compact` es el botón pequeño del hilo. */
 export function ImageDropzone({ onFiles, compact, disabled }: { onFiles: (files: File[]) => void; compact?: boolean; disabled?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)

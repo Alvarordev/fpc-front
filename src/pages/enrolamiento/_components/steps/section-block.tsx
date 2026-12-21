@@ -1,10 +1,6 @@
 import { Card } from "@/components/ds/card"
 import { sectionIcon } from "../../_utils/section-icons"
 
-/**
- * Bloque de un paso largo. En el wizard es una tarjeta blanca. En la carga
- * histórica el paso ya vive en una tarjeta, así que aquí queda texto plano.
- */
 export function SectionBlock({
   embedded = false,
   title,

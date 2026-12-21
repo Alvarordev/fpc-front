@@ -20,7 +20,6 @@ const departmentOptions = DEPARTMENTS.map((item) => ({ value: item.value, label:
 
 export const identityGroups: Group[] = [
   {
-    // Sin título: la tarjeta "Identidad" ya lo dice.
     title: "",
     questions: [
       { id: "fullName", label: "Nombre completo", type: "text", required: true, wide: true, placeholder: "Tal como aparece en el DNI" },
@@ -138,7 +137,6 @@ export const profileGroups: Group[] = [
   },
 ]
 
-/** Contactos: el principal (quien recibe el seguimiento) y si hay secundarios. */
 export function companionGroups(primaryOptions: Option[]): Group[] {
   return [
     {
@@ -167,7 +165,6 @@ export function companionGroups(primaryOptions: Option[]): Group[] {
 
 export const personGroups: Group[] = [
   {
-    // Sin título: el modal ya dice qué se agrega.
     title: "",
     questions: [
       { id: "fullName", label: "Nombre completo", type: "text", required: true, placeholder: "Nombre y apellidos" },

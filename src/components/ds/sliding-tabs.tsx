@@ -1,10 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 
-// Pestañas con un indicador que se desliza a la pestaña activa. `marked` pone un
-// punto ámbar: la pestaña tiene cambios sin guardar. El indicador se
-// mide en el DOM, así que sigue funcionando si cambian las etiquetas o contadores.
-
 export function SlidingTabs<T extends string>({
   value,
   options,
@@ -48,7 +44,6 @@ export function SlidingTabs<T extends string>({
                 if (el) refs.current.set(o.id, el)
                 else refs.current.delete(o.id)
               }}
-              // Dentro de un formulario, un botón sin tipo lo enviaría.
               type="button"
               role="tab"
               aria-selected={active}

@@ -7,15 +7,10 @@ import { IconButton } from "./button"
 export type RowMenuItem = {
   label: string
   icon?: LucideIcon
-  /** Acción que no se puede deshacer, o que quita el registro de la lista. */
   destructive?: boolean
   onSelect: () => void
 }
 
-/**
- * Menú de una fila cuando hay más de dos acciones. Con una o dos, usa
- * `IconButton`s. El clic no abre la fila.
- */
 export function RowMenu({ label = "Acciones", items }: { label?: string; items: RowMenuItem[] }) {
   return (
     <DropdownMenu>

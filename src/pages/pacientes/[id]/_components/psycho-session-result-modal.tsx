@@ -11,8 +11,6 @@ import type { ReferralType } from "@/types"
 import { text } from "../seguimientos/_components/ficha/answers"
 import { formatTime } from "../_lib/ficha-format"
 
-// Registro de una sesión de psicooncología por el psicooncólogo. El borrador se
-// guarda en la pestaña del navegador para no perderlo si se cierra el modal.
 
 const STORAGE_PREFIX = "agenda-session-form-"
 
@@ -56,6 +54,14 @@ function loadDraft(key: string): Values {
   }
 }
 
+function forgetDraft(storageKey: string) {
+  try {
+    sessionStorage.removeItem(storageKey)
+  } catch {
+    return
+  }
+}
+
 export function PsychoSessionResultModal({ appointment, patientName, onClose }: { appointment: PsychooncologyAppointment; patientName: string; onClose: () => void }) {
   const queryClient = useQueryClient()
   const storageKey = `${STORAGE_PREFIX}${appointment.id}`
@@ -65,18 +71,14 @@ export function PsychoSessionResultModal({ appointment, patientName, onClose }: 
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(values))
     } catch {
-      /* sin almacenamiento: el borrador solo vive en el modal */
+      return
     }
   }, [storageKey, values])
 
   function done(message: string) {
     toast.success(message)
     for (const key of [["agenda"], ["psychooncology-appointments"], ["patient-timeline"]]) queryClient.invalidateQueries({ queryKey: key })
-    try {
-      sessionStorage.removeItem(storageKey)
-    } catch {
-      /* nada que limpiar */
-    }
+    forgetDraft(storageKey)
     onClose()
   }
 

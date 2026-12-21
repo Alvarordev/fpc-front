@@ -52,8 +52,6 @@ export function DashboardFilterBar({
     { value: ALL, label: "Todos los agentes" },
     ...agents.map((agent) => ({ value: agent.id, label: agent.fullName })),
   ]
-  // Un agente que llega por la URL antes de cargar la lista (o que ya no está)
-  // no debe mostrarse como UUID crudo en el select.
   if (filters.agentId && !agents.some((agent) => agent.id === filters.agentId)) {
     agentItems.push({
       value: filters.agentId,

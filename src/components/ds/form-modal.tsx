@@ -5,11 +5,6 @@ import { Modal } from "./modal"
 import { QuestionForm } from "./question-form"
 import { progress, type Group, type Values } from "./questions"
 
-/**
- * Modal con un formulario descrito como datos. El botón principal se habilita
- * cuando están los obligatorios y el pie dice cuántos faltan. Sirve para agregar
- * o corregir un registro, o para dar de alta un ítem de catálogo.
- */
 export function FormModal({
   icon,
   title,
@@ -30,13 +25,9 @@ export function FormModal({
   groups: Group[]
   initial?: Values
   submitLabel: string
-  /** Qué pasa al confirmar, p. ej. "Se guardará al completar el seguimiento". */
   footnote?: string
-  /** Mientras se guarda: bloquea el envío y el cierre. */
   pending?: boolean
-  /** Ajusta las demás respuestas cuando cambia una (p. ej. limpiar la subcategoría al cambiar la fase). */
   derive?: (id: string, next: Values) => Values
-  /** Contenido extra bajo el formulario (un archivo, un aviso). */
   children?: React.ReactNode
   onClose: () => void
   onSubmit: (values: Values) => void

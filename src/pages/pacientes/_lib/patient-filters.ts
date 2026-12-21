@@ -7,24 +7,9 @@ import { daysFromToday } from "@/pages/pacientes/[id]/_lib/ficha-format"
 import { patientHealthSubcategoryPhase } from "@/lib/patient-health-subcategory"
 import { followUpInstant } from "./follow-up-moment"
 
-/**
- * Filtros de la tabla de pacientes.
- *
- * La API recibe búsqueda, estado, fase y subcategoría. El resto se aplica aquí,
- * sobre la lista ya descargada.
- *
- * "Último seguimiento" es el que devuelve la lista (`latestFollowUp`): el más
- * reciente por fecha de completado, si no la programada, si no la de creación.
- * - Vencido: ese seguimiento tiene estado OVERDUE.
- * - Agendado: estado SCHEDULED.
- * - Sin seguimientos: no hay último seguimiento.
- * - Sin contacto en 30 días o más: hay seguimiento, no está agendado, y su
- *   instante (programado si está vencido; si no, completado u ocurrido) es de
- *   hace 30 días o más.
- */
 
-export type FollowUpFilter = "overdue" | "stale" | "none" | "scheduled"
-export type AgeFilter = "under18" | "18-39" | "40-59" | "60plus"
+type FollowUpFilter = "overdue" | "stale" | "none" | "scheduled"
+type AgeFilter = "under18" | "18-39" | "40-59" | "60plus"
 export type CompanionFilter = "with" | "without"
 
 export type PatientFilterState = {
@@ -167,7 +152,7 @@ function matchesFollowUp(patient: PatientListItem, filter: FollowUpFilter) {
   return instant ? daysFromToday(instant) <= -30 : false
 }
 
-export function ageYears(birthDate: string, today: Date) {
+function ageYears(birthDate: string, today: Date) {
   const [year, month, day] = birthDate.slice(0, 10).split("-").map(Number)
   if (!year || !month || !day) return null
   let age = today.getFullYear() - year

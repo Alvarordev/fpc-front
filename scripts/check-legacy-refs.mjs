@@ -1,11 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Fails if application code reintroduces references to the retired legacy
- * backend integration: the "/api/*" REST namespace, the contacts client,
- * or the Contact/contactId domain concept (replaced by follow-ups).
- */
-
 import { readFileSync, readdirSync, statSync } from "node:fs"
 import path from "node:path"
 
@@ -50,7 +44,7 @@ for (const file of walk(ROOT)) {
 if (violations.length > 0) {
   console.error("Legacy backend references found:\n")
   console.error(violations.join("\n\n"))
-  console.error(`\n${violations.length} violation(s). See MIGRACION_NEST_PENDIENTE.md.`)
+  console.error(`\n${violations.length} violation(s). See docs/arquitectura.md#guardas-de-legado.`)
   process.exit(1)
 }
 

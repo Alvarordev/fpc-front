@@ -412,7 +412,6 @@ export function Step5Datos({
     draft.primaryContactSource ??
     (patientIsMinor && callerIsComplete ? "CALLER" : "")
   const secondarySource = draft.secondaryContactSource ?? ""
-  // The patient's own number is kept even when someone else is the contact.
   const patientPhoneRequired =
     selectedPrimarySource === "PATIENT" || !historical
   const hasTemporaryAddress = draft.addresses.length > 1

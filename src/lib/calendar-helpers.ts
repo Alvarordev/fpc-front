@@ -36,7 +36,6 @@ export function formatTimeRange(inicio: string, fin: string): string {
   return `${inicio.slice(0, 5)}–${fin.slice(0, 5)}`
 }
 
-/** Availability timestamps use the same UTC interpretation as the backend. */
 export function isAvailabilitySlotInFuture(
   slot: Pick<AvailabilitySlot, "date" | "startTime">,
   now = new Date(),
@@ -52,14 +51,6 @@ export function formatMonthYear(year: number, month: number): string {
   })
 }
 
-/**
- * Splits a time range into 1-hour slots.
- *
- * Example: splitIntoHourSlots("13:00", "15:00")
- *   → [{ startTime: "13:00:00", endTime: "14:00:00" }, { startTime: "14:00:00", endTime: "15:00:00" }]
- *
- * The backend expects individual 1-hour slots — the frontend is responsible for splitting.
- */
 export function splitIntoHourSlots(
   startTime: string,
   endTime: string,

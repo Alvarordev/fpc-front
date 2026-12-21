@@ -17,11 +17,6 @@ import {
   fixedWaitTimeRecallFrom,
 } from "@/types/wait-time-recall"
 
-/**
- * The historical create and update DTOs are identical except that the update
- * variants accept an `id` to edit an existing record instead of adding one.
- * Intersecting them lets a single payload be reused for POST and PATCH.
- */
 type WithRecordId<T> = T & { id?: string }
 
 type DiagnosisPayload = WithRecordId<
@@ -66,11 +61,8 @@ export interface HistoricalClinicalPayload {
   socialNotes?: SocialNotePayload[]
 }
 
-/** Ids of the records already persisted for the follow-up being edited. */
 export interface HistoricalClinicalRecordIds {
-  /** Existing diagnosis id, keyed by `DiagnosisDraft.draftId`. */
   diagnoses?: Record<string, string>
-  /** Existing treatment id, positional against `drafts.treatments`. */
   treatments?: (string | undefined)[]
   symptomReportId?: string
   nonOncologicalFollowUpId?: string
@@ -93,7 +85,6 @@ function buildDiagnosis(
   draft: DiagnosisDraft,
   existingId?: string,
 ): DiagnosisPayload {
-  // Historical capture never offers in-place corrections of active diagnoses.
   if (draft.mode === "EDIT")
     throw new Error("La carga histórica no admite corregir diagnósticos")
   const waitTimeForDiagnosis = resolveWaitTimeForDiagnosis(draft)
@@ -207,12 +198,6 @@ function buildTreatment(
   }
 }
 
-/**
- * Converts the clinical drafts collected by `ClinicalDataTabs` into the nested
- * clinical fields accepted by the historical follow-up endpoints. Mirrors the
- * sequential `commitDrafts` writes of the operational follow-up screen, but as
- * a single payload the backend persists atomically.
- */
 export function buildHistoricalClinicalPayload({
   drafts,
   patientId,
@@ -222,7 +207,6 @@ export function buildHistoricalClinicalPayload({
   drafts: ClinicalDrafts
   patientId: string
   recordIds?: HistoricalClinicalRecordIds
-  /** Interlocutor ya guardado: al editar sin tocar Contacto se conserva. */
   currentInterlocutorId?: string | null
 }): HistoricalClinicalPayload {
   const payload: HistoricalClinicalPayload = {
@@ -404,10 +388,6 @@ function omitNulls<T extends Record<string, unknown>>(value: T) {
   ) as { [K in keyof T]: Exclude<T[K], null> }
 }
 
-/**
- * Rebuilds the drafts (and the ids needed to update instead of duplicate) from
- * the records the given historical follow-up already produced.
- */
 export function historicalClinicalDraftsFromPatient(
   patient: PatientDetailsResponse | undefined,
   followUpId: string | undefined,

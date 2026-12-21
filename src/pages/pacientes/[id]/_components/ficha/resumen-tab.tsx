@@ -8,10 +8,8 @@ import { ActivityCard, CaseSummaryCard } from "./resumen-activity"
 import { ComorbiditiesCard, DiagnosesCard, TreatmentsCard } from "./resumen-clinical-cards"
 import { ContactCard, InsuranceCard, OriginCard, PersonalDataCard, SocioCard } from "./resumen-data-cards"
 
-// Resumen de la ficha: el caso, lo que pasó, quién es, su salud y su recorrido.
 
 export function ResumenTab({ patient }: { patient: PatientDetailsResponse }) {
-  // El historial completo de cambios de la ficha es solo para admin.
   const isAdmin = useAuthStore((state) => state.user?.role) === "ADMIN"
   return (
     <div className="space-y-4">

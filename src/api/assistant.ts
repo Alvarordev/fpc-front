@@ -7,8 +7,6 @@ export type AssistantMessage =
 export type AssistantSource = components["schemas"]["AssistantSourceDto"]
 export type AssistantConversation =
   components["schemas"]["AssistantConversationResponseDto"]
-export type AssistantConversationSummary =
-  components["schemas"]["AssistantConversationSummaryDto"]
 export type AssistantQuestion = components["schemas"]["AskAssistantDto"]
 
 export type AssistantMode = "DATA" | "DOCUMENTS"

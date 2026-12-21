@@ -38,10 +38,6 @@ function isRowAction(target: EventTarget | null) {
   return target instanceof Element && Boolean(target.closest("button, a, input, textarea, select, [role='menuitem']"))
 }
 
-/**
- * Tabla del sistema de diseño. Paginación en el cliente (25 filas) y orden por
- * columna. La fila entera se abre con clic o con Enter y Espacio.
- */
 export function DataTable<TData>({
   data,
   columns,
@@ -54,7 +50,6 @@ export function DataTable<TData>({
 }: DataTableProps<TData>) {
   "use no memo"
   const [sorting, setSorting] = useState<SortingState>([])
-  // Esta versión del plugin avisa igual con "use no memo". La directiva ya omite el compilador.
   // eslint-disable-next-line react-hooks/incompatible-library -- useReactTable no se puede memoizar
   const table = useReactTable({
     data,

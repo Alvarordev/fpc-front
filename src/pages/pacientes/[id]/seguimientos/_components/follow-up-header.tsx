@@ -16,8 +16,6 @@ import { formatIdentityDocument } from "@/types/identity-document"
 import { usePatientAlerts } from "../../_hooks/use-patient-alerts"
 import { capitalize, formatDate, formatTime, relativeDay } from "../../_lib/ficha-format"
 
-// Cabecera del seguimiento: a quién, para qué, cuándo y en qué estado, con el
-// último contacto y el resumen del caso a mano.
 
 const STATUS_TONES: Record<FollowUp["status"], Tone> = { SCHEDULED: "blue", OVERDUE: "red", COMPLETED: "green", NO_ANSWER: "amber", CANCELLED: "gray" }
 
@@ -39,7 +37,6 @@ export function FollowUpHeader({
   timeline: PatientTimelineEvent[] | undefined
   agentName: string | undefined
   isOpen: boolean
-  /** El seguimiento es de otro agente: se consulta, no se modifica. */
   readOnlyNote: boolean
   onBack: () => void
   onEdit?: () => void

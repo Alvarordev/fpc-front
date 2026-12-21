@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-// Marco común de las pantallas sin sesión: login y recuperación de contraseña.
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted/30 px-4 py-8">

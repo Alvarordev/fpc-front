@@ -4,7 +4,6 @@ import type { useFollowUpDraftStore } from "../_store/follow-up-draft-store"
 
 type Drafts = ReturnType<typeof useFollowUpDraftStore.getState>
 
-/** Lo que se guardará al completar el seguimiento, en frases cortas. */
 export function pendingSummary(drafts: Drafts, notes: string): string[] {
   const items: string[] = []
   if (drafts.contact) items.push(`Contacto por ${followUpTypeLabels[drafts.contact.channel]?.toLowerCase() ?? "llamada"}`)

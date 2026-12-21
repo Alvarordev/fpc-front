@@ -10,10 +10,8 @@ export type ReminderMessage = components["schemas"]["ReminderMessageResponseDto"
 export type ReminderKind = NonNullable<CreateReminderInput["kind"]>
 export type ReminderChannel = NonNullable<CreateReminderInput["channel"]>
 export type ReminderLead = NonNullable<CreateReminderInput["lead"]>
-export type ReminderMedicalAppointmentSummary =
-  components["schemas"]["ReminderMedicalAppointmentSummaryDto"]
 
-export class RemindersApiError extends Error {
+class RemindersApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {
@@ -81,7 +79,6 @@ export const remindersApi = {
     return data
   },
 
-  /** Guarda el texto del correo del recordatorio; null vuelve al sugerido. */
   async setMessage(id: string, text: string | null): Promise<ReminderMessage> {
     const { data, error, response } = await api.PUT("/reminders/{id}/message", {
       params: { path: { id } },

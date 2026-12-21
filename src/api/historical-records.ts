@@ -45,12 +45,6 @@ const ROLE_LABELS: Record<string, string> = {
   VOLUNTEER: "Voluntario",
 }
 
-/**
- * La carga histórica es solo para administradores. Un 403 aquí casi siempre
- * significa que la sesión cambió de cuenta (p. ej. se inició sesión con otro
- * usuario en otra pestaña): se nombra el perfil con el que se está operando en
- * vez del genérico "No tienes permiso".
- */
 function historicalError(
   error: unknown,
   status: number,

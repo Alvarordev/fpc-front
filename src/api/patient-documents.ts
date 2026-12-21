@@ -17,7 +17,7 @@ export type CreatePatientDocumentInput = Omit<
   "file"
 > & { file: File }
 
-export class PatientDocumentsApiError extends Error {
+class PatientDocumentsApiError extends Error {
   readonly status: number
 
   constructor(message: string, status: number, body?: unknown) {

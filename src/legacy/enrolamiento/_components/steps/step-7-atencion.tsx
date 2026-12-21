@@ -195,7 +195,6 @@ export function Step7Atencion({
   const { data: cancerDiagnoses = [], isFetched: cancerDiagnosesFetched } =
     useCatalog("cancer_diagnosis")
   const { data: treatmentTypes = [] } = useCatalog("treatment_type")
-  // Las charlas son un catálogo cerrado en el backend: no se admite texto libre.
   const { data: educationalTalks = [] } = useCatalog("educational_talk")
   const talkItems = catalogSelectItems(educationalTalks)
   const cancerDiagnosisCodes = new Set(
@@ -2726,8 +2725,6 @@ export function Step7Atencion({
 
         <section className="flex flex-col gap-5">
           <SectionHeader icon={Users} title="Servicios de Apoyo" />
-          {/* A historical load may carry the patient's answers even when a
-              relative made the call. */}
           {esDx && (meta.affiliationType === "PATIENT" || historical) && (
             <div className="border-border/60 bg-muted/20 flex flex-col gap-5 rounded-xl border p-4">
               <div className="flex items-start justify-between gap-3">

@@ -188,7 +188,6 @@ function HideSurveyDialog({ survey, onClose }: { survey: Survey; onClose: () => 
 
 type Dialog = { kind: "edit" | "hide"; survey: Survey } | { kind: "create" } | null
 
-/** Historial de un tipo de encuesta del paciente, con corrección y ocultamiento. */
 export function SurveyHistoryModal({
   open,
   onClose,

@@ -3,11 +3,6 @@ import { Combobox } from "@base-ui/react/combobox"
 import { Check, ChevronsUpDown, Search } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-// Select con buscador dentro, para listas largas (hospitales, diagnósticos,
-// tratamientos, especialidades). La búsqueda ignora tildes y mayúsculas y
-// también mira el texto secundario (p. ej. el distrito de un hospital). La
-// primera coincidencia queda resaltada: escribir y pulsar Enter basta.
-
 export type SearchOption = { value: string; label: string; sublabel?: string }
 
 const normalize = (text: string) =>
@@ -36,7 +31,6 @@ export function SearchSelect({
   searchPlaceholder?: string
   emptyMessage?: string
   disabled?: boolean
-  /** Para buscar en el servidor: recibe lo que se escribe. */
   onQueryChange?: (query: string) => void
   loading?: boolean
 }) {
@@ -49,7 +43,6 @@ export function SearchSelect({
     return !term || normalize(`${item.label} ${item.sublabel ?? ""}`).includes(term)
   }
 
-  /** Enter sin opción resaltada elige la primera coincidencia. */
   function onInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key !== "Enter" || popupRef.current?.querySelector("[data-highlighted]")) return
     const first = options.find((o) => matches(o, query))

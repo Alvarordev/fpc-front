@@ -8,10 +8,6 @@ import { compact, fromBool, fromDuration, toBool, toDuration } from "./answers"
 import { TabNote } from "./parts"
 import type { SheetTabProps } from "./sheet-types"
 
-// Datos clínicos: la situación de salud (fase y subcategoría) y los datos
-// generales. Todo va al borrador y se guarda al completar el seguimiento. La
-// carga histórica no pide la situación de salud: se transcribe lo del archivo
-// y la fase sigue la del enrolamiento.
 
 function groups(hasDiagnosis: boolean, historical: boolean): Group[] {
   return [
@@ -67,13 +63,11 @@ export function DatosTab({ drafts, onDraftsChange, details, hasDiagnosis, histor
   const [values, setValues] = useState<Values>(() => initialValues(drafts.details, details))
 
   function answer(id: string, value: string | null) {
-    // Al cambiar de fase, la subcategoría anterior deja de aplicar.
     const next: Values = { ...values, [id]: value, ...(id === "phase" ? { subcategory: patientHealthSubcategoriesByPhase[value as PatientHealthPhase]?.length === 1 ? patientHealthSubcategoriesByPhase[value as PatientHealthPhase][0] : null } : {}) }
     setValues(next)
     onDraftsChange((prev) => ({
       ...prev,
       details: {
-        // Solo si cambió: enviarla sin cambios la fijaría como manual.
         ...(next.subcategory && (next.subcategory !== details?.healthSubcategory || next.phase !== details?.healthPhase)
           ? { healthPhase: next.phase as PatientHealthPhase, healthSubcategory: next.subcategory as PatientHealthSubcategory }
           : {}),

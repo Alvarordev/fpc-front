@@ -197,7 +197,6 @@ function formatJourneyDate(
   value: string,
   kind: PatientCareJourneyEvent["dateKind"],
 ) {
-  // Las fechas de calendario (YYYY-MM-DD) se leen en hora local, no en UTC.
   const formatted = formatDate(value) ?? value
   return kind === "registered" ? `Registrado el ${formatted}` : formatted
 }

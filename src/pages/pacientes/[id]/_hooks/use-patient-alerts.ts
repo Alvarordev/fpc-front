@@ -3,10 +3,6 @@ import { useQuery } from "@tanstack/react-query"
 import { alertsApi, type Alert } from "@/api/alerts"
 import type { PatientDetailsResponse } from "@/api/patients"
 
-/**
- * Open alerts for a patient: REPORTED or IN_REVIEW.
- * The list endpoint filters by patientId.
- */
 export function usePatientAlerts(patient: PatientDetailsResponse | undefined) {
   const { data: allAlerts = [], isLoading } = useQuery({
     queryKey: ["alerts", "patient", patient?.id],

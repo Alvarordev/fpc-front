@@ -5,17 +5,15 @@ type DurationPayload = components["schemas"]["DurationDto"]
 
 type UnspecifiedUnit = Extract<DurationUnit, "DAY" | "WEEK" | "MONTH" | "YEAR">
 
-/** Answer to "¿Recuerda el tiempo de espera?". */
 export type WaitTimeRecall =
   | "REMEMBERS"
   | "DOES_NOT_REMEMBER"
   | "IMMEDIATE"
   | `UNSPECIFIED_${UnspecifiedUnit}`
 
-/** Answers that store a fixed value instead of an amount typed by the agent. */
 export type FixedWaitTimeRecall = Exclude<WaitTimeRecall, "REMEMBERS">
 
-export const WAIT_TIME_IMMEDIATE_LABEL = "Inmediato"
+const WAIT_TIME_IMMEDIATE_LABEL = "Inmediato"
 
 const UNSPECIFIED_LABELS: Record<UnspecifiedUnit, string> = {
   DAY: "No especifica (días)",
@@ -37,10 +35,6 @@ export const WAIT_TIME_RECALL_OPTIONS: Array<{
   { value: "UNSPECIFIED_YEAR", label: UNSPECIFIED_LABELS.YEAR },
 ]
 
-/**
- * Drafts keep `remembers…` for the "Sí recuerda" branch (amount typed or
- * computed from dates) and `waitTimeRecall` for every other answer.
- */
 export function resolveWaitTimeRecall(
   remembers: boolean | undefined,
   recall: FixedWaitTimeRecall | undefined,
@@ -48,7 +42,6 @@ export function resolveWaitTimeRecall(
   return remembers === false ? (recall ?? "DOES_NOT_REMEMBER") : "REMEMBERS"
 }
 
-/** Value sent to the API for an answer that has no typed amount. */
 export function fixedWaitTime(
   recall: FixedWaitTimeRecall | undefined,
 ): DurationPayload | null {
@@ -59,7 +52,6 @@ export function fixedWaitTime(
   return { unit, label: UNSPECIFIED_LABELS[unit] }
 }
 
-/** Recovers the fixed answer from a stored wait time, if it was one. */
 export function fixedWaitTimeRecallFrom(
   duration:
     | { valueMin?: number | null; unit?: string | null; label?: string | null }

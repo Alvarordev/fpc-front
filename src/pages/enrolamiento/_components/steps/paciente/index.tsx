@@ -40,8 +40,6 @@ export function Step5Datos({ embedded = false, historical = false }: { embedded?
     })
   }
 
-  // La carga histórica transcribe la ficha en papel, que lleva la residencia
-  // justo después de la identidad.
   const residence = <ResidenceSection embedded={embedded} values={values} showMissing={gate.showMissing} onChange={onChange} />
 
   function submit(event: FormEvent) {

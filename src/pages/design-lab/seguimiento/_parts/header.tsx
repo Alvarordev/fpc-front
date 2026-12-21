@@ -8,7 +8,6 @@ import { InlineAlert } from "@/components/ds/inline-alert"
 import { capitalize, initials, longDate, relativeDay, weekday, type MockPatient } from "../../_data/mock-patient"
 import { channelLabels, statusLabels, timeOf, type MockFollowUp } from "../_data/mock-follow-up"
 
-// Cabecera del seguimiento: a quién, para qué, cuándo y en qué estado está.
 
 export function FollowUpHeader({ followUp, patient, isOpen }: { followUp: MockFollowUp; patient: MockPatient; isOpen: boolean }) {
   const status = statusLabels[followUp.status]

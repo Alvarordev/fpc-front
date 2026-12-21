@@ -17,16 +17,12 @@ import {
   relativeDay,
 } from "../../_lib/ficha-format"
 
-// Reprogramar un seguimiento. Uno agendado (o sin respuesta) solo cambia de
-// fecha; uno vencido o cancelado se cierra y se crea uno nuevo enlazado.
 
-/** Valor para `datetime-local` en la hora local del navegador. */
 function toLocalInput(date: Date) {
   const pad = (n: number) => String(n).padStart(2, "0")
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-/** Fechas rápidas a la misma hora que la cita original (o 9:00). */
 function presets(followUp: FollowUp) {
   const base = followUp.scheduledAt ? new Date(followUp.scheduledAt) : null
   const at = (days: number) => {
@@ -94,7 +90,6 @@ export function FollowUpRescheduleModal({
   const [pastError, setPastError] = useState(false)
 
   function submit() {
-    // Se valida al enviar: la hora actual no se lee durante el render.
     if (new Date(scheduledAt).getTime() <= Date.now()) return setPastError(true)
     mutation.mutate()
   }
@@ -179,7 +174,6 @@ export function FollowUpRescheduleModal({
   )
 }
 
-/** Aviso de seguimiento vencido o cancelado; el botón Reprogramar está en la cabecera. */
 export function FollowUpReschedulePanel({
   followUp,
   patientId,

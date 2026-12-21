@@ -9,16 +9,10 @@ export type VolunteerFilters = {
   status: VolunteerStatus
 }
 
-export const DEFAULT_VOLUNTEER_FILTERS: VolunteerFilters = {
-  tab: "calendario",
-  search: "",
-  status: "active",
-}
-
 const TABS = new Set<VolunteerTab>(["calendario", "voluntarios", "sepa"])
 const STATUSES = new Set<VolunteerStatus>(["active", "inactive", "all"])
 
-export function fold(value: string) {
+function fold(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
 }
 

@@ -4,7 +4,6 @@ import { DataList } from "@/components/ds/data"
 import { capitalize, shortDate, upcomingFollowUps, weekday, type MockPatient } from "../../_data/mock-patient"
 import type { MockFollowUp } from "../_data/mock-follow-up"
 
-// Lectura del seguimiento cerrado: qué se registró y la situación del paciente.
 
 export function ClinicalGlanceCard({ patient }: { patient: MockPatient }) {
   const chemo = patient.currentTreatments.find((t) => t.progress)

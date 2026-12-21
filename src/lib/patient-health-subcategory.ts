@@ -33,7 +33,6 @@ export const patientHealthSubcategoryPhase: Record<
   CANCER_RULED_OUT: "ANNUAL_CHECKUP",
 }
 
-/** Color de cada subcategoría: fondo suave y punto. Distingue a los pacientes de un vistazo. */
 export const patientHealthSubcategoryColors: Record<
   PatientHealthSubcategory,
   { badge: string; dot: string }
@@ -164,14 +163,6 @@ export const patientHealthSubcategoryOptions: PatientHealthSubcategoryOption[] =
       ],
     },
   ]
-
-export function getPatientHealthSubcategoryOption(
-  value: PatientHealthSubcategory | null | undefined,
-) {
-  return patientHealthSubcategoryOptions.find(
-    (option) => option.value === value,
-  )
-}
 
 export function requiresActiveDiagnosis(
   value: PatientHealthSubcategory | null | undefined,

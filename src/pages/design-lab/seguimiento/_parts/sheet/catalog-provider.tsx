@@ -7,9 +7,6 @@ import { FormModal } from "@/components/ds/form-modal"
 import type { Group, Option } from "@/components/ds/questions"
 import { CATALOGS, DEPARTMENTS, type CatalogKey } from "./config/options"
 
-// Guarda las opciones que se agregan durante el seguimiento y muestra el modal
-// de alta: uno para hospitales (datos de RENIPRESS) y otro para cualquier
-// ítem de catálogo (los mismos campos del diálogo de catálogos actual).
 
 const hospitalGroups: Group[] = [
   {

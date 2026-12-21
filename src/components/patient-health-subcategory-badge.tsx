@@ -8,7 +8,6 @@ import type { PatientHealthSubcategory } from "@/api/patients"
 
 const NEUTRAL = { badge: "bg-zinc-100 text-zinc-600", dot: "bg-zinc-400" }
 
-/** Subcategoría de salud con su color (píldora del sistema de diseño). */
 export function PatientHealthSubcategoryBadge({
   subcategory,
   className,

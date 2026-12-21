@@ -4,16 +4,12 @@ import { cn } from "@/lib/utils";
 import { formatTimeRange } from "@/lib/calendar-helpers";
 import type { AvailabilitySlot } from "@/types";
 
-const TODAY = (() => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-})();
-
 function isTodayDate(date: Date): boolean {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
-  return d.getTime() === TODAY.getTime();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return d.getTime() === today.getTime();
 }
 
 const STATUS_CHIP_STYLES: Record<

@@ -74,7 +74,7 @@ export function AgendaSessionResultDialog({
       const raw = sessionStorage.getItem(storageKey)
       if (raw) return JSON.parse(raw) as FormValues
     } catch {
-      /* ignore corrupt data */
+      return getDefaults()
     }
     return getDefaults()
   }, [appointment, storageKey])
@@ -171,17 +171,17 @@ export function AgendaSessionResultDialog({
     handleOpenChange(false)
   }
 
-  function handleTestSubmit() {
+  async function finishTest() {
     if (savedSessionValues && appointment) {
-      completeMutation.mutate({
-        id: appointment.id,
-        data: savedSessionValues,
-      })
+      try {
+        await completeMutation.mutateAsync({
+          id: appointment.id,
+          data: savedSessionValues,
+        })
+      } catch {
+        return
+      }
     }
-    handleOpenChange(false)
-  }
-
-  function handleTestCancel() {
     handleOpenChange(false)
   }
 
@@ -353,8 +353,8 @@ export function AgendaSessionResultDialog({
             </DialogHeader>
 
             <DistressThermometer
-              onSubmit={handleTestSubmit}
-              onCancel={handleTestCancel}
+              onSubmit={finishTest}
+              onCancel={finishTest}
             />
           </>
         )}

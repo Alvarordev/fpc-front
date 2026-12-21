@@ -29,8 +29,6 @@ export const OPEN_CATALOG_KINDS = [
   "access_barrier",
 ] as const satisfies readonly CatalogKind[]
 
-export type OpenCatalogKind = (typeof OPEN_CATALOG_KINDS)[number]
-
 export const CATALOG_KIND_LABELS: Record<CatalogKind, string> = {
   cancer_stage: "Estadio del cáncer",
   education_level: "Nivel educativo",
@@ -71,7 +69,6 @@ export const CATALOG_KIND_LABELS: Record<CatalogKind, string> = {
   non_oncological_diagnosis: "Diagnóstico no oncológico",
 }
 
-/** Labels as they appear on enrollment / clinical forms, for error copy. */
 export const CATALOG_FORM_FIELD_LABELS: Record<CatalogKind, string> = {
   ...CATALOG_KIND_LABELS,
   entry_source: "Punto de ingreso",
@@ -79,7 +76,7 @@ export const CATALOG_FORM_FIELD_LABELS: Record<CatalogKind, string> = {
   patient_health_phase: "Categorización",
 }
 
-export const PRIORITY_CATALOG_KINDS: CatalogKind[] = [
+const PRIORITY_CATALOG_KINDS: CatalogKind[] = [
   "cancer_diagnosis",
   "cancer_specific_diagnosis",
   "medical_specialty",

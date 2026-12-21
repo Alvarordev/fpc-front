@@ -6,7 +6,7 @@ export const DEFAULT_PERU_PROJECTION = {
   scale: 1680,
 }
 
-export const DEFAULT_MAP_SIZE = {
+const DEFAULT_MAP_SIZE = {
   width: 800,
   height: 600,
 }

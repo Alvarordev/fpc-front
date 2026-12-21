@@ -34,7 +34,7 @@ import {
   historicalClinicalDraftsFromPatient,
 } from "./build-historical-clinical-payload"
 import { HistoricalClinicalSheet } from "../_lib/historical-ui"
-import { useDeleteHistoricalFollowUp } from "./historical-follow-up-delete-dialog"
+import { useDeleteHistoricalFollowUp } from "./use-delete-historical-follow-up"
 import { Field, SelectField } from "./historical-form-fields"
 import {
   FOLLOW_UP_PURPOSE_OPTIONS,
@@ -48,7 +48,7 @@ type FollowUpType = CreateHistoricalFollowUpInput["type"]
 type FollowUpPurpose = CreateHistoricalFollowUpInput["purpose"]
 type FollowUpStatus = CreateHistoricalFollowUpInput["status"]
 
-export interface HistoricalFollowUpInitialValues {
+interface HistoricalFollowUpInitialValues {
   scheduledOn?: string
   completedOn?: string
   agentId?: string
@@ -62,7 +62,6 @@ interface HistoricalFollowUpDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   patientId: string
-  /** When set the dialog edits that follow-up instead of creating a new one. */
   followUpId?: string | null
   initial?: HistoricalFollowUpInitialValues
   onSaved?: (followUp: HistoricalFollowUp) => void
@@ -124,10 +123,6 @@ export function HistoricalFollowUpDialog({
   )
 }
 
-/**
- * Split from the dialog so every field can seed itself from the already
- * resolved record; the dialog only mounts it once the data is available.
- */
 function HistoricalFollowUpForm({
   patientId,
   followUpId,
@@ -189,8 +184,6 @@ function HistoricalFollowUpForm({
     staleTime: 60_000,
   })
 
-  // Seguimiento ya creado en un intento anterior cuyo paso posterior falló
-  // (resultado de búsqueda, derivaciones o baja): reintentar no lo duplica.
   const createdRef = useRef<HistoricalFollowUp | null>(null)
 
   const saveMutation = useMutation({
@@ -199,12 +192,7 @@ function HistoricalFollowUpForm({
       if (!scheduledOn && !completedOn)
         throw new Error("Indica la fecha programada o la fecha de realización")
 
-      // El resultado de la búsqueda se registra con la fecha del seguimiento,
-      // no con la de la carga. Al editar va antes del guardado para que el
-      // diagnóstico no oncológico quede enlazado al evento de descarte.
       const occurredOn = completedOn || scheduledOn
-      // Se valida antes de guardar nada: si fallara después de crear el
-      // seguimiento, quedaría guardado a medias.
       const pendingStatus = drafts.diagnosticStatus
       if (pendingStatus && !pendingStatus.eventId) {
         if (
@@ -212,8 +200,6 @@ function HistoricalFollowUpForm({
           !pendingStatus.diagnosis?.trim()
         )
           throw new Error("Indica el diagnóstico formal")
-        // El estado vigente es el evento más reciente: un resultado fechado
-        // antes del último estado registrado quedaría oculto tras él.
         const current =
           queryClient.getQueryData<PatientDiagnosticStatusEvent | null>([
             "patient-diagnostic-status-current",
@@ -248,7 +234,6 @@ function HistoricalFollowUpForm({
           supportedBySepa: draft.supportedBySepa,
           notes: draft.notes?.trim() || undefined,
         })
-        // Si el guardado falla después, reintentar no repite la transición.
         setDrafts((prev) =>
           prev.diagnosticStatus
             ? {
@@ -270,8 +255,6 @@ function HistoricalFollowUpForm({
       if (dropoutOn && dropoutOn > new Date().toLocaleDateString("en-CA"))
         throw new Error("La fecha de abandono del programa no puede ser futura")
 
-      // El abandono del programa es la baja del paciente, con la fecha real
-      // del hecho. Va al final: deja al paciente inactivo.
       const recordDropout = async (id: string) => {
         if (!dropout) return
         await patientsApi.deactivate(patientId, {
@@ -281,12 +264,9 @@ function HistoricalFollowUpForm({
           reasonDetail: dropout.notes,
           ...(dropout.reason === "DECEASED" ? { deceasedAt: dropoutOn } : {}),
         })
-        // Si algo falla después, reintentar no repite la baja.
         setDrafts((prev) => ({ ...prev, programDropout: undefined }))
       }
 
-      // Las derivaciones sociales se abren con la fecha del seguimiento. Van
-      // antes de la baja, que deja al paciente inactivo.
       const recordReferrals = async (id: string) => {
         await saveSocialReferralDrafts(
           patientId,
@@ -294,7 +274,6 @@ function HistoricalFollowUpForm({
           drafts,
           completedOn || scheduledOn || undefined,
         )
-        // Si algo falla después, reintentar no las duplica.
         setDrafts((prev) => ({
           ...prev,
           socialReferrals: undefined,

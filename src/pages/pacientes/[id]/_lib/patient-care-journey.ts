@@ -10,11 +10,11 @@ import {
   departmentLabelFromValue,
 } from "@/lib/peru-departments"
 
-export type PatientCareJourneyKind = "diagnosis" | "treatment" | "appointment"
+type PatientCareJourneyKind = "diagnosis" | "treatment" | "appointment"
 
-export type PatientCareJourneyDateKind = "clinical" | "registered"
+type PatientCareJourneyDateKind = "clinical" | "registered"
 
-export type PatientCareTreatmentRole = "source" | "receiving"
+type PatientCareTreatmentRole = "source" | "receiving"
 
 export type PatientCareJourneyEvent = {
   id: string

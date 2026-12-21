@@ -7,9 +7,6 @@ import { toneDot, toneSoft, type Tone } from "@/components/ds/tone"
 import { cn } from "@/lib/utils"
 import { formatAgendaTime, toDateKey } from "../_lib/agenda"
 
-// Calendario mensual compartido por la agenda del agente y la del voluntario.
-// En escritorio es una cuadrícula de 7 columnas; en móvil, la lista de días del
-// mes que tienen algo, para no obligar a desplazar una tabla de 760px.
 
 export interface CalendarEntry {
   id: string
@@ -17,7 +14,6 @@ export interface CalendarEntry {
   title: ReactNode
   detail: string
   tone: Tone
-  /** Lo vencido o urgente: se resalta en rojo sin reordenar. */
   urgent?: boolean
   onSelect: () => void
 }

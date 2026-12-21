@@ -92,7 +92,6 @@ export interface EnrollmentDraft {
   secondaryContactEnabled?: boolean
   secondaryContactSource?: EnrollmentContactSource
   secondaryContact: EnrollmentContactDraft
-  /** Further secondary contacts, always registered as new companions. */
   additionalSecondaryContacts: EnrollmentContactDraft[]
   enrollmentMetadata: EnrollmentMetadataDraft
 }
@@ -120,12 +119,9 @@ export function getEnrollmentComments(metadata: EnrollmentMetadataDraft) {
 
 export type EnrollmentDiagnosisDraft = AddDiagnosisRequest & {
   draftId: string
-  /** UI-only; when false the API receives no firstSymptomsDate. */
   remembersFirstSymptomsDate?: boolean
   waitTimeForDiagnosisManuallyEdited?: boolean
-  /** UI-only; when false the API receives the `waitTimeRecall` answer. */
   remembersWaitTimeForDiagnosis?: boolean
-  /** UI-only; answer when the wait time isn't remembered as an amount. */
   waitTimeRecall?: FixedWaitTimeRecall
 }
 
@@ -209,9 +205,6 @@ function normalizeSymptomReport(
     ...(raw ?? {}),
   } as EnrollmentDraft["symptomReport"] & Record<string, unknown>
 
-  // Keep legacy values when a hidden field is absent or cannot be normalized.
-  // Historical drafts must not lose information just because the new form no
-  // longer renders that field.
   for (const field of LEGACY_DURATION_FIELDS) {
     if (!raw || !Object.prototype.hasOwnProperty.call(raw, field)) continue
     const normalizedValue = normalizeDuration(raw[field])
@@ -239,9 +232,6 @@ function normalizeDraft(
     treatment?: LegacyTreatmentDraft
   }
   const raw = draft as RawEnrollmentDraft | undefined
-  // Legacy drafts (persisted before the companion step was expanded) stored the
-  // companion's name/phone as loose strings on enrollmentMetadata — migrate them
-  // into `companion` so in-progress work isn't lost.
   const legacyMeta = raw?.enrollmentMetadata as
     | (EnrollmentDraft["enrollmentMetadata"] & {
         nombreTercero?: string
@@ -537,11 +527,6 @@ interface EnrollmentState {
   setEnrollmentMode: (mode: EnrollmentMode) => void
 }
 
-/*
- * La UI legacy guarda su borrador aparte del wizard nuevo, que sigue usando
- * `fpc-enrollment-draft`. La primera vez recupera de esa clave un borrador
- * histórico a medias (mismo formato, versión 6), para no perderlo al desplegar.
- */
 const LEGACY_DRAFT_KEY = "fpc-historical-enrollment-draft-legacy"
 const SHARED_DRAFT_KEY = "fpc-enrollment-draft"
 
@@ -568,14 +553,14 @@ const legacyDraftStorage = {
     try {
       localStorage.setItem(name, value)
     } catch {
-      // Sin almacenamiento el wizard sigue funcionando, solo sin borrador.
+      return
     }
   },
   removeItem(name: string) {
     try {
       localStorage.removeItem(name)
     } catch {
-      // Igual que arriba.
+      return
     }
   },
 }

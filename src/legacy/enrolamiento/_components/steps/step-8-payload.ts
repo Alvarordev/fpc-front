@@ -16,6 +16,7 @@ import {
   firstTreatmentPayload,
 } from "@/pages/enrolamiento/_utils/first-treatment"
 import type { EnrollmentContactSource } from "@/types"
+import { toLocalDateKey } from "@/lib/local-date"
 
 interface BaseBuildEnrollmentPayloadOptions {
   draft: EnrollmentDraft
@@ -94,7 +95,7 @@ export function buildEnrollmentPayload({
   draft,
   agentId,
   categoriaClinica,
-  today = new Date().toISOString().slice(0, 10),
+  today = toLocalDateKey(),
   historical = false,
   historicalEnrollmentDate,
   historicalFollowUpStatus,

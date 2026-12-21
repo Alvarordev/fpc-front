@@ -6,8 +6,6 @@ import { interruptionReasonLabels } from "../../../_lib/clinical-labels"
 import type { TreatmentDraft } from "../clinical-drafts"
 import { compact, fromBool, fromDuration, fromNumber, text, toBool, toDuration, toInt } from "./answers"
 
-// Preguntas de un tratamiento y de sus medicamentos, y su conversión al
-// borrador que se guarda al completar el seguimiento.
 
 export type Medication = NonNullable<TreatmentDraft["medications"]>[number]
 
@@ -166,7 +164,6 @@ type Source = Pick<
 
 type Nullable<T> = { [K in keyof T]?: T[K] | null }
 
-/** Respuestas a partir de un tratamiento guardado o de un borrador. */
 export function treatmentValues(t: Nullable<Source>): Values {
   return compact({
     diagnosisId: t.diagnosisId,
@@ -202,7 +199,6 @@ export function treatmentValues(t: Nullable<Source>): Values {
 
 export const savedTreatmentValues = (t: PatientTreatment) => ({ ...treatmentValues(t as Nullable<Source>), reason: null })
 
-/** Borrador del tratamiento; devuelve el error en texto si algo no cuadra. */
 export function toTreatment(v: Values, base: Pick<TreatmentDraft, "mode" | "seriesId">, medications: Medication[]): TreatmentDraft | string {
   const hasRecurringFields = showRecurringFields(v)
   const frequency = hasRecurringFields ? toDurationInput(toDuration(v.frequency)) : undefined

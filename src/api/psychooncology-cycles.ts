@@ -5,7 +5,7 @@ import { api } from "./client"
 export type PsychooncologyCycle = components["schemas"]["PsychooncologyCycleResponseDto"]
 export type ClosePsychooncologyCycleInput = components["schemas"]["ClosePsychooncologyCycleDto"]
 
-export class PsychooncologyCyclesApiError extends Error {
+class PsychooncologyCyclesApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {

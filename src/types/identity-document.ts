@@ -19,7 +19,6 @@ export const IDENTITY_DOCUMENT_OPTIONS: Array<{
   { value: "CPP", label: "CPP" },
 ]
 
-/** Keeps only digits, capped at the length the document type allows. */
 export function sanitizeDocumentNumber(
   type: IdentityDocumentType,
   raw: string,
@@ -27,7 +26,6 @@ export function sanitizeDocumentNumber(
   return raw.replace(/\D/g, "").slice(0, IDENTITY_DOCUMENT_DIGITS[type])
 }
 
-/** Error to show for an incomplete number; empty numbers are allowed. */
 export function documentNumberError(
   type: IdentityDocumentType,
   value: string | null | undefined,
@@ -40,7 +38,6 @@ export function documentNumberError(
     : `El ${type} debe tener ${digits} dígitos`
 }
 
-/** "DNI 41061472"; older records without a type show just the number. */
 export function formatIdentityDocument(
   type: IdentityDocumentType | null | undefined,
   number: string,

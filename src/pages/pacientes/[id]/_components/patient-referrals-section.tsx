@@ -16,6 +16,7 @@ import { progress, type Group, type Values } from "@/components/ds/questions"
 import type { Tone } from "@/components/ds/tone"
 import { compact, fromBool } from "../seguimientos/_components/ficha/answers"
 import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
+import { toLocalDateKey } from "@/lib/local-date"
 
 const TYPE_ITEMS: { value: CreateReferralInput["type"]; label: string }[] = [
   { value: "FORMAL", label: "Formal" },
@@ -34,7 +35,7 @@ const statusLabel = Object.fromEntries(STATUS_ITEMS.map((item) => [item.value, i
 const typeLabel = Object.fromEntries(TYPE_ITEMS.map((item) => [item.value, item.label]))
 
 function today() {
-  return new Date().toISOString().slice(0, 10)
+  return toLocalDateKey()
 }
 
 function centerName(center: Referral["originHealthCenter"]) {

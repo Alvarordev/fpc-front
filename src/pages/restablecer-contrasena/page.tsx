@@ -8,7 +8,6 @@ import { authApi } from "@/api/auth";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { clearAccessToken } from "@/lib/auth-session";
 import { useAuthStore } from "@/store/auth-store";
 import { AuthShell } from "@/pages/login/_components/auth-shell";
 import { BackToLogin } from "@/pages/recuperar-contrasena/page";
@@ -41,9 +40,7 @@ export function ResetPasswordPage() {
   const reset = useMutation({
     mutationFn: (values: FormValues) => authApi.resetPassword(token, values.password),
     onSuccess: () => {
-      // El backend cerró todas las sesiones; se limpia también la de este navegador.
-      clearAccessToken();
-      useAuthStore.setState({ user: null, isLoading: false });
+      useAuthStore.getState().clearSession();
     },
   });
   const {

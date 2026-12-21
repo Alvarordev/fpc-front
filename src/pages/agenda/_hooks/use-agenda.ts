@@ -2,10 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { psychooncologyAppointmentsApi, type PsychooncologyAppointment } from "@/api/psychooncology-appointments";
 import { patientsApi, type PatientDetailsResponse } from "@/api/patients";
 
-/**
- * Fetches all psychooncology appointments for a volunteer
- * and resolves patient names by fetching each patient individually.
- */
 export function useAgenda(volunteerId: string | undefined) {
   const appointmentsQuery = useQuery({
     queryKey: ["agenda", volunteerId],
@@ -17,7 +13,6 @@ export function useAgenda(volunteerId: string | undefined) {
   const appointments: PsychooncologyAppointment[] =
     appointmentsQuery.data ?? [];
 
-  // Extract unique patient IDs from appointments
   const patientIds = [
     ...new Set(appointments.map((a) => a.patientId)),
   ];

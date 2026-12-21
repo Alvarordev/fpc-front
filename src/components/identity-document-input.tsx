@@ -23,7 +23,6 @@ interface IdentityDocumentInputProps {
   className?: string
 }
 
-/** Document type plus its number, limited to the digits the type allows. */
 export function IdentityDocumentInput({
   type,
   number,

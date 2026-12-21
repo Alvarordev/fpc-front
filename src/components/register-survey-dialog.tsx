@@ -14,16 +14,11 @@ import {
   SURVEY_TYPE_LABELS,
 } from "@/lib/survey-labels"
 
-/** YYYY-MM-DD en hora local, para el campo de fecha. */
 function toDateInput(value: Date) {
   const pad = (n: number) => String(n).padStart(2, "0")
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`
 }
 
-/**
- * La fecha elegida como instante. Si es hoy se guarda la hora actual; si no,
- * el mediodía local, para que no cambie de día por la zona horaria.
- */
 function toAnsweredAt(date: string) {
   if (date === toDateInput(new Date())) return new Date().toISOString()
   return new Date(`${date}T12:00:00`).toISOString()
@@ -31,10 +26,6 @@ function toAnsweredAt(date: string) {
 
 const isNavigation = is("type", "SEPA_NAVIGATION")
 
-/**
- * Registra una encuesta o, con `survey`, corrige una ya registrada. El tipo y el
- * paciente no cambian al corregir; el backend guarda quién lo hizo.
- */
 export function RegisterSurveyDialog({
   open,
   onOpenChange,
@@ -50,7 +41,6 @@ export function RegisterSurveyDialog({
   patients?: { id: string; name: string }[]
   defaultType?: SurveyType
   lockType?: boolean
-  /** Encuesta a corregir. */
   survey?: Survey
 }) {
   const queryClient = useQueryClient()

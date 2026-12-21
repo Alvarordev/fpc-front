@@ -1,6 +1,7 @@
 import { create } from "zustand"
 import { authApi } from "@/api/auth"
 import { api } from "@/api/client"
+import { queryClient } from "@/lib/query-client"
 import {
   clearAccessToken,
   decodeAccessToken,
@@ -32,7 +33,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   user: null,
   isLoading: true,
 
-  // No activa isLoading: GuestGuard desmontaría el formulario y se perdería el error.
   login: async (credentials) => {
     const user = await authApi.login(credentials)
     set({ user, isLoading: false })
@@ -69,17 +69,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   logout: async () => {
-    try {
-      await authApi.logout()
-    } catch {
-      // Clear local state even if the server is unreachable.
-    } finally {
-      get().clearSession()
-    }
+    await authApi.logout().catch(() => undefined)
+    get().clearSession()
   },
 
   clearSession: () => {
     clearAccessToken()
+    queryClient.clear()
     set({ user: null, isLoading: false })
   },
 
@@ -95,10 +91,6 @@ registerAuthExpiredHandler(() => {
   useAuthStore.getState().clearSession()
 })
 
-// Si la sesión cambió de cuenta o de rol (rol editado, o login con otra cuenta
-// en otra pestaña), el usuario en memoria quedaba con el del inicio de sesión:
-// el front seguía mostrando pantallas que el backend ya rechaza con 403. Se
-// recarga el perfil para que los RoleGuard reaccionen.
 let syncingUser = false
 registerTokenRefreshedHandler((token) => {
   const { user } = useAuthStore.getState()
@@ -109,8 +101,6 @@ registerTokenRefreshedHandler((token) => {
   api
     .GET("/users/me")
     .then(({ data }) => {
-      // Puede ser otra cuenta: la cookie de renovación es compartida entre
-      // pestañas, así que un login en otra pestaña cambia la sesión de esta.
       if (data && useAuthStore.getState().user)
         useAuthStore.getState().setUser(data as User)
     })

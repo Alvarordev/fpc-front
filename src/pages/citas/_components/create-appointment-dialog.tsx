@@ -22,9 +22,11 @@ import {
 } from "@/components/ui/searchable-select"
 import {
   MedicalAppointmentFields,
-  resolveSpecialty,
   type MedicalAppointmentFieldsValue,
 } from "@/components/medical-appointment-fields"
+import {
+  resolveSpecialty,
+} from "@/components/medical-appointment-fields-utils"
 import { usePatients } from "@/pages/pacientes/_hooks/use-patients"
 import { useCreateMedicalAppointment } from "../_hooks/use-medical-appointments"
 

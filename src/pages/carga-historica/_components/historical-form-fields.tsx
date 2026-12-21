@@ -29,10 +29,6 @@ export function Field({
   )
 }
 
-/**
- * `items` is passed to the Select root so the trigger can resolve the label of
- * a preselected value before the popup has ever been opened.
- */
 export function SelectField({
   label,
   value,

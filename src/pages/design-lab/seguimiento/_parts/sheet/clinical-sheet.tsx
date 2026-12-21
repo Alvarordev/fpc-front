@@ -22,9 +22,6 @@ import { QuestionForm } from "@/components/ds/question-form"
 import type { Group, Values } from "@/components/ds/questions"
 import { RecordSection, type PendingKind, type PendingRecord } from "@/components/ds/record-section"
 
-// Ficha clínica del seguimiento: las 9 secciones de la pantalla actual con
-// todas sus preguntas. Las respuestas se comparten entre pestañas (la fase de
-// salud decide qué se pregunta en Síntomas) y nada se guarda hasta completar.
 
 const TABS = [
   { id: "datos", label: "Datos clínicos" },
@@ -40,7 +37,6 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"]
 
-/** Cambio pendiente de la ficha: un registro por guardar más la pestaña y sección donde va. */
 type PendingChange = PendingRecord & { tab: string; section: string }
 
 type ModalSpec = {

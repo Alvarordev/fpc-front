@@ -40,8 +40,6 @@ import {
 } from "./summary"
 import { AcompanantesTab, DocumentosTab, FollowUpItem, PsicoTab, RecordatoriosTab } from "./tabs"
 
-// Síntesis: la cabecera y la tipografía de Tablero con las pestañas de gestión
-// de Lienzo. Un solo fondo; las secciones se eligen con pestañas deslizantes.
 
 export function SintesisStyle({ patient, state, initialTab = "resumen" }: { patient: MockPatient; state: LabState; initialTab?: TabId }) {
   const [tab, setTab] = useState<TabId>(initialTab)
@@ -158,8 +156,6 @@ function Seguimiento({ patient }: { patient: MockPatient }) {
       </Card>
     )
   }
-  // Orden cronológico único, de la fecha más lejana a la más antigua: el de hoy
-  // queda en su lugar y se distingue por el resaltado, no por la posición.
   const all = [...patient.followUps].sort((a, b) => b.date.localeCompare(a.date))
   const matches = (id: Filter) =>
     all.filter((f) => {

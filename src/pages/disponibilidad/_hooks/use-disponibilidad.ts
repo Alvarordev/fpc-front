@@ -3,13 +3,6 @@ import { volunteersApi } from "@/api/volunteers";
 import { toast } from "sonner";
 import type { CreateAvailabilityInput, VolunteerAvailability } from "@/api/volunteers";
 
-/**
- * Fetches the current volunteer's availability slots.
- *
- * NOTE: The backend currently restricts POST/PUT/DELETE availability endpoints
- * to ADMIN role. These mutations will fail with 403 if called by a VOLUNTEER.
- * The backend must be updated to allow volunteers to manage their own slots.
- */
 
 export function useMySlots(volunteerId: string | undefined) {
   return useQuery({
@@ -31,7 +24,6 @@ export function useCreateSlot(volunteerId: string) {
       });
       queryClient.invalidateQueries({ queryKey: ["allSlots"] });
     },
-    // Toast is handled by the caller (form) to avoid multiple toasts for bulk
   });
 }
 

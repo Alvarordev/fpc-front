@@ -2,11 +2,6 @@ import { Plus } from "lucide-react"
 import { SelectField } from "./form"
 import { SearchSelect, type SearchOption } from "./search-select"
 
-/**
- * Selector de un catálogo editable (o de hospitales) con el botón para agregar
- * una opción nueva al lado. Toda lista que el usuario puede ampliar va con este
- * componente: así nunca queda bloqueado por una opción que falta.
- */
 export function CatalogPicker({
   id,
   value,
@@ -24,11 +19,8 @@ export function CatalogPicker({
   value: string | null
   onChange: (value: string) => void
   options: SearchOption[]
-  /** Listas largas: hospitales, diagnósticos, tratamientos, especialidades. */
   searchable?: boolean
-  /** Ej. "Agregar especialidad". Se usa como etiqueta accesible y tooltip. */
   addLabel: string
-  /** Sin `onAdd` no se muestra el botón (el usuario no puede ampliar este catálogo). */
   onAdd?: () => void
   placeholder?: string
   disabled?: boolean

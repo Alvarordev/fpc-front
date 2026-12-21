@@ -27,7 +27,6 @@ import HistoricalEnrollmentPage from "@/pages/carga-historica/new/page"
 import TicketsPage from "@/pages/tickets/page"
 import HistoricalPatientPage from "@/pages/carga-historica/pacientes/[id]/page"
 
-// Laboratorio de diseño: solo en desarrollo, sin sesión ni roles.
 const devRoutes = import.meta.env.DEV
   ? [
       {
@@ -65,7 +64,6 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    // Sin guard: el enlace del correo debe abrir aunque haya una sesión iniciada.
     path: "/restablecer-contrasena",
     element: <ResetPasswordPage />,
   },

@@ -1,8 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom"
 import { cn } from "@/lib/utils"
 
-// Marco común de los laboratorios: barra superior con la pantalla, los
-// selectores de cada laboratorio y la opción de simular el menú lateral.
 
 const SCREENS = [
   { path: "/lab/paciente", label: "Ficha del paciente" },

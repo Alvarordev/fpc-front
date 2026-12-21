@@ -14,7 +14,7 @@ function isCatalogKind(value: string): value is CatalogKind {
   return value in CATALOG_KIND_LABELS
 }
 
-export function catalogFormFieldLabel(kind: CatalogKind): string {
+function catalogFormFieldLabel(kind: CatalogKind): string {
   return CATALOG_FORM_FIELD_LABELS[kind]
 }
 

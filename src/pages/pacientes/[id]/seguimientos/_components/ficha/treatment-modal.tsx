@@ -11,8 +11,6 @@ import { RemoveButton } from "@/components/ds/record-section"
 import type { TreatmentDraft } from "../clinical-drafts"
 import { DOSE_UNITS, medicationGroups, medicationValues, toMedication, toTreatment, treatmentGroups, type Medication } from "./treatment-config"
 
-// Modal de un tratamiento: sus preguntas y la lista de medicamentos, que se
-// agregan o editan en un modal propio.
 
 export type TreatmentModalSpec = {
   title: string
@@ -36,7 +34,6 @@ export function TreatmentModal({
   diagnoses: Option[]
   footnote?: string
   submitLabel?: string
-  /** Mientras se guarda: bloquea el envío y el cierre. */
   pending?: boolean
   onClose: () => void
   onSave: (draft: TreatmentDraft) => void

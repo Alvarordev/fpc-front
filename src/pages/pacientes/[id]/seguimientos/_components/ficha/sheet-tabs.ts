@@ -1,6 +1,5 @@
 import type { ClinicalDrafts } from "../clinical-drafts"
 
-/** Pestañas de la ficha clínica y cuándo tienen cambios por guardar. */
 export const SHEET_TABS = [
   { id: "datos", label: "Datos clínicos", changed: (d: ClinicalDrafts) => Boolean(d.details) },
   { id: "sintomas", label: "Síntomas", changed: (d: ClinicalDrafts) => Boolean(d.symptomReport || d.diagnosticStatus) },
@@ -16,5 +15,4 @@ export const SHEET_TABS = [
 
 export type SheetTabId = (typeof SHEET_TABS)[number]["id"]
 
-/** Nombres de las pestañas con cambios, en el orden de la ficha. */
 export const changedTabs = (drafts: ClinicalDrafts) => SHEET_TABS.filter((t) => t.changed(drafts)).map((t) => t.label)

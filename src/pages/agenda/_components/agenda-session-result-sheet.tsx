@@ -77,7 +77,7 @@ export function AgendaSessionResultSheet({
       const raw = sessionStorage.getItem(storageKey)
       if (raw) return JSON.parse(raw) as FormValues
     } catch {
-      /* ignore corrupt data */
+      return getDefaults()
     }
     return getDefaults()
   }, [appointment, storageKey])
@@ -93,14 +93,12 @@ export function AgendaSessionResultSheet({
     defaultValues: getDefaults(),
   })
 
-  // Save draft to sessionStorage on every change
   const watchedValues = watch()
   useEffect(() => {
     if (!appointment || !open) return
     sessionStorage.setItem(storageKey, JSON.stringify(watchedValues))
   }, [watchedValues, appointment, open, storageKey])
 
-  // Restore draft when opening
   useEffect(() => {
     if (open && appointment) {
       reset(loadDraft())
@@ -185,17 +183,17 @@ export function AgendaSessionResultSheet({
     handleOpenChange(false)
   }
 
-  function handleTestSubmit() {
+  async function finishTest() {
     if (savedSessionValues && appointment) {
-      completeMutation.mutate({
-        id: appointment.id,
-        data: savedSessionValues,
-      })
+      try {
+        await completeMutation.mutateAsync({
+          id: appointment.id,
+          data: savedSessionValues,
+        })
+      } catch {
+        return
+      }
     }
-    handleOpenChange(false)
-  }
-
-  function handleTestCancel() {
     handleOpenChange(false)
   }
 
@@ -233,7 +231,6 @@ export function AgendaSessionResultSheet({
               className="flex min-h-0 flex-1 flex-col"
             >
               <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-                {/* Outcome selector */}
                 <div className="space-y-2">
                   <Label className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
                     ¿El paciente asistió?
@@ -264,10 +261,8 @@ export function AgendaSessionResultSheet({
                   />
                 </div>
 
-                {/* Completion fields — only when patient attended */}
                 {isCompleting && (
                   <>
-                    {/* ── Test toggle — visible at the top ── */}
                     <Controller
                       name="showTest"
                       control={control}
@@ -396,8 +391,8 @@ export function AgendaSessionResultSheet({
             </SheetHeader>
 
             <DistressThermometer
-              onSubmit={handleTestSubmit}
-              onCancel={handleTestCancel}
+              onSubmit={finishTest}
+              onCancel={finishTest}
             />
           </>
         )}

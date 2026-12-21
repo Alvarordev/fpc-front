@@ -1,6 +1,5 @@
 import type { Tone } from "@/components/ds/tone"
 
-/** Situación de una línea de tratamiento, con su etiqueta y tono. */
 export const SITUATION: Record<string, { label: string; tone: Tone }> = {
   EN_PROCESO: { label: "En curso", tone: "blue" },
   EN_ESPERA: { label: "En espera", tone: "amber" },

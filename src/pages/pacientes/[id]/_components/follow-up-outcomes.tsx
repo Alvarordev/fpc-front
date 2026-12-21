@@ -6,8 +6,6 @@ import { ToneIcon } from "@/components/ds/icon"
 import type { Tone } from "@/components/ds/tone"
 import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
 
-// Lo que se registró al completar un seguimiento. Diagnósticos y tratamientos
-// abren su detalle.
 
 const OUTCOMES: Record<PatientTimelineOutcome["type"], { icon: LucideIcon; tone: Tone }> = {
   DIAGNOSIS: { icon: Stethoscope, tone: "violet" },

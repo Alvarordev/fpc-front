@@ -196,7 +196,6 @@ export function PsicoTab({ pacienteId, patientName }: PsicoTabProps) {
       queryClient.invalidateQueries({
         queryKey: ["patient-timeline", pacienteId],
       }),
-      // El panel del ciclo cuenta las sesiones agendadas y realizadas.
       queryClient.invalidateQueries({
         queryKey: ["psychooncology-cycles", pacienteId],
       }),

@@ -10,12 +10,10 @@ export interface ImageDraft {
   previewUrl: string
 }
 
-/** Imágenes elegidas antes de enviar, con su previsualización y su error. */
 export function useImageDrafts() {
   const [images, setImages] = useState<ImageDraft[]>([])
   const [error, setError] = useState("")
 
-  // Libera las previsualizaciones si el componente se desmonta con imágenes.
   const imagesRef = useRef(images)
   useEffect(() => {
     imagesRef.current = images
@@ -47,7 +45,6 @@ export function useImageDrafts() {
     setError("")
   }
 
-  /** Para `onPaste` de un contenedor: toma las imágenes pegadas con Ctrl + V. */
   function onPaste(event: React.ClipboardEvent) {
     const files = Array.from(event.clipboardData.files)
     if (files.length > 0) {

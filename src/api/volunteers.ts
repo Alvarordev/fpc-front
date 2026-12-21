@@ -23,7 +23,7 @@ export type RecurringAvailability =
 export type RemoveRecurrence =
   components["schemas"]["RemoveRecurrenceResponseDto"]
 
-export class VolunteersApiError extends Error {
+class VolunteersApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {

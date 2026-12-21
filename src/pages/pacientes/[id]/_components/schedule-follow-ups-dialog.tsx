@@ -9,8 +9,6 @@ import type { Group, Values } from "@/components/ds/questions"
 import { followUpPurposeLabels, followUpTypeLabels } from "@/lib/follow-up-labels"
 import { getLocalDateValue, type ScheduleFollowUpFormValues } from "./schedule-follow-up-schema"
 
-// Planificar varios seguimientos de una vez: cada uno en su bloque, con la
-// opción de duplicarlo para repetir canal y motivo en otra fecha.
 
 interface ScheduleFollowUpsDialogProps {
   open: boolean
@@ -25,7 +23,6 @@ const options = (labels: Record<string, string>) => Object.entries(labels).map((
 
 const rowGroups: Group[] = [
   {
-    // Sin título: el bloque ya lleva el número y la fecha.
     title: "",
     questions: [
       { id: "date", label: "Fecha", type: "date", required: true },

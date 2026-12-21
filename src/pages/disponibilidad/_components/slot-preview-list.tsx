@@ -29,10 +29,6 @@ interface SlotPreviewListProps {
   slots: BulkSlotPayload[];
 }
 
-/**
- * Renders a compact preview list of slots to be created,
- * showing date + time range for each.
- */
 export function SlotPreviewList({ slots }: SlotPreviewListProps) {
   if (slots.length === 0) return null;
 

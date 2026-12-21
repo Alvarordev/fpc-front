@@ -6,7 +6,6 @@ import { LienzoStyle } from "./_styles/lienzo"
 import { TableroStyle } from "./_styles/tablero"
 import { SintesisStyle } from "./_styles/sintesis"
 
-// Laboratorio de diseño de la ficha del paciente. Solo se registra en desarrollo.
 
 const STYLES = [
   { id: "sintesis", label: "Síntesis", title: "Cabecera y tipografía de Tablero con las pestañas de Lienzo", Component: SintesisStyle },

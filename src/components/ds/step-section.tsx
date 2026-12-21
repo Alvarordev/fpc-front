@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils"
 
-/** Paso de un flujo que sí es secuencia. El número se pone verde al cumplirse. */
 export function StepSection({ n, title, done, children }: { n: number; title: string; done?: boolean; children: React.ReactNode }) {
   return (
     <section className="space-y-3">

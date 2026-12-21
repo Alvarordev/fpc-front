@@ -22,8 +22,6 @@ import type { ScheduleFollowUpFormValues } from "./schedule-follow-up-schema"
 import { ScheduleFollowUpsDialog } from "./schedule-follow-ups-dialog"
 import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
-// Seguimientos del paciente: una sola lista en orden cronológico con filtros.
-// Lo de hoy se resalta en su lugar; cada tarjeta abre el seguimiento.
 
 const STATUS_TONE: Record<FollowUp["status"], Tone> = { SCHEDULED: "blue", OVERDUE: "red", COMPLETED: "green", NO_ANSWER: "amber", CANCELLED: "gray" }
 
@@ -38,11 +36,6 @@ type Filter = (typeof FILTERS)[number]["id"]
 
 const isOpen = (f: FollowUp) => f.status === "SCHEDULED" || f.status === "OVERDUE"
 const dateOf = (f: FollowUp) => f.completedAt ?? f.completedOn ?? f.scheduledAt ?? f.scheduledOn ?? f.createdAt
-/**
- * Cuándo se habló (o se intentó) con el paciente. Un No contestó no tiene fecha de
- * realización: vale su último intento. Uno histórico ocurrió en su fecha
- * programada (ya pasada); uno operativo sin intentos, cuando se cerró.
- */
 const contactDateOf = (f: FollowUp) => {
   if (f.completedAt ?? f.completedOn) return (f.completedAt ?? f.completedOn)!
   if (f.status !== "NO_ANSWER") return dateOf(f)
@@ -74,7 +67,6 @@ export function SeguimientoTab({ pacienteId }: { pacienteId: string }) {
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const [filter, setFilter] = useState<Filter>("todos")
 
-  // "Agendar seguimiento" de la cabecera llega con ?agendar=1.
   const requested = canManage && searchParams.get("agendar") === "1"
   const dialogOpen = scheduleOpen || requested
   function setDialogOpen(open: boolean) {
@@ -87,7 +79,6 @@ export function SeguimientoTab({ pacienteId }: { pacienteId: string }) {
   }
 
   const followUpsQuery = useQuery({ queryKey: ["patient-follow-ups", pacienteId], queryFn: () => followUpsApi.list({ patientId: pacienteId }) })
-  // La lista de agentes se carga aunque no pueda editar: cada tarjeta dice quién tiene el seguimiento.
   const readsAgents = requiresAgentSelection || user?.role === "AGENT"
   const agentsQuery = useQuery({ queryKey: ["agents"], queryFn: agentsApi.list, enabled: readsAgents, staleTime: 60_000 })
   const companionsQuery = useQuery({ queryKey: ["patient-companions", pacienteId], queryFn: () => patientsApi.companions(pacienteId), staleTime: 30_000 })

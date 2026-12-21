@@ -50,7 +50,6 @@ it("guarda ambas respuestas y recupera la selección del borrador", async () => 
   await user.click(await screen.findByRole("option", { name: "Mioma uterino" }))
   await user.click(screen.getByRole("checkbox", { name: "Posible diagnóstico" }))
   await user.type(screen.getByRole("textbox", { name: /Posible diagnóstico oncológico/ }), "Posible melanoma")
-  // Cada diagnóstico pide su fecha del hecho.
   expect(screen.getAllByText(/Fecha del hecho/)).toHaveLength(2)
   expect(useEnrollmentStore.getState().draft.symptomReport).toMatchObject({
     nonOncologicalDiagnosis: "MIOMA_UTERINO",

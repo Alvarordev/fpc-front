@@ -2,10 +2,8 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { HospitalFormModal } from "@/pages/hospitales/_components/hospital-form-modal"
 import { Building2, Plus, Stethoscope } from "lucide-react"
-import type { CatalogItem } from "@/api/catalogs"
 import { CatalogSelect, CatalogValue } from "@/components/catalog-select"
 import { HealthCenterCombobox } from "@/components/health-center-combobox"
-import { catalogLabel } from "@/hooks/use-catalog"
 
 export interface MedicalAppointmentFieldsValue {
   specialty: string
@@ -18,19 +16,6 @@ interface MedicalAppointmentFieldsProps {
   onChange: (value: MedicalAppointmentFieldsValue) => void
   specialtyReadOnly?: boolean
   disabled?: boolean
-}
-
-export function resolveSpecialty(value: MedicalAppointmentFieldsValue): string {
-  return value.specialty.trim()
-}
-
-export function resolveSpecialtyLabel(
-  items: CatalogItem[],
-  value: MedicalAppointmentFieldsValue,
-): string {
-  const code = value.specialty.trim()
-  if (!code) return ""
-  return catalogLabel(items, code)
 }
 
 export function MedicalAppointmentFields({

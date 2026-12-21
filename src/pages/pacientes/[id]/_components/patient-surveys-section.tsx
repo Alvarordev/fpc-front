@@ -22,10 +22,6 @@ const SURVEY_ORDER: SurveyType[] = ["ENROLLMENT", "THREE_MONTHS", "SEPA_NAVIGATI
 
 const formatDate = (value: string) => new Date(value).toLocaleDateString("es-PE")
 
-/**
- * Una fila por tipo de encuesta que el paciente respondió o que le toca
- * responder. Al abrirla se ve su historial, donde se corrige u oculta.
- */
 export function PatientSurveysSection({
   patientId,
   enabled = true,

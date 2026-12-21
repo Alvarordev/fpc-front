@@ -20,7 +20,7 @@ export const DEFAULT_HOSPITAL_FILTERS: HospitalFilters = {
 
 const STATUSES = new Set<HospitalStatus>(["active", "inactive", "all"])
 
-export function fold(value: string) {
+function fold(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
 }
 

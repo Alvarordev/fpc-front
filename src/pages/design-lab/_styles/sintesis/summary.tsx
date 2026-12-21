@@ -8,9 +8,6 @@ import { AiMark } from "@/components/ds/icon"
 import { Bar } from "@/components/ds/progress"
 import { longDate, referralStatus, relativeDay, shortDate, type MockPatient } from "../../_data/mock-patient"
 
-// Bloques del Resumen que se consultan: texto etiqueta/valor, sin íconos ni
-// tarjetas internas que compitan por la vista. Los registros que se abren
-// (derivaciones) sí usan `Item`.
 
 function yesNo(value: boolean | null) {
   return value === null ? "Sin registrar" : value ? "Sí" : "No"

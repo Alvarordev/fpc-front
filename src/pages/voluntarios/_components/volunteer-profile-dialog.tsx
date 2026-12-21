@@ -16,6 +16,7 @@ import { boolToYes, userEditGroups, yesToBool } from "@/lib/user-questions"
 import { formatCommitmentDate } from "@/lib/volunteer-commitment"
 import { volunteerName } from "../_lib/volunteer-filters"
 import { useVolunteerCalendar } from "../_hooks/use-volunteers"
+import { toLocalDateKey } from "@/lib/local-date"
 
 export function VolunteerProfileDialog({
   volunteer,
@@ -31,8 +32,8 @@ export function VolunteerProfileDialog({
   const range = useMemo(() => {
     const now = new Date()
     return {
-      from: new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10),
-      to: new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10),
+      from: toLocalDateKey(new Date(now.getFullYear(), now.getMonth(), 1)),
+      to: toLocalDateKey(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
     }
   }, [])
   const calendar = useVolunteerCalendar(range.from, range.to)

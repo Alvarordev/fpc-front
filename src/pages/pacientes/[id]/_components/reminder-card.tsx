@@ -14,7 +14,6 @@ import { ReminderDeliveryActions } from "@/components/reminder-delivery-actions"
 import { reminderChannelLabels, reminderDeliveryLabels, reminderLeadLabels } from "@/lib/reminder-labels"
 import { capitalize, daysFromToday, formatDate, formatTime, relativeDay } from "../_lib/ficha-format"
 
-// Recordatorio de un paciente: qué, cuándo, dónde y si el aviso salió.
 
 const STATUS: Record<Reminder["status"], { label: string; tone: Tone }> = {
   PENDING: { label: "Pendiente", tone: "amber" },
@@ -44,7 +43,6 @@ export function ReminderCard({
   onEdit: (reminder: Reminder) => void
   onComplete: (reminder: Reminder) => void
   onDismiss: (reminder: Reminder) => void
-  /** Abre el detalle (recordatorios ya cerrados). */
   onOpen?: (reminder: Reminder) => void
 }) {
   const due = reminder.dueAt ?? (reminder.dueOn ? `${reminder.dueOn}T12:00:00` : null)
@@ -106,7 +104,6 @@ export function ReminderCard({
 
 const dateTime = (value: string | null | undefined) => (value ? `${formatDate(value)}, ${formatTime(value)}` : null)
 
-/** Detalle de un recordatorio: qué se recordó, cómo se cerró y qué texto recibió el paciente. */
 export function ReminderDetailModal({ reminder, onClose }: { reminder: Reminder; onClose: () => void }) {
   const appointment = reminder.medicalAppointment
   const message = useQuery({ queryKey: ["reminder-message", reminder.id], queryFn: () => remindersApi.message(reminder.id) })
@@ -148,7 +145,6 @@ export function ReminderDetailModal({ reminder, onClose }: { reminder: Reminder;
             ["Anticipación", reminder.lead ? reminderLeadLabels[reminder.lead] : null],
             [
               "Envío",
-              // Cerrado sin enviar: ya no está "pendiente", simplemente no salió.
               reminder.status !== "PENDING" && reminder.deliveryStatus === "PENDING" ? (
                 "No se envió"
               ) : (

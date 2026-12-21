@@ -3,11 +3,6 @@ import { Chip } from "@/components/ds/badge"
 import { Card } from "@/components/ds/card"
 import { cn } from "@/lib/utils"
 
-/**
- * Tarjeta de sección del dashboard sobre la `Card` del sistema de diseño: el
- * título de 15px, la descripción y, a la derecha, el alcance (flujo o estado)
- * junto a la acción de la sección.
- */
 export function DashboardSection({
   title,
   hint,
@@ -42,7 +37,6 @@ export function DashboardSection({
   )
 }
 
-/** Flujo: eventos con fecha dentro del periodo. Estado: foto al cierre. */
 export function ScopeBadge({ kind }: { kind: "flujo" | "estado" }) {
   return (
     <span

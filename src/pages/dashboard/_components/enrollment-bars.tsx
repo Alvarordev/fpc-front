@@ -69,14 +69,12 @@ function formatBucket(value: string, granularity: "day" | "month") {
   if (granularity === "day") {
     const [year, month, day] = value.split("-").map(Number)
     if (!year || !month || !day) return value
-    // Un rango puede cruzar meses: "3 mar" en vez de solo "3".
     return new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short" }).format(
       new Date(year, month - 1, day),
     )
   }
   const [year, month] = value.split("-").map(Number)
   if (!year || !month) return value
-  // Un rango puede cruzar años: "ene 2025".
   return new Intl.DateTimeFormat("es-PE", { month: "short", year: "numeric" }).format(
     new Date(year, month - 1, 1),
   )

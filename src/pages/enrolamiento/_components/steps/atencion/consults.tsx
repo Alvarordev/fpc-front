@@ -7,11 +7,6 @@ import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
 import { useEnrollmentStore, type EnrollmentAppointmentDraft, type EnrollmentDiagnosisDraft } from "../../../_store/enrollment-store"
 import { SectionBlock } from "../section-block"
 
-// Las consultas médicas se registran por diagnóstico: un paciente puede llegar
-// al enrolamiento con un segundo diagnóstico oncológico y atenderse por cada uno
-// por separado. Con varios diagnósticos, unas pestañas eligen cuál se está
-// registrando y muestran cuáles faltan. Cada pregunta lleva el id
-// `<draftId del diagnóstico>:<campo>`.
 
 type Field = "attends" | "center" | "lastDate" | "specialty" | "nextDate" | "nextSpecialty" | "difficulties" | "absentNote"
 
@@ -24,7 +19,6 @@ const APPOINTMENT_FIELD: Partial<Record<Field, keyof EnrollmentAppointmentDraft>
   difficulties: "difficulties",
 }
 
-/** Pendiente, a medias o listo, para la etiqueta de cada pestaña. */
 function consultationStatus(diagnosis: EnrollmentDiagnosisDraft, appointment: EnrollmentAppointmentDraft | undefined) {
   if (diagnosis.attendingConsultations === undefined) return "Pendiente"
   if (diagnosis.attendingConsultations) return appointment?.healthCenterId && appointment.specialty ? "Asiste" : "Incompleto"
@@ -60,7 +54,6 @@ export function ConsultsSection({ embedded = false }: { embedded?: boolean }) {
   const nameOf = (item: EnrollmentDiagnosisDraft) => catalogLabel(diagnosisCatalog.data ?? [], item.diagnosis)
   const several = diagnoses.length > 1
   const [selected, setSelected] = useState<string | null>(null)
-  // Si se quita el diagnóstico elegido, vuelve al primero.
   const active = diagnoses.find((item) => item.draftId === selected) ?? diagnoses[0]
 
   const groups = (several && active ? [active] : diagnoses).map((item) =>
@@ -94,7 +87,6 @@ export function ConsultsSection({ embedded = false }: { embedded?: boolean }) {
             ? { ...item, attendingConsultations: value == null ? undefined : attends, notAttendingConsultationsNote: attends ? null : item.notAttendingConsultationsNote }
             : item,
         ),
-        // Si deja de asistir, su consulta se descarta; si vuelve, empieza en blanco o con lo ya escrito.
         medicalAppointments: attends ? [...others, appointmentOf(ref) ?? { diagnosisRef: ref }] : others,
       })
       return

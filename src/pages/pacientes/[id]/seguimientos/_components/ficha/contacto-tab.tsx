@@ -11,9 +11,6 @@ import { compact, fromBool, text, toBool } from "./answers"
 import { TabNote } from "./parts"
 import type { SheetTabProps } from "./sheet-types"
 
-// Contacto: quién recibe las llamadas o mensajes, sus celulares y su vínculo.
-// En el seguimiento se guarda al momento y pasa a ser el interlocutor; en la
-// carga histórica queda en el borrador.
 
 const PATIENT = "patient"
 const NEW = "new"
@@ -87,12 +84,10 @@ export function ContactoTab({ onDraftsChange, patient, companions, followUpId, h
     mutationFn: async (v: Values) => {
       const email = text(v.email)
       if (email && !EMAIL.test(email)) throw new Error("El correo no es válido. Revísalo o déjalo vacío.")
-      // El correo es opcional: solo se envía si se escribió.
       const phones = { primaryPhone: v.phone!.trim(), secondaryPhone: text(v.phone2), ...(email ? { email } : {}) }
       const person = { fullName: v.name?.trim() ?? "", ...phones, gender: v.gender ?? undefined }
       let interlocutorId = patient.id
       if (v.person === NEW) {
-        // En la carga histórica no se notifica a n8n.
         const created = await patientsApi.createCompanion(patient.id, { ...person, relationship: v.relationship ?? undefined, isCaregiver: true, ...(historical ? { historical: true } : {}) })
         if (historical) interlocutorId = created.id
       } else if (v.person === PATIENT) {

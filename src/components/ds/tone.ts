@@ -1,11 +1,3 @@
-// Tonos semánticos del sistema de diseño. El rojo de marca se reserva para lo
-// urgente y la acción principal; los demás tonos distinguen estados.
-//   red: hoy, urgente, falló    amber: pendiente, requiere atención
-//   green: completado, vigente  blue: programado, en curso
-//   violet: etapa, charlas      gray: anterior, neutro
-// teal, indigo y rose no indican estado: solo distinguen secciones de un
-// formulario (el ícono de cada tarjeta), para seguir el rastro al bajar.
-
 export type Tone = "red" | "amber" | "green" | "blue" | "violet" | "gray" | "teal" | "indigo" | "rose"
 
 export const toneSoft: Record<Tone, string> = {

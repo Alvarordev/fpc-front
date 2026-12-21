@@ -53,7 +53,6 @@ export function useAssistant(
     },
     onError: () => {
       if (useAuthStore.getState().user?.id !== userId) return
-      // La API puede haber guardado la pregunta aunque se pierda la respuesta.
       void client.invalidateQueries({ queryKey: baseKey })
     },
     onSettled: () => {

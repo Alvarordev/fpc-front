@@ -1,4 +1,4 @@
-export const DISPLAY_LABELS: Record<string, string> = {
+const DISPLAY_LABELS: Record<string, string> = {
   FEMALE: "Mujer",
   MALE: "Hombre",
   OTHER: "Otro",

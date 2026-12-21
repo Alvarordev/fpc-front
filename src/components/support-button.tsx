@@ -5,7 +5,6 @@ import { useAuthStore } from "@/store/auth-store"
 import { CreateTicketModal } from "@/pages/tickets/_components/create-ticket-modal"
 import { useSupportTickets } from "@/pages/tickets/_hooks/use-support-tickets"
 
-/** Botón de la barra superior para abrir un ticket de soporte. */
 export function SupportButton() {
   const role = useAuthStore((s) => s.user?.role)
   const [open, setOpen] = useState(false)

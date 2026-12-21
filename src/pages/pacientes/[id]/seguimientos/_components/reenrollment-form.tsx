@@ -11,9 +11,6 @@ import {
   patientHealthSubcategoryLabels,
 } from "@/lib/patient-health-subcategory"
 
-// Datos del reenrolamiento (decisión E-R): motivo, canal de ingreso, situación de
-// salud y la confirmación de que se revisaron los datos de contacto. Se registran
-// al completar el seguimiento y reactivan al paciente.
 
 export function ReenrollmentForm({ draft, onChange }: { draft: ReenrollmentDraft; onChange: (draft: ReenrollmentDraft) => void }) {
   const set = (patch: ReenrollmentDraft) => onChange({ ...draft, ...patch })

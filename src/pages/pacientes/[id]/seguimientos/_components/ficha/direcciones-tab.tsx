@@ -21,8 +21,6 @@ import type { EnrollmentAddressRequest } from "@/types"
 import { compact, fromBool, fromDuration, fromNumber, text, toBool, toDuration } from "./answers"
 import type { SheetTabProps } from "./sheet-types"
 
-// Direcciones: las registradas y una nueva, permanente o provisional (con el
-// tipo de vivienda, albergue o alojamiento). Se guarda al completar.
 
 type AddressDraft = Omit<CreatePatientAddressInput, "followUpId">
 
@@ -115,7 +113,6 @@ function isHttpUrl(value: string) {
   }
 }
 
-/** Arma la dirección; devuelve el error en texto si algo no cuadra. */
 function toDraft(v: Values): AddressDraft | string {
   const temporary = v.type === "TEMPORARY"
   const request = {
@@ -157,8 +154,6 @@ function toDraft(v: Values): AddressDraft | string {
 const place = (a: { district?: string | null; province?: string | null; department?: string | null }) => [a.district, a.province, a.department].filter(Boolean).join(", ")
 
 export function DireccionesTab({ drafts, onDraftsChange, addresses }: SheetTabProps & { addresses: PatientAddress[] }) {
-  // Un borrador por tipo: en un mismo contacto se puede registrar la dirección
-  // permanente y la vivienda provisional (con su costo).
   const [open, setOpen] = useState<"address" | "temporaryAddress" | "new" | null>(null)
   const editing = open === "address" || open === "temporaryAddress" ? drafts[open] : undefined
   const pending = (["address", "temporaryAddress"] as const).flatMap((key) => {

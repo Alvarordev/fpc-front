@@ -10,9 +10,6 @@ import type { HealthBackgroundAssessmentDraft } from "../clinical-drafts"
 import { compact, fromBool, text, toBool, useAnswers } from "./answers"
 import type { SheetTabProps } from "./sheet-types"
 
-// Antecedentes: psiquiatría y las listas de comorbilidades, limitaciones y
-// antecedentes familiares. Lo agregado se guarda como una evaluación nueva al
-// completar el seguimiento; lo ya registrado se muestra de la última evaluación.
 
 type Draft = HealthBackgroundAssessmentDraft
 type ListKey = "activeComorbidities" | "limitations" | "familyCancerHistory"

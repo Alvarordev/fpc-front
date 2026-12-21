@@ -16,7 +16,6 @@ dist-ssr
 # Project docs (local only)
 API.md
 enrolment.md
-AGENTS.md
 MANUAL_USUARIO.md
 AUDITORIA_MIGRACION.md
 MIGRACION_NEST_PENDIENTE.md

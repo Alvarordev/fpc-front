@@ -3,13 +3,9 @@ import { Check, FileUp, X } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
-// Controles de formulario del sistema de diseño. Misma altura (36px), radio de
-// 10px y borde fino que los botones; el foco es un anillo oscuro suave.
-
 const control =
   "w-full rounded-[10px] bg-white text-sm text-zinc-900 ring-1 ring-zinc-200 transition-[box-shadow] outline-none placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-900/20 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-500"
 
-/** Etiqueta, control y ayuda. El `id` se pasa al control con `children(id)`. */
 export function Field({
   label,
   hint,
@@ -19,7 +15,6 @@ export function Field({
 }: {
   label: string
   hint?: string
-  /** Dato obligatorio sin responder u otro problema: la etiqueta y el aviso van en rojo. */
   error?: string
   className?: string
   children: (id: string) => React.ReactNode
@@ -44,10 +39,6 @@ export function TextArea({ className, ...props }: React.ComponentProps<"textarea
   return <textarea className={cn(control, "min-h-24 resize-y px-3 py-2.5 leading-relaxed", className)} {...props} />
 }
 
-/**
- * Select con la tabla de etiquetas en la raíz (`items`), para que el valor ya
- * asignado nunca se muestre crudo (regla de AGENTS.md).
- */
 export function SelectField<T extends string>({
   id,
   value,
@@ -59,7 +50,6 @@ export function SelectField<T extends string>({
   id?: string
   value: T | null
   onChange: (value: T) => void
-  /** `sublabel`: aclaración breve bajo la opción (p. ej. la descripción del ítem de catálogo). */
   options: { value: T; label: string; sublabel?: string }[]
   placeholder?: string
   disabled?: boolean
@@ -91,7 +81,6 @@ export function SelectField<T extends string>({
   )
 }
 
-/** Opciones cortas excluyentes (Sí / No, canal, resultado) como botones. */
 export function ChoiceGroup<T extends string>({
   value,
   options,
@@ -128,7 +117,6 @@ export function ChoiceGroup<T extends string>({
   )
 }
 
-/** Casillas de un toque: como `ChoiceGroup`, pero se puede marcar más de una. */
 export function CheckGroup<T extends string>({
   value,
   options,
@@ -173,7 +161,6 @@ export function CheckGroup<T extends string>({
   )
 }
 
-/** Escala 0 a 10 de un toque (p. ej. intensidad del dolor); el color sube de verde a rojo. */
 export function ScaleField({ value, onChange, label, max = 10 }: { value: string | null; onChange: (v: string) => void; label: string; max?: number }) {
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
@@ -210,15 +197,10 @@ const DURATION_UNITS = [
   { value: "YEAR", label: "años" },
 ]
 
-/**
- * Duración como cantidad y unidad, con las unidades de la API. El valor es
- * "2 MONTH"; `null` si no hay cantidad. `units` limita las unidades ofrecidas.
- */
 export function DurationField({ id, value, onChange, units }: { id?: string; value: string | null; onChange: (value: string | null) => void; units?: string[] }) {
   const options = units ? DURATION_UNITS.filter((u) => units.includes(u.value)) : DURATION_UNITS
   const defaultUnit = options.find((u) => u.value === "MONTH")?.value ?? options[0].value
   const [valueAmount = "", valueUnit] = (value ?? "").split(" ")
-  // Sin cantidad el valor es `null`: la unidad elegida se conserva en estado local.
   const [pickedUnit, setPickedUnit] = useState(valueUnit || defaultUnit)
   const unit = valueUnit || pickedUnit
   const amount = valueAmount
@@ -242,7 +224,6 @@ function formatBytes(value: number) {
   return `${(value / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/** Archivo elegido con su nombre y peso; se quita con la X. `accept` limita los tipos. */
 export function FileField({ id, file, onChange, accept, disabled }: { id?: string; file: File | null; onChange: (file: File | null) => void; accept?: string; disabled?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   return (

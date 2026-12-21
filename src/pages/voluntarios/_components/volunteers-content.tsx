@@ -15,8 +15,8 @@ import { SepaTeamTab } from "./sepa-team-tab"
 import { VolunteerProfileDialog } from "./volunteer-profile-dialog"
 import { volunteerColumns } from "./volunteers-columns"
 import { VolunteersFilters } from "./volunteers-filters"
+import { toLocalDateKey } from "@/lib/local-date"
 
-const NOW = new Date()
 
 function weekRange(today = new Date()) {
   const day = today.getDay()
@@ -25,7 +25,7 @@ function weekRange(today = new Date()) {
   start.setDate(today.getDate() + mondayOffset)
   const end = new Date(start)
   end.setDate(start.getDate() + 6)
-  return { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) }
+  return { from: toLocalDateKey(start), to: toLocalDateKey(end) }
 }
 
 export function VolunteersContent() {
@@ -33,12 +33,12 @@ export function VolunteersContent() {
   const [params, setParams] = useSearchParams()
   const filters = readVolunteerFilters(params)
   const [profileId, setProfileId] = useState<string | null>(null)
-  const [year, setYear] = useState(NOW.getFullYear())
-  const [month, setMonth] = useState(NOW.getMonth())
+  const [year, setYear] = useState(() => new Date().getFullYear())
+  const [month, setMonth] = useState(() => new Date().getMonth())
   const monthRange = useMemo(
     () => ({
-      from: new Date(year, month, 1).toISOString().slice(0, 10),
-      to: new Date(year, month + 1, 0).toISOString().slice(0, 10),
+      from: toLocalDateKey(new Date(year, month, 1)),
+      to: toLocalDateKey(new Date(year, month + 1, 0)),
     }),
     [year, month],
   )

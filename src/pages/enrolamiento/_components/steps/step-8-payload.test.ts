@@ -6,7 +6,6 @@ import { buildEnrollmentPayload } from "./step-8-payload"
 
 const CENTER = "00000000-0000-4000-8000-000000000001"
 
-/** Paciente con dos diagnósticos oncológicos: asiste por el primero y aún no por el segundo. */
 function twoDiagnosesDraft(overrides: Partial<EnrollmentDraft> = {}): EnrollmentDraft {
   return {
     ...DEFAULT_DRAFT,

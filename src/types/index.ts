@@ -1,18 +1,13 @@
-// ============================================================
-// Enums — exact matches to backend Java enums
-// ============================================================
 
 import type { DurationDraft } from "./duration"
 import type { IdentityDocumentType } from "./identity-document"
 import type { LodgingCostPeriod } from "@/pages/enrolamiento/_utils/address-housing"
 
-export type { DurationDraft, DurationInput, DurationUnit } from "./duration"
 
-export type PatientRole = "UNKNOWN" | "PATIENT" | "COMPANION"
+type PatientRole = "UNKNOWN" | "PATIENT" | "COMPANION"
 
-export type PatientStatus = "UNENROLLED" | "ENROLLED"
+type PatientStatus = "UNENROLLED" | "ENROLLED"
 
-export type PatientActivityStatus = "ACTIVE" | "INACTIVE" | "REACTIVE"
 
 export type PatientHealthPhase =
   | "CANCER_DIAGNOSIS"
@@ -42,7 +37,7 @@ export type CancerStage =
   | "STAGE_4"
   | "UNKNOWN"
 
-export type AvailabilityStatus = "AVAILABLE" | "RESERVED"
+type AvailabilityStatus = "AVAILABLE" | "RESERVED"
 
 export type ReferralType =
   | "PSYCHIATRY"
@@ -53,23 +48,21 @@ export type ReferralType =
 
 export type UserRole = "ADMIN" | "FOUNDATION" | "AGENT" | "VOLUNTEER"
 
-export type AffiliationType = "PATIENT" | "FAMILY"
+type AffiliationType = "PATIENT" | "FAMILY"
 
-export type CompanionContactRole = "PRIMARY" | "SECONDARY"
 
 export type EnrollmentContactSource = "PATIENT" | "CALLER" | "NEW"
 
-/** UI-only value used to keep the `No menciona` selection visible. */
 export const UNKNOWN_BIRTH_DEPARTMENT = "__NO_MENCIONA__"
 
-export type MedicalConsultationStatus =
+type MedicalConsultationStatus =
   | "NOT_OBTAINED"
   | "SCHEDULED"
   | "ATTENDED"
 
-export type PsychooncologySupportModality = "CALL" | "VIDEO_CALL"
+type PsychooncologySupportModality = "CALL" | "VIDEO_CALL"
 
-export type AddressType = "PERMANENT" | "TEMPORARY"
+type AddressType = "PERMANENT" | "TEMPORARY"
 
 export type PeruDepartment =
   | "AMAZONAS"
@@ -98,9 +91,6 @@ export type PeruDepartment =
   | "TUMBES"
   | "UCAYALI"
 
-// ============================================================
-// Auth
-// ============================================================
 
 export interface User {
   id: string
@@ -116,14 +106,10 @@ export interface LoginRequest {
   password: string
 }
 
-// ============================================================
-// Patients — requests
-// ============================================================
 
 export interface CreatePatientRequest {
   fullName: string
   documentType?: IdentityDocumentType | null
-  /** Identity document number (DNI, CE or CPP per `documentType`). */
   dni?: string | null
   birthDate?: string | null
   gender?: string | null
@@ -138,7 +124,6 @@ export interface CreatePatientRequest {
 export interface EnrollPatientDetailsRequest {
   birthDepartment?: string | null
   birthCountry?: string | null
-  /** UI-only; omitted from the enrollment payload. */
   bornInPeru?: boolean
   primaryHealthCenterId?: string | null
   travelTimeToHospital?: DurationDraft
@@ -189,7 +174,6 @@ export interface AddDiagnosisRequest {
   noReferralNote?: string | null
   diagnosisSpecialty?: string | null
   symptomLeadingToCheckup?: string | null
-  /** How the disease progressed, e.g. metastasis to other organs. */
   diseaseEvolution?: string | null
   waitTimeForDiagnosis?: DurationDraft | null
   hasMedicalReport?: boolean
@@ -209,7 +193,7 @@ export type TreatmentSituation =
   | "NO_APLICA"
   | "REMISION"
 
-export type CareProgram = "COPHOES" | "PADOMI"
+type CareProgram = "COPHOES" | "PADOMI"
 
 export type InterruptionReason =
   | "ADVERSE_REACTION"
@@ -293,34 +277,6 @@ export interface AddSisAffiliationRequest {
   comments?: string | null
 }
 
-export type HealthBackgroundCause =
-  | "DIAGNOSIS"
-  | "TREATMENT"
-  | "NATURAL_CONDITION"
-
-export interface ActiveComorbidityRequest {
-  conditionName: string
-  treatmentDescription?: string
-  followUpSpecialty?: string
-}
-
-export interface LimitationRequest {
-  description: string
-  cause: HealthBackgroundCause
-}
-
-export interface FamilyCancerHistoryRequest {
-  relationship: string
-  cancerType?: string
-}
-
-export interface HealthBackgroundAssessmentRequest {
-  hasPsychiatry?: boolean | null
-  activeComorbidities?: ActiveComorbidityRequest[]
-  limitations?: LimitationRequest[]
-  familyCancerHistory?: FamilyCancerHistoryRequest[]
-}
-
 export type FirstTreatmentStatus = "YES" | "NO" | "DOES_NOT_REMEMBER"
 
 export interface EnrollmentMetadataRequest {
@@ -337,7 +293,6 @@ export interface EnrollmentMetadataRequest {
   currentlyReceivingTreatment?: boolean | null
   notAttendingConsultationsNote?: string | null
   notReceivingTreatmentReason?: string | null
-  /** "¿Cuándo fue su primer tratamiento?". Solo YES lleva fecha. */
   firstTreatmentStatus?: FirstTreatmentStatus | null
   firstTreatmentDate?: string | null
   surveyAccepted?: boolean
@@ -364,7 +319,6 @@ export interface SymptomReportRequest {
   nextConsultationSpecialty?: string | null
   nextConsultationNote?: string | null
   hasSoughtMedicalConsultation?: boolean
-  /** Legacy fields kept so persisted historical drafts can be read safely. */
   hasRequestedMedicalConsultation?: boolean | null
   consultationStatus?: MedicalConsultationStatus | null
   consultationNotObtainedReason?: string | null
@@ -376,9 +330,7 @@ export interface SymptomReportRequest {
   reportedDiagnosis?: string | null
   nonOncologicalDiagnosis?: string | null
   suspectedDiagnosis?: string | null
-  /** Fecha del hecho del diagnóstico no oncológico. */
   nonOncologicalDiagnosisDate?: string
-  /** Fecha del hecho del posible diagnóstico. */
   suspectedDiagnosisDate?: string
   isReceivingReportedTreatment?: boolean | null
   reportedTreatment?: string | null
@@ -395,15 +347,12 @@ export interface EnrollmentAddressRequest {
   province?: string
   reference?: string
   locationUrl?: string
-  /** Catalog `location_share_status`. */
   locationShareStatus?: string
   locationShareStatusOther?: string
-  /** Catalog `temporary_housing_type`; TEMPORARY addresses only. */
   housingType?: string
   housingTypeOther?: string
   shelterName?: string
   travelTimeToHospital?: DurationDraft
-  /** Average spend in soles when renting lodging. */
   averageLodgingCost?: number
   averageLodgingCostPeriod?: LodgingCostPeriod
   dniMatchesAddress?: boolean
@@ -412,16 +361,12 @@ export interface EnrollmentAddressRequest {
 }
 
 export interface FamilyPreventionTalkInterestRequest {
-  /** Código del catálogo `educational_talk`. */
   talk: string
   familyMemberName: string
   familyMemberPhone: string
   familyMemberEmail: string
 }
 
-// ============================================================
-// Volunteers
-// ============================================================
 
 export interface Volunteer {
   id: string
@@ -443,9 +388,6 @@ export interface Volunteer {
   updatedAt: string
 }
 
-// ============================================================
-// Volunteer Availability
-// ============================================================
 
 export interface AvailabilitySlot {
   id: string

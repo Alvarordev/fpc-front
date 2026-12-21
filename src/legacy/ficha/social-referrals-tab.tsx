@@ -86,7 +86,6 @@ function itemDescription(item: CatalogItem): string | null {
   return typeof description === "string" ? description : null
 }
 
-/** Why a referral type cannot be opened for this patient, if it cannot. */
 function blockedReason(
   type: SocialReferralType,
   insuranceType: string | null,

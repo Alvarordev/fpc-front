@@ -1,7 +1,5 @@
 import { compact, fromDuration, text, toDuration } from "@/pages/pacientes/[id]/seguimientos/_components/ficha/answers"
 
-// Lo que se escribe se guarda tal cual (con sus espacios) mientras se escribe;
-// el recorte se hace al armar el envío. Recortar aquí borraba cada espacio al teclearlo.
 const typed = (value: string | null) => value || undefined
 import type { Values } from "@/components/ds/questions"
 import type {
@@ -208,7 +206,6 @@ export function applyPaciente(draft: EnrollmentDraft, id: string, value: string 
     case "entrySub":
       return { enrollmentMetadata: { ...meta, programEntrySubSource: value || undefined } }
     case "primarySource":
-      // "Otra persona" no cambia nada aquí: abre el alta del acompañante.
       return value === NEW_PERSON ? {} : choosePrimary(draft, value)
     case "secondaryEnabled":
       return { secondaryContactEnabled: value === "yes" }

@@ -21,11 +21,6 @@ export function registerAuthExpiredHandler(handler: () => void): () => void {
   }
 }
 
-/**
- * Se llama tras cada renovación del token. El rol viaja en el JWT: si un
- * administrador cambia el rol de la cuenta, el token nuevo lo refleja aunque el
- * usuario en memoria siga siendo el del inicio de sesión.
- */
 export function registerTokenRefreshedHandler(
   handler: (token: string) => void,
 ): () => void {

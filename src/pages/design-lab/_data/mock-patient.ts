@@ -1,5 +1,3 @@
-// Datos de ejemplo para el laboratorio de diseño. No representan a una persona real.
-// Cubren lo que hoy muestra cada pestaña de la ficha del paciente.
 
 export type LabState = "data" | "loading" | "empty"
 
@@ -471,7 +469,6 @@ export const emptyPatient: MockPatient = {
   documents: [],
 }
 
-// Etiquetas y tonos de estado: una sola fuente para todas las propuestas.
 
 export const followUpStatus: Record<FollowUp["status"], { label: string; tone: Tone }> = {
   PENDING: { label: "Pendiente", tone: "amber" },
@@ -506,7 +503,6 @@ export const referralStatus: Record<Referral["status"], { label: string; tone: T
   ATTENDED: { label: "Atendida", tone: "green" },
 }
 
-/** Tono según cercanía de la fecha: hoy rojo, próximos días ámbar, futuro azul, pasado gris. */
 export function dateTone(iso: string): Tone {
   const diff = daysFromToday(iso)
   if (diff === 0) return "red"
@@ -611,7 +607,6 @@ export function daysInProgram(p: MockPatient) {
   return p.enrolledOn ? -daysFromToday(p.enrolledOn) : 0
 }
 
-/** Canal en minúscula dentro de una frase, salvo nombres propios como WhatsApp. */
 export function channelText(channel: string) {
   return channel === "WhatsApp" ? channel : channel.toLowerCase()
 }

@@ -143,7 +143,6 @@ import {
 } from "@/legacy/enrolamiento/_utils/address-housing"
 import type { EnrollmentAddressRequest } from "@/types"
 
-// ── Tri-state Sí/No/sin dato select ──
 
 const TRI_UNSET = "SIN_DATO"
 
@@ -177,7 +176,6 @@ type ShelterSepaProvider = NonNullable<
   PatientDetailsInput["shelterSepaProvider"]
 >
 type ProgramDropoutReason = ProgramDropoutDraft["reason"]
-/** Motivos de baja vigentes: el abandono se registra como baja del paciente. */
 const DROPOUT_REASON_ITEMS: { value: ProgramDropoutReason; label: string }[] = [
   { value: "VOLUNTARY", label: "Voluntaria" },
   { value: "UNLOCATABLE", label: "Ilocalizable" },
@@ -319,7 +317,6 @@ function DraftBadge({ saved }: { saved: boolean }) {
 
 interface ClinicalDataTabsProps {
   patientId: string
-  /** Required in operational mode; optional placeholder in historical create before save. */
   followUpId?: string
   drafts: ClinicalDrafts
   onDraftsChange: (updater: (prev: ClinicalDrafts) => ClinicalDrafts) => void
@@ -327,10 +324,6 @@ interface ClinicalDataTabsProps {
   onViewTreatment?: (treatment: PatientTreatment) => void
   viewingDiagnosisId?: string | null
   viewingTreatmentId?: string | null
-  /**
-   * Historical mode keeps contact as a draft (interlocutorId) instead of
-   * PATCHing the follow-up immediately.
-   */
   variant?: "operational" | "historical"
 }
 
@@ -384,7 +377,6 @@ export function ClinicalDataTabs({
     enabled: Boolean(patientId),
     staleTime: 30_000,
   })
-  // Mismo query que el diálogo de edición: ya está en caché al montar.
   const { data: currentFollowUp } = useQuery({
     queryKey: ["follow-up", followUpId],
     queryFn: () => followUpsApi.getById(followUpId),
@@ -402,7 +394,6 @@ export function ClinicalDataTabs({
             gender: values.gender || undefined,
             relationship: values.relationship || undefined,
             isCaregiver: true,
-            // Carga histórica: no se notifica a n8n.
             historical: true,
           })
           onDraftsChange((prev) => ({
@@ -1481,7 +1472,6 @@ function asDurationDraft(
   }
 }
 
-// ── Direcciones ──
 
 const ADDRESS_TYPES = [
   { value: "PERMANENT", label: "Permanente" },
@@ -1811,7 +1801,6 @@ function AddressForm({
   )
 }
 
-// ── Datos generales ──
 
 interface DatosGeneralesValues {
   requiresTranslation: boolean
@@ -1940,7 +1929,6 @@ function NonOncologicalFollowUpForm({
       toast.error("Indica la especialidad de los controles")
       return
     }
-    // El backend exige la frecuencia junto con la especialidad.
     if (hasControls === true && controlPeriodicity?.valueMin == null) {
       toast.error("Indica la periodicidad de los controles")
       return
@@ -2099,7 +2087,6 @@ function NonOncologicalFollowUpForm({
   )
 }
 
-// ── Síntomas ──
 
 function ReportedDiagnosisFields({
   value,
@@ -2365,7 +2352,6 @@ function SintomasForm({
       toast.error("Indica por qué no recibe el tratamiento informado")
       return
     }
-    // El backend exige la especialidad cuando hay próxima consulta.
     if (
       values.nextConsultationDate &&
       !values.nextConsultationSpecialty?.trim()
@@ -2790,7 +2776,6 @@ function SintomasForm({
   )
 }
 
-// ── Diagnóstico ──
 
 interface DiagnosisFormValues {
   diagnosis: string
@@ -2826,7 +2811,6 @@ function DiagnosticoForm({
   onOpenNewHospital: (apply: (id: string) => void) => void
   onViewDiagnosis?: (diagnosis: PatientDiagnosis) => void
   viewingDiagnosisId?: string | null
-  /** In-place corrections of active diagnoses (not offered in historical capture). */
   allowCorrections?: boolean
   onSave: (diagnoses: DiagnosisDraft[]) => void
 }) {
@@ -2873,10 +2857,8 @@ function DiagnosticoForm({
     : waitTimeForDiagnosisManuallyEdited
       ? waitTimeForDiagnosis
       : (calculatedWaitTime ?? waitTimeForDiagnosis)
-  // No default: whoever adds a diagnosis must say whether it replaces one.
   const [mode, setMode] = useState<DiagnosisDecisionMode | "">("")
   const [replacementDiagnosisId, setReplacementDiagnosisId] = useState("")
-  /** Set while correcting an active diagnosis in place. */
   const [correctedDiagnosisId, setCorrectedDiagnosisId] = useState("")
   const [changeReason, setChangeReason] = useState("")
   const [decisions, setDecisions] = useState<DiagnosisDraft[]>(draft ?? [])
@@ -2890,7 +2872,6 @@ function DiagnosticoForm({
   const correctedDiagnosis = currentDiagnoses.find(
     (item) => item.id === correctedDiagnosisId,
   )
-  // Ignore the decision being edited so it can keep its own target.
   const otherDecisions = decisions.filter(
     (_, index) => index !== editingDecisionIndex,
   )
@@ -2945,7 +2926,6 @@ function DiagnosticoForm({
       toast.error("Ingresa el diagnóstico")
       return
     }
-    // With no active diagnosis to replace, the new one can only be additional.
     const decisionMode: DiagnosisDecisionMode | "" = canReplace
       ? mode
       : "PARALLEL"
@@ -2988,7 +2968,6 @@ function DiagnosticoForm({
       specificDiagnosis: values.specificDiagnosis.trim() || null,
       diagnosisSpecialty: values.diagnosisSpecialty.trim() || undefined,
       isSepaActiveReferral: values.isSepaActiveReferral,
-      // The form shows an empty stage as UNKNOWN; don't log that as a correction.
       cancerStage:
         isCorrection &&
         !correctedDiagnosis?.cancerStage &&
@@ -3064,7 +3043,6 @@ function DiagnosticoForm({
     setFormOpen(true)
   }
 
-  /** Opens the active diagnosis prefilled; reopens its pending correction if any. */
   function correctDiagnosis(diagnosis: PatientDiagnosis) {
     const pendingIndex = decisions.findIndex(
       (decision) => decision.editedDiagnosisId === diagnosis.id,
@@ -3624,7 +3602,6 @@ function createDraftId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
 }
 
-// ── Tratamiento ──
 
 interface TreatmentFormValues {
   diagnosisId: string | undefined
@@ -5125,7 +5102,6 @@ function TratamientosForm({
   )
 }
 
-// ── Seguro / SIS ──
 
 interface InsuranceFormValues {
   insuranceType: InsuranceType | undefined
@@ -5348,7 +5324,6 @@ function SeguroForm({
   )
 }
 
-// ── Seguimiento social ──
 
 interface SocialFormValues {
   zoneType: string
@@ -5384,7 +5359,6 @@ function SeguimientoSocialForm({
 }: {
   draft: PatientDetailsInput | undefined
   dropout: ProgramDropoutDraft | undefined
-  /** Carga histórica de un paciente activo: se puede registrar su abandono. */
   allowDropout: boolean
   currentDetails: PatientDetailsResponse["details"] | null
   onSave: (
@@ -5571,7 +5545,6 @@ function SeguimientoSocialForm({
             ? values.attendedEducationalTalkAt || undefined
             : undefined,
       },
-      // Sin motivo no hay abandono: la baja exige un motivo vigente.
       allowDropout && values.programDropoutReasonCode
         ? {
             reason: values.programDropoutReasonCode,
@@ -5807,7 +5780,6 @@ function SeguimientoSocialForm({
   )
 }
 
-// ── Situación del diagnóstico oncológico ──
 
 const CONFIRMED_SUBCATEGORY_ITEMS = patientHealthSubcategoriesByPhase
   .CANCER_DIAGNOSIS
@@ -5895,8 +5867,6 @@ function DiagnosticStatusSection({
     : current?.status
       ? diagnosticStatusLabels[current.status]
       : "En búsqueda (sin resultado)"
-  // En la carga histórica también se registra: el diálogo lo fecha con el
-  // seguimiento (ver historical-follow-up-dialog).
   const fieldsDisabled = locked
 
   return (

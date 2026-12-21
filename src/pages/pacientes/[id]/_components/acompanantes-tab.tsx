@@ -27,8 +27,6 @@ import { hasPrimaryContact, isPrimaryContactLink } from "../_lib/companion-group
 import { formatDate, yesNo } from "../_lib/ficha-format"
 import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
-// Acompañantes del paciente: datos de la persona (comunes a todos los pacientes
-// que acompaña), su rol con este paciente y las charlas que le interesan.
 
 function companionName(link: CompanionPatient) {
   return link.companion?.fullName ?? link.companionDisplayName ?? "Acompañante"
