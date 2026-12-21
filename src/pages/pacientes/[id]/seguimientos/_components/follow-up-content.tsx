@@ -20,7 +20,7 @@ import { PatientReferralsSection } from "../../_components/patient-referrals-sec
 import { usePatient } from "../../_hooks/use-patient"
 import { patientTabUrl } from "../../_lib/patient-tabs"
 import { groupTreatmentSeries } from "../../_lib/treatment-series"
-import { commitFollowUpDrafts, diagnosisCorrectionInput, treatmentCreateInput } from "../_lib/commit-follow-up-drafts"
+import { buildCompletionPayload, diagnosisCorrectionInput, treatmentCreateInput } from "../_lib/commit-follow-up-drafts"
 import { pendingSummary } from "../_lib/pending-summary"
 import { followUpNotesKey, useFollowUpDraftStore } from "../_store/follow-up-draft-store"
 import { hasAnyClinicalDraft, type DiagnosisDraft, type TreatmentDraft } from "./clinical-drafts"
@@ -198,10 +198,18 @@ export function FollowUpContent() {
     try {
       if (!contactDraft) throw new Error("Registra el intento en que lograste el contacto")
       if (reenrollmentBlocker) throw new Error(reenrollmentBlocker)
-      await commitFollowUpDrafts({ patientId: patientId!, followUp: followUp!, drafts: useFollowUpDraftStore.getState(), nextFollowUpAgentId: nextFollowUpAgentId() })
-      if (registersReenrollment) await followUpsApi.createReenrollment(followUpId!, toReenrollmentInput(reenrollment))
-      await updateMutation.mutateAsync({ status: "COMPLETED", completedAt: new Date().toISOString() })
-      await followUpsApi.recordAttempt(followUpId!, { channel: contactDraft.channel, outcome: "CONTACTED", notes: contactDraft.notes })
+      const payload = buildCompletionPayload({
+        followUp: followUp!,
+        drafts: useFollowUpDraftStore.getState(),
+        nextFollowUpAgentId: nextFollowUpAgentId(),
+        attempt: { channel: contactDraft.channel, outcome: "CONTACTED", notes: contactDraft.notes },
+        reenrollment: registersReenrollment ? toReenrollmentInput(reenrollment) : undefined,
+        notes: notes.trim(),
+        interlocutorId: interlocutorDraft || undefined,
+      })
+      const { warnings } = await followUpsApi.complete(followUpId!, payload)
+      for (const warning of warnings)
+        toast.error(warning.step === "REMINDER" ? "No se pudo crear un recordatorio" : "No se pudo agendar la cita de psicooncología", { description: warning.message })
       draftStore.reset(notesKey ?? undefined)
       await refreshAfterFollowUpUpdate()
       if (registersReenrollment) setReenrollment({})
