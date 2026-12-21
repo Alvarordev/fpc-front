@@ -27,3 +27,30 @@ describe("hasCustomRange", () => {
     expect(hasCustomRange({ from: "2026-01-01", to: "2026-01-01" })).toBe(true)
   })
 })
+
+describe("summaryQuery", () => {
+  it("manda el rango propio con `to` exclusivo", async () => {
+    const { defaultDashboardFilters, summaryQuery } = await import("./dashboard-filters")
+    const filters = { ...defaultDashboardFilters(today), from: "2026-03-01", to: "2026-03-31" }
+    expect(summaryQuery(filters)).toMatchObject({ from: "2026-03-01", to: "2026-04-01" })
+  })
+
+  it("sin rango completo usa solo el periodo", async () => {
+    const { defaultDashboardFilters, summaryQuery } = await import("./dashboard-filters")
+    const query = summaryQuery({ ...defaultDashboardFilters(today), from: "2026-03-01" })
+    expect(query).not.toHaveProperty("from")
+  })
+})
+
+describe("summaryQuery con filtros", () => {
+  it("manda los mismos filtros de pacientes que los indicadores", async () => {
+    const { defaultDashboardFilters, summaryQuery } = await import("./dashboard-filters")
+    const query = summaryQuery({
+      ...defaultDashboardFilters(today),
+      department: "LIMA",
+      agentId: "a1",
+    })
+    expect(query).toMatchObject({ department: "LIMA", agentId: "a1", period: "year" })
+    expect(query).not.toHaveProperty("healthCenterId")
+  })
+})

@@ -3582,6 +3582,11 @@ export interface components {
             startsAt: string;
             /** Format: date-time */
             endsAt: string;
+            /**
+             * @description Bucket size of trend points: day for ranges up to 62 days.
+             * @enum {string}
+             */
+            granularity: "day" | "month";
         };
         DashboardSummaryDto: {
             /** @description Enrollment records created in the selected period. */
@@ -9265,6 +9270,20 @@ export interface operations {
                 year: number;
                 /** @description Required when period is month. Month number is one-based. */
                 month?: number;
+                /** @description Inclusive Lima calendar date. With to, overrides period/year/month bounds. */
+                from?: string;
+                /** @description Exclusive Lima calendar date. Use with from. */
+                to?: string;
+                /** @description Residence department of the primary address (catalog value, case and spaces ignored). */
+                department?: string;
+                /** @description Primary health center of the patient. */
+                healthCenterId?: string;
+                /** @description Patients with at least one follow-up handled by this agent. */
+                agentId?: string;
+                /** @description Current health phase of the patient. */
+                healthPhase?: NonNullable<operations["DashboardController_getDemographics"]["parameters"]["query"]>["healthPhase"];
+                /** @description Current health subcategory of the patient. */
+                healthSubcategory?: NonNullable<operations["DashboardController_getDemographics"]["parameters"]["query"]>["healthSubcategory"];
                 /** @description Dashboard calendar timezone. Only America/Lima is supported. */
                 timezone?: "America/Lima";
             };

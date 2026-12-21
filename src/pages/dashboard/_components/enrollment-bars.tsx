@@ -5,26 +5,26 @@ import { DashboardSection } from "./dashboard-shell"
 
 export function EnrollmentBars({
   data,
-  period,
+  granularity,
 }: {
   data: { period: string; enrollmentEvents: number }[]
-  period: "month" | "year"
+  granularity: "day" | "month"
 }) {
   const peak = Math.max(0, ...data.map((item) => item.enrollmentEvents))
   const total = data.reduce((sum, item) => sum + item.enrollmentEvents, 0)
   const peakItem = data.find((item) => item.enrollmentEvents === peak)
   const chartData = data.map((item) => ({
     ...item,
-    label: formatBucket(item.period, period),
+    label: formatBucket(item.period, granularity),
   }))
   const hint =
     peakItem && peak > 0 && total > 0
-      ? `${formatBucket(peakItem.period, period)} concentra el ${Math.round((peak / total) * 100)}% del periodo (${number.format(peak)} de ${number.format(total)})`
+      ? `${formatBucket(peakItem.period, granularity)} concentra el ${Math.round((peak / total) * 100)}% del periodo (${number.format(peak)} de ${number.format(total)})`
       : "Enrolamientos registrados en la ventana seleccionada."
 
   return (
     <DashboardSection
-      title={`Enrolamientos por ${period === "year" ? "mes" : "día"}`}
+      title={`Enrolamientos por ${granularity === "month" ? "mes" : "día"}`}
       hint={hint}
       scope="flujo"
     >
@@ -65,14 +65,19 @@ export function EnrollmentBars({
   )
 }
 
-function formatBucket(value: string, period: "month" | "year") {
-  if (period === "month") {
-    const day = Number(value.slice(8, 10))
-    return Number.isNaN(day) ? value : String(day)
+function formatBucket(value: string, granularity: "day" | "month") {
+  if (granularity === "day") {
+    const [year, month, day] = value.split("-").map(Number)
+    if (!year || !month || !day) return value
+    // Un rango puede cruzar meses: "3 mar" en vez de solo "3".
+    return new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short" }).format(
+      new Date(year, month - 1, day),
+    )
   }
   const [year, month] = value.split("-").map(Number)
   if (!year || !month) return value
-  return new Intl.DateTimeFormat("es-PE", { month: "short" }).format(
+  // Un rango puede cruzar años: "ene 2025".
+  return new Intl.DateTimeFormat("es-PE", { month: "short", year: "numeric" }).format(
     new Date(year, month - 1, 1),
   )
 }
