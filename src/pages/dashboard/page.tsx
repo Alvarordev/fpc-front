@@ -52,8 +52,10 @@ export function DashboardPage() {
     ? (PERU_DEPARTMENTS.find((item) => item.value === filters.department)
         ?.label ?? filters.department)
     : null
-  const title = periodTitle(filters.period, filters.year, filters.month)
   const customRange = hasCustomRange(filters)
+  const title = customRange
+    ? `Del ${formatDay(filters.from)} al ${formatDay(filters.to)}`
+    : periodTitle(filters.period, filters.year, filters.month)
   const closingLabel = customRange
     ? `el ${formatDay(filters.to)}`
     : filters.period === "month"
@@ -92,9 +94,8 @@ export function DashboardPage() {
       />
       {customRange && (
         <p className="text-[13px] text-zinc-500">
-          El rango de fechas y los filtros se aplican a los indicadores y a
-          la exportación. Los totales y el gráfico de enrolamientos siguen
-          mostrando el mes o año elegido.
+          Mostrando del {formatDay(filters.from)} al {formatDay(filters.to)}.
+          El rango reemplaza al mes o año elegido en todo el dashboard.
         </p>
       )}
 
@@ -135,7 +136,7 @@ export function DashboardPage() {
             )
           )}
           <section className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
-            <EnrollmentBars data={data.trend} period={filters.period} />
+            <EnrollmentBars data={data.trend} granularity={data.meta.granularity} />
             {indicators.epidemiology.data ? (
               <CoverageCard
                 items={[

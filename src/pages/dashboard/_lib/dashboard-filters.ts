@@ -99,20 +99,7 @@ export function indicatorQuery(
           year: filters.year,
           ...(filters.period === "month" ? { month: filters.month } : {}),
         }),
-    ...(filters.department ? { department: filters.department } : {}),
-    ...(filters.healthCenterId
-      ? { healthCenterId: filters.healthCenterId }
-      : {}),
-    ...(filters.agentId ? { agentId: filters.agentId } : {}),
-    ...(filters.healthPhase
-      ? { healthPhase: filters.healthPhase as DashboardIndicatorQuery["healthPhase"] }
-      : {}),
-    ...(filters.healthSubcategory
-      ? {
-          healthSubcategory:
-            filters.healthSubcategory as DashboardIndicatorQuery["healthSubcategory"],
-        }
-      : {}),
+    ...patientFilterParams(filters),
   }
 }
 
@@ -122,7 +109,31 @@ export function summaryQuery(filters: DashboardFilterState): DashboardQuery {
     year: filters.year,
     timezone: "America/Lima",
     ...(filters.period === "month" ? { month: filters.month } : {}),
+    ...(hasCustomRange(filters)
+      ? { from: filters.from, to: nextDay(filters.to) }
+      : {}),
+    ...patientFilterParams(filters),
   }
+}
+
+/** Filtros de pacientes comunes a `/dashboard` y a los indicadores. */
+function patientFilterParams(filters: DashboardFilterState) {
+  return {
+    ...(filters.department ? { department: filters.department } : {}),
+    ...(filters.healthCenterId
+      ? { healthCenterId: filters.healthCenterId }
+      : {}),
+    ...(filters.agentId ? { agentId: filters.agentId } : {}),
+    ...(filters.healthPhase
+      ? { healthPhase: filters.healthPhase as DashboardQuery["healthPhase"] }
+      : {}),
+    ...(filters.healthSubcategory
+      ? {
+          healthSubcategory:
+            filters.healthSubcategory as DashboardQuery["healthSubcategory"],
+        }
+      : {}),
+  } satisfies Partial<DashboardQuery & DashboardIndicatorQuery>
 }
 
 /** Rango propio completo y en orden; si falta un extremo se usa el periodo. */
