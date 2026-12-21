@@ -17,7 +17,7 @@ import { AlertHistory } from "./alert-history"
 import { AlertManagePanel } from "./alert-manage-panel"
 
 export function AlertDetailModal({ alert, onClose }: { alert: Alert | null; onClose: () => void }) {
-  const canResolve = useAuthStore((state) => state.user?.role === "FOUNDATION")
+  const canResolve = useAuthStore((state) => state.user?.role === "FOUNDATION" || state.user?.role === "ADMIN")
   const review = useReviewAlert()
   const resolve = useResolveAlert()
   const [intent, setIntent] = useState<"review" | "resolve" | null>(null)
