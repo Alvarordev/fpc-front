@@ -25,28 +25,10 @@ import CharlasPage from "@/pages/charlas/page"
 import HistoricalRecordsPage from "@/pages/carga-historica/page"
 import HistoricalEnrollmentPage from "@/pages/carga-historica/new/page"
 import TicketsPage from "@/pages/tickets/page"
+import { NotFoundPage } from "@/pages/no-encontrada/page"
 import HistoricalPatientPage from "@/pages/carga-historica/pacientes/[id]/page"
 
-const devRoutes = import.meta.env.DEV
-  ? [
-      {
-        path: "/lab/paciente",
-        lazy: async () => ({
-          Component: (await import("@/pages/design-lab/page")).default,
-        }),
-      },
-      {
-        path: "/lab/seguimiento",
-        lazy: async () => ({
-          Component: (await import("@/pages/design-lab/seguimiento/page"))
-            .default,
-        }),
-      },
-    ]
-  : []
-
 export const router = createBrowserRouter([
-  ...devRoutes,
   {
     path: "/login",
     element: (
@@ -234,4 +216,5 @@ export const router = createBrowserRouter([
       },
     ],
   },
-])
+  { path: "*", element: <NotFoundPage /> },
+]);
