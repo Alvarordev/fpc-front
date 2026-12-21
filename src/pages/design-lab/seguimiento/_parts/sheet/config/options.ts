@@ -1,6 +1,5 @@
 import type { Option } from "@/components/ds/questions"
 
-// Opciones de ejemplo. En la app real salen de los catálogos (useCatalog).
 
 const o = (...labels: string[]): Option[] => labels.map((label) => ({ value: label, label }))
 
@@ -67,7 +66,6 @@ export const SEARCH_RESULTS = [
 
 export const ALERT_CATEGORIES = o("Falta de medicamentos", "Demora en citas", "Maltrato o mala atención", "Cobros indebidos", "Trámites del seguro", "Falta de camas", "Otro")
 
-// Catálogos ampliables desde el formulario. `searchable` para las listas largas.
 export type CatalogKey =
   | "hospital" | "diagnosis" | "treatment" | "specialty" | "stage" | "chemoRoute" | "surgery" | "program"
   | "barrier" | "interruption" | "medRoute" | "unit" | "insurance" | "eps" | "zone" | "education" | "language"

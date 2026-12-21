@@ -4,8 +4,6 @@ import { Panel } from "@/components/ds/card"
 import { CheckList } from "@/components/ds/check-list"
 import { Modal } from "@/components/ds/modal"
 
-// Confirmación del cierre del seguimiento: qué se guarda al completar y qué se
-// descarta al marcarlo como no contestó o cancelado.
 
 export type FollowUpStatusAction = "COMPLETED" | "NO_ANSWER" | "CANCELLED"
 
@@ -23,7 +21,6 @@ export function FollowUpStatusConfirmationDialog({
   onConfirm,
 }: {
   action: FollowUpStatusAction | null
-  /** Lo que se guardaría al completar, en frases cortas. */
   pending: string[]
   isPending: boolean
   onClose: () => void

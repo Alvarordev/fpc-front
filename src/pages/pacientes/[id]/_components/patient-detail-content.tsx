@@ -29,8 +29,6 @@ import { PsicoTab } from "./psico-tab"
 import { RecordatoriosTab } from "./recordatorios-tab"
 import { SeguimientoTab } from "./seguimiento-tab"
 
-// Ficha del paciente sobre el sistema de diseño (src/components/ds): cabecera
-// con identidad y acciones, pestañas deslizantes y un solo fondo.
 
 const TAB_LABELS: Record<PatientTab, string> = {
   resumen: "Resumen",
@@ -69,8 +67,7 @@ export function PatientDetailContent() {
     )
   }
 
-  const canViewDocuments = user?.role === "ADMIN" || user?.role === "FOUNDATION" || user?.role === "AGENT"
-  const tabs = (Object.keys(TAB_LABELS) as PatientTab[]).filter((t) => t !== "documentos" || canViewDocuments)
+  const tabs = (Object.keys(TAB_LABELS) as PatientTab[]).filter((t) => t !== "documentos" || canEdit)
   const requested = getPatientTab(searchParams.get("tab"))
   const tab = tabs.includes(requested) ? requested : "resumen"
   const age = getAge(patient.birthDate)

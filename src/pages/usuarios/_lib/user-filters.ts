@@ -9,16 +9,10 @@ export type UserFilters = {
   status: UserStatusFilter
 }
 
-export const DEFAULT_USER_FILTERS: UserFilters = {
-  search: "",
-  role: "all",
-  status: "active",
-}
-
 const STATUSES = new Set<UserStatusFilter>(["active", "inactive", "all"])
 const ROLES = new Set<User["role"]>(["ADMIN", "AGENT", "VOLUNTEER", "FOUNDATION"])
 
-export function fold(value: string) {
+function fold(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
 }
 

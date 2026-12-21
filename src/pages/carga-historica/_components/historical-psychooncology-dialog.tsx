@@ -39,7 +39,6 @@ type AppointmentStatus =
 const ANONYMOUS_VOLUNTEER = "__ANONYMOUS__"
 const NO_FOLLOW_UP = "__NONE__"
 const NO_REFERRAL = "__UNSET__"
-/** Beneficiario: el paciente, o `companion:<id>` para un acompañante (decisión P14). */
 const PATIENT_BENEFICIARY = "PATIENT"
 const COMPANION_PREFIX = "companion:"
 
@@ -47,7 +46,6 @@ interface HistoricalPsychooncologyDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   patientId: string
-  /** When set the dialog edits that session instead of creating a new one. */
   appointmentId?: string | null
   followUpItems: SelectOption[]
   defaultFollowUpId?: string
@@ -112,10 +110,6 @@ export function HistoricalPsychooncologyDialog({
   )
 }
 
-/**
- * Split from the dialog so every field can seed itself from the already
- * resolved record; the dialog only mounts it once the data is available.
- */
 function HistoricalPsychooncologyForm({
   patientId,
   appointmentId,
@@ -185,8 +179,6 @@ function HistoricalPsychooncologyForm({
     staleTime: 300_000,
   })
   const patient = usePatient(patientId).data
-  // Una sesión guardada con el voluntario anónimo trae su id real: se trata como
-  // "no identificado" para mostrarlo y para enviarlo como anónimo.
   const isAnonymous =
     volunteerId === ANONYMOUS_VOLUNTEER ||
     Boolean(

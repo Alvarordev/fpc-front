@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import type { FeatureCollection } from "geojson"
 import { PERU_DEPARTMENTS_GEOJSON_URL } from "@/lib/peru-departments"
 
-export const peruDepartmentsGeojsonQueryKey = [
+const peruDepartmentsGeojsonQueryKey = [
   "peru-departamentos-geojson",
 ] as const
 

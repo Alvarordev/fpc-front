@@ -45,7 +45,6 @@ type ReminderMode = NonNullable<CreatePsychooncologyAppointmentInput["reminderMo
 
 const NEW_COMPANION = "new"
 
-/** "Jue 5 nov, 15:00 a 16:00". */
 function slotLabel(slot: { date: string; startTime: string; endTime: string }) {
   const date = new Date(`${slot.date}T12:00:00`).toLocaleDateString("es-PE", { weekday: "short", day: "numeric", month: "short" }).replace(".", "")
   return `${date.charAt(0).toUpperCase()}${date.slice(1)}, ${slot.startTime.slice(0, 5)} a ${slot.endTime.slice(0, 5)}`
@@ -97,7 +96,6 @@ function ScheduleModal({ onOpenChange, patientId, followUpId, ownVolunteerId, ap
   const scheduling: Group[] = [
     {
       title: "Beneficiario",
-      // Quién recibe la sesión no cambia una vez agendada.
       showIf: () => !isEdit,
       questions: [
         {

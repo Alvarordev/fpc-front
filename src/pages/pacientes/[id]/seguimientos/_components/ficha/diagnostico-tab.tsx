@@ -17,8 +17,6 @@ import type { DiagnosisDecisionMode, DiagnosisDraft } from "../clinical-drafts"
 import { compact, fromBool, fromDuration, text, toBool, toDuration } from "./answers"
 import type { SheetTabProps } from "./sheet-types"
 
-// Diagnóstico: los activos, su corrección (cambia solo lo mal registrado) y los
-// nuevos, en paralelo o reemplazando a uno activo. Todo queda en borrador.
 
 const diagnosisQuestions: Question[] = [
   { id: "diagnosis", label: "Diagnóstico general", type: "select", catalog: "cancer_diagnosis", required: true, wide: true },
@@ -106,7 +104,6 @@ function fromDiagnosis(d: PatientDiagnosis): Values {
     evolution: d.diseaseEvolution,
     report: fromBool(d.hasMedicalReport ?? false),
     waitRecall: recall ?? "REMEMBERS",
-    // Solo el tiempo informado se precarga; el calculado se vuelve a calcular.
     wait: !recall && d.waitTimeSource === "REPORTED" ? fromDuration(normalizeDuration(d.waitTimeForDiagnosis)) : null,
   })
 }
@@ -170,7 +167,6 @@ type Editing = { draftId: string; editedDiagnosisId?: string; title: string; ini
 
 type Props = SheetTabProps & {
   current: PatientDiagnosis[]
-  /** Corregir en el sitio no se ofrece en la carga histórica. */
   allowCorrections: boolean
   onViewDiagnosis?: (diagnosis: PatientDiagnosis) => void
 }
@@ -272,10 +268,6 @@ export function DiagnosticoTab({ drafts, onDraftsChange, current, allowCorrectio
   )
 }
 
-/**
- * Corrección inmediata de un diagnóstico activo desde un seguimiento ya cerrado:
- * mismo formulario que en la ficha, pero se guarda al confirmar.
- */
 export function DiagnosisCorrectionModal({ diagnosis, pending, onClose, onSubmit }: { diagnosis: PatientDiagnosis; pending: boolean; onClose: () => void; onSubmit: (draft: DiagnosisDraft) => void }) {
   const { data: cancers = [] } = useCatalog("cancer_diagnosis")
   return (

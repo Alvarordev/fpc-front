@@ -35,17 +35,15 @@ import {
   type BulkSlotPayload,
 } from "../_hooks/use-disponibilidad";
 import { SlotPreviewList } from "./slot-preview-list";
+import { toLocalDateKey } from "@/lib/local-date";
 
-const TODAY = new Date().toISOString().slice(0, 10);
-
-// --- Zod Schemas ---
 
 const singleSchema = z
   .object({
     date: z
       .string()
       .min(1, "Requerido")
-      .refine((v) => v >= TODAY, "La fecha debe ser hoy o futura"),
+      .refine((v) => v >= toLocalDateKey(), "La fecha debe ser hoy o futura"),
     startTime: z.string().min(1, "Requerido"),
     endTime: z.string().min(1, "Requerido"),
   })
@@ -64,7 +62,6 @@ const recurringSchema = z.object({
 
 type RecurringForm = z.infer<typeof recurringSchema>;
 
-// --- Day selector ---
 
 const DAYS = [
   { value: 1, label: "L", title: "Lunes" },
@@ -76,10 +73,6 @@ const DAYS = [
   { value: 0, label: "D", title: "Domingo" },
 ];
 
-/**
- * Generates individual 1-hour slots for recurring availability.
- * For each weekday × week, splits the time range into 1-hour chunks.
- */
 function computeRecurringSlots(
   weekdays: number[],
   startTime: string,
@@ -100,8 +93,8 @@ function computeRecurringSlots(
       date.setHours(0, 0, 0, 0);
 
       if (date < now) continue;
-      const dateStr = date.toISOString().slice(0, 10);
-      if (dateStr >= TODAY) {
+      const dateStr = toLocalDateKey(date);
+      if (dateStr >= toLocalDateKey()) {
         for (const slot of hourSlots) {
           result.push({
             date: dateStr,
@@ -116,7 +109,6 @@ function computeRecurringSlots(
   return result.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-// --- Form content (shared between desktop popover and mobile sheet) ---
 
 interface SheetFormProps {
   volunteerId: string;
@@ -175,13 +167,11 @@ function SheetForm({
   }
 
   async function onSingleSubmit(values: SingleForm) {
-    // Split into 1-hour slots (e.g., "13:00"–"15:00" → 2 slots)
     const hourSlots = splitIntoHourSlots(
       values.startTime,
       values.endTime,
     );
 
-    // Create each 1-hour slot sequentially
     for (const slot of hourSlots) {
       await createSlot.mutateAsync({
         date: values.date,
@@ -190,7 +180,6 @@ function SheetForm({
       });
     }
 
-    // Single toast after all slots created
     if (hourSlots.length === 1) {
       toast.success("Disponibilidad agregada");
     } else {
@@ -220,13 +209,12 @@ function SheetForm({
           </TabsTrigger>
         </TabsList>
 
-        {/* Individual tab */}
         <TabsContent value="individual" className="mt-5 space-y-4">
           <div className="space-y-2">
             <Label className="text-xs">Fecha</Label>
             <Input
               type="date"
-              min={TODAY}
+              min={toLocalDateKey()}
               {...singleForm.register("date")}
               className="h-9 text-sm"
             />
@@ -265,7 +253,6 @@ function SheetForm({
             </div>
           </div>
 
-          {/* Show how many 1-hour slots will be created */}
           {singleForm.watch("startTime") &&
             singleForm.watch("endTime") &&
             singleForm.watch("endTime") >
@@ -298,7 +285,6 @@ function SheetForm({
           </div>
         </TabsContent>
 
-        {/* Recurring tab */}
         <TabsContent value="recurrente" className="mt-5 space-y-4">
           <div className="space-y-2">
             <Label className="text-xs">Días de la semana</Label>
@@ -412,7 +398,6 @@ function SheetForm({
   );
 }
 
-// --- Public component: Desktop popover OR Mobile bottom sheet ---
 
 interface AddAvailabilitySheetProps {
   open: boolean;
@@ -435,7 +420,6 @@ export function AddAvailabilitySheet({
     onOpenChange(false);
   }
 
-  // Mobile: use bottom sheet
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={handleClose}>
@@ -460,7 +444,6 @@ export function AddAvailabilitySheet({
     );
   }
 
-  // Desktop: centered dialog with overlay
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="w-[360px] max-w-[calc(100vw-2rem)] p-0">

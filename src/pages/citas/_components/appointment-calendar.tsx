@@ -46,7 +46,7 @@ const formatTimeRange = (timeStr?: string | null) => {
   if (isNaN(h) || isNaN(m)) return timeStr;
 
   const startTotalMinutes = h * 60 + m;
-  const endTotalMinutes = startTotalMinutes + 30; // 30 mins constraint
+  const endTotalMinutes = startTotalMinutes + 30;
   const endH = Math.floor(endTotalMinutes / 60) % 24;
   const endM = endTotalMinutes % 60;
 
@@ -63,7 +63,6 @@ function specialtyLabel(
   return catalogLabel(items, code)
 }
 
-// ─── Reminder Modal ─────────────────────────────────────────────────────────
 const REMINDER_WEBHOOK = "https://jaffjos-n8n.3ezxho.easypanel.host/webhook/recordatorio";
 
 interface ReminderModalProps {
@@ -128,7 +127,6 @@ function ReminderModal({ appt, onClose, onEdit, formatTimeRange }: ReminderModal
         </DialogHeader>
 
         <div className="space-y-3.5 py-2 text-xs">
-          {/* Patient Header Card */}
           <div className="p-3 bg-muted/40 rounded-lg space-y-1 border flex items-center justify-between">
             <div>
               <div className="font-bold text-sm text-foreground flex items-center gap-1.5">
@@ -140,7 +138,6 @@ function ReminderModal({ appt, onClose, onEdit, formatTimeRange }: ReminderModal
               )}
             </div>
 
-            {/* Reminder button (top) */}
             <div className="flex flex-col items-end gap-1.5">
               <Button
                 size="sm"
@@ -169,7 +166,6 @@ function ReminderModal({ appt, onClose, onEdit, formatTimeRange }: ReminderModal
             </div>
           </div>
 
-          {/* Hospital & Specialty */}
           <div className="grid grid-cols-2 gap-2">
             <div className="p-2.5 border rounded-lg bg-background">
               <span className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
@@ -189,7 +185,6 @@ function ReminderModal({ appt, onClose, onEdit, formatTimeRange }: ReminderModal
             </div>
           </div>
 
-          {/* Date & Time */}
           <div className="grid grid-cols-2 gap-2">
             <div className="p-2.5 border rounded-lg bg-background">
               <span className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
@@ -209,7 +204,6 @@ function ReminderModal({ appt, onClose, onEdit, formatTimeRange }: ReminderModal
             </div>
           </div>
 
-          {/* Next Appointment */}
           <div className="p-2.5 border rounded-lg bg-background flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground">Próxima Cita de Control</span>
             <span className="font-medium text-foreground">
@@ -217,7 +211,6 @@ function ReminderModal({ appt, onClose, onEdit, formatTimeRange }: ReminderModal
             </span>
           </div>
 
-          {/* Referral */}
           <div className="flex items-center justify-between p-2.5 border rounded-lg bg-background">
             <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
               <FileCheck className="size-4 text-blue-600" /> Hoja de Referencia
@@ -229,7 +222,6 @@ function ReminderModal({ appt, onClose, onEdit, formatTimeRange }: ReminderModal
             </span>
           </div>
 
-          {/* Difficulties */}
           {appt.difficulties && (
             <div className="p-2.5 border border-amber-200 rounded-lg bg-amber-50 text-amber-950 space-y-1">
               <span className="text-[10px] font-bold uppercase flex items-center gap-1 text-amber-800">
@@ -239,7 +231,6 @@ function ReminderModal({ appt, onClose, onEdit, formatTimeRange }: ReminderModal
             </div>
           )}
 
-          {/* Footer Actions */}
           <div className="pt-3 border-t flex items-center justify-between gap-2">
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
               Cerrar
@@ -274,16 +265,13 @@ export function AppointmentCalendar({
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
 
-  // Navigation handlers
   const prevMonth = () => setCurrentDate(new Date(year, month - 1, 1));
   const nextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
   const todayMonth = () => setCurrentDate(new Date());
 
-  // First day of month & total days
   const firstDayIndex = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  // Group appointments by YYYY-MM-DD cleanly (handling ISO strings)
   const appointmentsByDate = appointments.reduce<Record<string, MedicalAppointment[]>>(
     (acc, appt) => {
       const rawDate = appt.appointmentDate || appt.createdAt;
@@ -296,7 +284,6 @@ export function AppointmentCalendar({
     {}
   );
 
-  // Generate calendar grid slots
   const daysArray = [];
   for (let i = 0; i < firstDayIndex; i++) {
     daysArray.push(null);
@@ -322,7 +309,6 @@ export function AppointmentCalendar({
 
   return (
     <div className="space-y-4">
-      {/* Calendar Navigation Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-card border rounded-xl p-4 shadow-sm">
         <div className="flex items-center gap-2">
           <CalendarIcon className="size-5 text-red-600" />
@@ -356,9 +342,7 @@ export function AppointmentCalendar({
         </div>
       </div>
 
-      {/* Calendar Grid */}
       <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
-        {/* Day Header */}
         <div className="grid grid-cols-7 border-b bg-muted/40 text-center text-xs font-semibold text-muted-foreground py-2.5">
           {DAY_NAMES.map((d, i) => (
             <div key={d} className={i === 0 || i === 6 ? "text-red-500/80" : ""}>
@@ -367,7 +351,6 @@ export function AppointmentCalendar({
           ))}
         </div>
 
-        {/* Days Cells */}
         <div className="grid grid-cols-7 auto-rows-fr divide-x divide-y border-b text-xs">
           {daysArray.map((dayNum, idx) => {
             if (dayNum === null) {
@@ -402,7 +385,6 @@ export function AppointmentCalendar({
                   )}
                 </div>
 
-                {/* Appointment Badges Container */}
                 <div className="flex-1 space-y-1 overflow-y-auto max-h-[95px] pr-0.5">
                   {dayAppts.map((appt) => {
                     const timeRange = formatTimeRange(appt.appointmentTime);
@@ -418,7 +400,6 @@ export function AppointmentCalendar({
                             {appt.patientFullName || "Paciente N/A"}
                           </span>
 
-                          {/* Quick Edit Icon on badge */}
                           {onEditAppointment && (
                             <button
                               type="button"
@@ -457,7 +438,6 @@ export function AppointmentCalendar({
         </div>
       </div>
 
-      {/* Appointment Detail Modal */}
       {selectedAppt && (
         <ReminderModal
           appt={selectedAppt}

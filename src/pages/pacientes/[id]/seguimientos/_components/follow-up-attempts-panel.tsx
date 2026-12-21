@@ -13,10 +13,6 @@ import { followUpTypeLabels } from "@/lib/follow-up-labels"
 import { formatTime } from "../../_lib/ficha-format"
 import { useFollowUpDraftStore } from "../_store/follow-up-draft-store"
 
-// Intentos de contacto: canal, resultado, hora y autor. Los fallidos se guardan
-// al momento. En el backend un intento Contactado completa el seguimiento, así
-// que mientras se registra queda en borrador: habilita Completar, que lo guarda
-// junto con la nota, la ficha y las acciones.
 
 type Channel = CreateFollowUpAttemptInput["channel"]
 type Outcome = CreateFollowUpAttemptInput["outcome"]

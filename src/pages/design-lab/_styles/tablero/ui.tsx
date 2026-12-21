@@ -4,8 +4,6 @@ import { cn } from "@/lib/utils"
 import type { Tone } from "../../_data/mock-patient"
 import { toneDot, toneIcon } from "../../_data/tones"
 
-// Primitivas de Tablero: tarjetas blancas de borde fino, cifras grandes con un
-// botón de flecha para profundizar y tablas limpias para los registros.
 
 export function Card({ title, action, className, children }: { title?: string; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,7 +17,6 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginForm() {
-  const navigate = useNavigate();
   const { mutate, isPending, error } = useLogin();
 
   const {
@@ -29,9 +28,7 @@ export function LoginForm() {
   });
 
   function onSubmit(values: LoginFormValues) {
-    mutate(values, {
-      onSuccess: () => navigate("/"),
-    });
+    mutate(values);
   }
 
   return (

@@ -43,7 +43,6 @@ const medical = is("kind", "MEDICAL_APPOINTMENT")
 
 function groups(isEditing: boolean, agents: Agent[] | null): Group[] {
   const appointment: Question[] = [
-    // La especialidad identifica la cita: no se cambia al editar.
     ...(isEditing ? [] : [{ id: "specialty", label: "Especialidad", type: "select" as const, catalog: "medical_specialty", required: true, showIf: medical }]),
     { id: "center", label: "Establecimiento", type: "select", catalog: HEALTH_CENTER, showIf: medical },
     { id: "first", label: "¿Es su primera consulta?", type: "yesno", showIf: medical },
@@ -77,7 +76,6 @@ function groups(isEditing: boolean, agents: Agent[] | null): Group[] {
       title: "Aviso",
       questions: [
         { id: "channel", label: "Canal", type: "choice", required: true, options: REMINDER_CHANNEL_ITEMS, wide: true },
-        // La anticipación decide cuándo sale el correo automático; con canal Manual no aplica.
         { id: "lead", label: "¿Con cuánta anticipación?", type: "choice", required: true, options: REMINDER_LEAD_ITEMS, wide: true, showIf: (v) => medical(v) && v.channel === "EMAIL" },
         { id: "remindAt", label: "Fecha y hora del aviso", type: "datetime", required: true, showIf: (v) => medical(v) && v.channel === "EMAIL" && v.lead === "CUSTOM" },
         ...(agents ? [{ id: "agentId", label: "Agente responsable", type: "select" as const, required: true, options: agents.map((a) => ({ value: a.id, label: a.fullName })) }] : []),
@@ -124,7 +122,6 @@ export function ReminderFormDialog({
       pending={isPending}
       onClose={() => onOpenChange(false)}
       onSubmit={(v) => {
-        // Un recordatorio nuevo siempre es a futuro; lo pasado se registra en carga histórica.
         if (!isEditing && new Date(v.dueAt!) < new Date()) return toast.error("La fecha ya pasó. Elige una fecha y hora futuras.")
         onSave({
           kind: v.kind as ReminderKind,
@@ -132,7 +129,6 @@ export function ReminderFormDialog({
           dueAt: v.dueAt!,
           assignedAgentId: v.agentId ?? r?.assignedAgentId,
           channel: v.channel as ReminderChannel,
-          // Manual: la anticipación no se pregunta; va la de por defecto, sin fecha propia.
           lead: v.channel === "EMAIL" ? ((v.lead as ReminderLead) ?? "ONE_DAY") : "ONE_DAY",
           remindAt: v.channel === "EMAIL" ? (v.remindAt ?? "") : "",
           medicalAppointment: {

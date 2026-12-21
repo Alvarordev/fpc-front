@@ -2,13 +2,6 @@ import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { TextArea } from "./form"
 
-/**
- * Panel fijo al pie con un texto que se escribe mientras se trabaja en el resto
- * de la pantalla (la nota de un seguimiento) y una columna de controles.
- * `asideTop` queda a la altura del borde superior del texto y `asideBottom` a la
- * del inferior, también cuando el texto crece al enfocarlo. Alt + tecla
- * (`shortcut`) lleva el foco al texto.
- */
 export function ComposerDock({
   label,
   value,

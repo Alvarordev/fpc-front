@@ -4,8 +4,6 @@ import { cn } from "@/lib/utils"
 import type { Tone } from "../../_data/mock-patient"
 import { toneSoft } from "../../_data/tones"
 
-// Primitivas de Lienzo: paneles blancos sobre lienzo gris y filas internas en
-// gris suave con un ícono enmarcado, como en las consolas de infraestructura.
 
 export function Panel({
   title,

@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils"
 
-/** Filtros de una lista: un botón por opción con su contador; el activo va oscuro. */
 export function FilterToggles<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string; count?: number }[]; onChange: (id: T) => void }) {
   return (
     <div className="flex flex-wrap gap-2" role="group">

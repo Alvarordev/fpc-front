@@ -2,7 +2,6 @@ import { is, type Group } from "@/components/ds/questions"
 import { CARE_CATEGORIES, HEALTH_CENTER_INSTITUTIONS, HEALTH_CENTER_INSTITUTION_LABELS } from "@/lib/health-center-labels"
 import { DEPARTMENTS } from "@/pages/hospitales/_utils/departments"
 
-/** Alta y edición de un hospital. Lo usan la pantalla y el botón de agregar de los formularios. */
 export const hospitalGroups: Group[] = [
   {
     title: "",

@@ -1,8 +1,6 @@
 import { useState } from "react"
 import type { Attempt, MockFollowUp } from "../_data/mock-follow-up"
 
-// Borrador del seguimiento, como en la pantalla real: la nota, los cambios de la
-// ficha clínica y las acciones derivadas se guardan juntos al completarlo.
 
 export type DerivedKind = "psico" | "alerta" | "siguiente" | "recordatorio"
 
@@ -27,7 +25,6 @@ export function useFollowUpDraft(followUp: MockFollowUp) {
     changedTabs,
     markChanged: (tab: string) => setChangedTabs((prev) => (prev.has(tab) ? prev : new Set(prev).add(tab))),
     derived,
-    /** Recordatorios se suman; las demás acciones son una por seguimiento y se reemplazan. */
     saveDerived: (item: Omit<DerivedDraft, "id">, id?: string) =>
       setDerived((prev) => {
         const existing = id ?? (item.kind !== "recordatorio" ? prev.find((d) => d.kind === item.kind)?.id : undefined)
@@ -40,7 +37,6 @@ export function useFollowUpDraft(followUp: MockFollowUp) {
 
 export type FollowUpDraft = ReturnType<typeof useFollowUpDraft>
 
-/** Lo que se guardará al completar, en frases cortas para el resumen de cierre. */
 export function pendingSummary(draft: FollowUpDraft) {
   const items: string[] = []
   if (draft.notes.trim()) items.push("La nota del seguimiento")

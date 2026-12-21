@@ -32,16 +32,25 @@ export function AuthGuard({ children }: AuthGuardProps) {
   return <>{children}</>
 }
 
+function redirectAfterLogin(state: unknown): string {
+  const from = (state as { from?: { pathname?: unknown; search?: unknown } } | null)?.from
+  if (!from || typeof from.pathname !== "string") return "/"
+  if (!from.pathname.startsWith("/") || from.pathname.startsWith("//")) return "/"
+  if (from.pathname === "/login") return "/"
+  return from.pathname + (typeof from.search === "string" ? from.search : "")
+}
+
 export function GuestGuard({ children }: { children: React.ReactNode }) {
   const user = useAuthStore((s) => s.user)
   const isLoading = useAuthStore((s) => s.isLoading)
+  const location = useLocation()
 
   if (isLoading) {
     return null
   }
 
   if (user) {
-    return <Navigate to="/" replace />
+    return <Navigate to={redirectAfterLogin(location.state)} replace />
   }
 
   return <>{children}</>

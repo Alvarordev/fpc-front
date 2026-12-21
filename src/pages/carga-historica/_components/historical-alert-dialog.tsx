@@ -32,11 +32,9 @@ interface HistoricalAlertDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   patientId: string
-  /** When set the dialog edits that alert instead of creating a new one. */
   alert?: Alert | null
   followUpItems: SelectOption[]
   defaultFollowUpId?: string
-  /** Opens the updates dialog right after creating, to load its history. */
   onCreated?: (alert: Alert) => void
 }
 
@@ -303,7 +301,6 @@ function HistoricalAlertForm({
   )
 }
 
-/** The API stores the report at noon Lima time: read its calendar day in Lima. */
 function limaDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-CA", {
     timeZone: "America/Lima",

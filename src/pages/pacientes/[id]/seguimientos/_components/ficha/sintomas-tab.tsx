@@ -9,9 +9,6 @@ import { BusquedaSection } from "./busqueda-section"
 import { MissingNote, TabNote } from "./parts"
 import type { SheetTabProps } from "./sheet-types"
 
-// Lo que le dijeron en la consulta, cuando no es un cáncer confirmado (el
-// cáncer confirmado se registra en el resultado de la búsqueda). Se puede
-// marcar ambas: un diagnóstico no oncológico y, además, una sospecha.
 const NON_ONCOLOGICAL = "NON_ONCOLOGICAL"
 const SUSPECTED = "SUSPECTED"
 const DIAGNOSIS_ANSWERS = new Set(["consulted", "diagnosed", "diagnosisKinds", "nonOncological", "nonOncologicalDate", "suspected", "suspectedDate", "suspectedNotes"])
@@ -37,13 +34,11 @@ function symptomGroups(primaryCareQuestions: boolean, historical: boolean): Grou
         { id: "specialty", label: "¿Con qué especialidad?", type: "select", catalog: "medical_specialty", required: true, showIf: yes("consulted") },
         { id: "firstConsultation", label: "¿Cuándo fue la primera consulta que tuvo?", type: "date", required: true, showIf: yes("consulted") },
         { id: "nextConsultation", label: "¿Cuándo es su siguiente consulta médica?", type: "date", showIf: yes("consulted") },
-        // El backend exige la especialidad cuando hay próxima consulta.
         { id: "nextSpecialty", label: "Especialidad de la siguiente consulta", type: "select", catalog: "medical_specialty", required: true, showIf: (v) => v.consulted === "yes" && Boolean(v.nextConsultation) },
       ],
     },
     {
       title: "Diagnóstico",
-      // Opcional: el seguimiento puede ser antes de la cita y aún no hay resultado.
       showIf: yes("consulted"),
       questions: [
         { id: "awaiting", label: "¿Está a la espera de un diagnóstico?", type: "yesno" },
@@ -122,10 +117,7 @@ function symptomGroups(primaryCareQuestions: boolean, historical: boolean): Grou
 function initialValues(drafts: ClinicalDrafts, enrollment: PatientSymptomReport | undefined, appointments: PatientMedicalAppointment[], historical: boolean): Values {
   const draft = drafts.symptomReport
   const d: SymptomReportDraft = { ...(enrollment ? enrollmentSymptomDraft(enrollment, appointments) : {}), ...draft }
-  // En seguimiento operativo solo se conservan estas respuestas si ya estaban
-  // en el borrador de este seguimiento.
   const treatmentAndPain = historical ? d : draft
-  // El diagnóstico que le dieron es de esta consulta: no se arrastra del enrolamiento.
   const result = drafts.diagnosticStatus?.fromSymptoms ? drafts.diagnosticStatus : undefined
   const nonOncological = result ? drafts.nonOncologicalFollowUp?.diagnosis : undefined
   const suspected = result?.status === "SUSPECTED"
@@ -208,11 +200,6 @@ function toDraft(v: Values, previous: SymptomReportDraft | undefined): SymptomRe
   }
 }
 
-/**
- * El no oncológico y el posible diagnóstico son el resultado de la búsqueda:
- * se guardan como descarte (o descarte parcial, si hay sospecha) y como
- * seguimiento no oncológico, no en el reporte de síntomas.
- */
 function symptomResult(v: Values, prev: ClinicalDrafts): Pick<ClinicalDrafts, "diagnosticStatus" | "nonOncologicalFollowUp"> {
   const kinds = v.consulted === "yes" && v.diagnosed === "yes" ? multiValues(v.diagnosisKinds) : []
   const suspected = kinds.includes(SUSPECTED) ? text(v.suspected) : undefined
@@ -244,13 +231,11 @@ function symptomResult(v: Values, prev: ClinicalDrafts): Pick<ClinicalDrafts, "d
 
 type Props = SheetTabProps & {
   enrollmentReport: PatientSymptomReport | undefined
-  /** Citas del paciente: la consulta del enrolamiento vive en una de ellas. */
   appointments?: PatientMedicalAppointment[]
   historical: boolean
   current: PatientDiagnosticStatusEvent | null | undefined
   locked: boolean
   ruledOutEventId: string | null
-  /** Solo si en el último enrolamiento no se atendía ni recibía tratamiento. */
   primaryCareQuestions: boolean
 }
 
@@ -268,7 +253,6 @@ export function SintomasTab({ drafts, onDraftsChange, enrollmentReport, appointm
   return (
     <div className="space-y-6">
       {enrollmentReport && !drafts.symptomReport && <TabNote>Las respuestas parten de lo que se registró en el enrolamiento. Actualiza lo que haya cambiado.</TabNote>}
-      {/* La búsqueda diagnóstica va después de la consulta y el diagnóstico que le dieron. */}
       <QuestionForm groups={groups.slice(0, 3)} values={values} onChange={answer} />
       <BusquedaSection
         drafts={drafts}

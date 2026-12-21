@@ -20,7 +20,7 @@ import { Choice, Field, Note, OriginFields } from "./fields"
 import { useAgentNames } from "./use-agent-names"
 
 export type Operation = Action["action"] | "REFERRAL"
-export function Guide() {
+function Guide() {
   return (
     <details className="rounded-xl bg-zinc-50 p-3 text-sm leading-relaxed">
       <summary className="cursor-pointer font-medium">

@@ -16,7 +16,6 @@ export function DashboardLayout() {
         <SidebarInset className="min-w-0">
           <AssistantWorkspace>
             <AppTopbar />
-            {/* Fondo único del sistema de diseño (src/components/ds/README.md). */}
             <AssistantContent>
               <div className="mx-auto max-w-7xl">
                 <Outlet />

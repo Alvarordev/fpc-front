@@ -18,8 +18,6 @@ import { savedTreatmentValues, treatmentValues, type Medication } from "./treatm
 import { TreatmentModal, type TreatmentModalSpec } from "./treatment-modal"
 import type { SheetTabProps } from "./sheet-types"
 
-// Tratamientos: las líneas actuales (se actualizan con lo que cambió) y las
-// nuevas en paralelo. La receta de una línea guardada se adjunta al momento.
 
 type Props = SheetTabProps & {
   patientId: string
@@ -137,7 +135,6 @@ export function TratamientosTab({ drafts, onDraftsChange, patientId, diagnoses, 
   )
 }
 
-/** Medicamentos guardados de una versión, para precargar su actualización. */
 async function loadMedications(queryClient: QueryClient, t: PatientTreatment): Promise<Medication[]> {
   try {
     const saved = await queryClient.fetchQuery({ queryKey: ["treatment-medications", t.patientId, t.id], queryFn: () => patientsApi.listTreatmentMedications(t.patientId, t.id), staleTime: 30_000 })
@@ -159,10 +156,6 @@ async function loadMedications(queryClient: QueryClient, t: PatientTreatment): P
   }
 }
 
-/**
- * Corrección desde un seguimiento ya cerrado: guarda al momento una versión
- * nueva de la línea, precargada con la actual y ligada a ese seguimiento.
- */
 export function TreatmentCorrectionModal({ treatment, diagnoses, pending, onClose, onSubmit }: { treatment: PatientTreatment; diagnoses: PatientDiagnosis[]; pending: boolean; onClose: () => void; onSubmit: (draft: TreatmentDraft) => void }) {
   const queryClient = useQueryClient()
   const { data: cancers = [] } = useCatalog("cancer_diagnosis")

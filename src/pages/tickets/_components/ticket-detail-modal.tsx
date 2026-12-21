@@ -81,7 +81,6 @@ function ImageGrid({ ticketId, attachments }: { ticketId: string; attachments: S
   )
 }
 
-/** Una entrada del hilo: quién, cuándo y lo que escribió. */
 function ThreadEntry({
   who,
   when,
@@ -201,7 +200,6 @@ function TicketDetail({ ticket, isAdmin, onClose }: { ticket: SupportTicket; isA
   const statusMeta = ticketStatusMeta[ticket.status]
   const isReporter = ticket.createdBy.id === me
 
-  // Abrir el ticket apaga su punto de novedades.
   const { hasUpdates, id } = ticket
   const { mutate: markAsSeen } = markSeen
   useEffect(() => {

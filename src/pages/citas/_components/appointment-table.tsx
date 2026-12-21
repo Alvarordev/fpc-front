@@ -28,7 +28,7 @@ const formatTimeRange = (timeStr?: string | null) => {
   if (isNaN(h) || isNaN(m)) return timeStr;
 
   const startTotalMinutes = h * 60 + m;
-  const endTotalMinutes = startTotalMinutes + 30; // 30 mins duration constraint
+  const endTotalMinutes = startTotalMinutes + 30;
   const endH = Math.floor(endTotalMinutes / 60) % 24;
   const endM = endTotalMinutes % 60;
 
@@ -55,7 +55,6 @@ export function AppointmentTable({
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const filteredAppointments = appointments.filter((appt) => {
-    // Search
     const term = searchTerm.toLowerCase().trim();
     if (term) {
       const matchName = appt.patientFullName?.toLowerCase().includes(term);
@@ -69,7 +68,6 @@ export function AppointmentTable({
       }
     }
 
-    // Referral Sheet Filter
     if (referralFilter === "WITH" && !appt.hasReferralSheet) return false;
     if (referralFilter === "WITHOUT" && appt.hasReferralSheet) return false;
 
@@ -86,7 +84,6 @@ export function AppointmentTable({
 
   return (
     <div className="space-y-4">
-      {/* Search & Filters Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-card border rounded-xl p-3.5 shadow-sm">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
@@ -100,7 +97,6 @@ export function AppointmentTable({
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          {/* Referral Filter */}
           <select
             value={referralFilter}
             onChange={(e) => setReferralFilter(e.target.value as "ALL" | "WITH" | "WITHOUT")}
@@ -113,7 +109,6 @@ export function AppointmentTable({
         </div>
       </div>
 
-      {/* Appointments Table */}
       <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -141,7 +136,6 @@ export function AppointmentTable({
 
                   return (
                     <tr key={appt.id} className="hover:bg-muted/20 transition-colors">
-                      {/* Patient */}
                       <td className="p-3">
                         <div className="font-bold text-foreground flex items-center gap-1.5">
                           <User className="size-3.5 text-red-600 shrink-0" />
@@ -154,7 +148,6 @@ export function AppointmentTable({
                         )}
                       </td>
 
-                      {/* Hospital */}
                       <td className="p-3">
                         <div className="font-medium text-foreground flex items-center gap-1">
                           <Building2 className="size-3.5 text-muted-foreground shrink-0" />
@@ -162,7 +155,6 @@ export function AppointmentTable({
                         </div>
                       </td>
 
-                      {/* Specialty */}
                       <td className="p-3">
                         <div className="font-medium text-foreground flex items-center gap-1">
                           <Stethoscope className="size-3.5 text-muted-foreground shrink-0" />
@@ -175,7 +167,6 @@ export function AppointmentTable({
                         )}
                       </td>
 
-                      {/* Date & Time */}
                       <td className="p-3">
                         <div className="font-bold text-red-600">
                           {displayDate}
@@ -190,7 +181,6 @@ export function AppointmentTable({
                         )}
                       </td>
 
-                      {/* Referral Sheet */}
                       <td className="p-3">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -204,7 +194,6 @@ export function AppointmentTable({
                         </span>
                       </td>
 
-                      {/* Actions */}
                       <td className="p-3 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           {onEditAppointment && (

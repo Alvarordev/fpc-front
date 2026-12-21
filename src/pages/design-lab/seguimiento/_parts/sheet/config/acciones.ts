@@ -1,8 +1,5 @@
 import { is, yes, type Group, type Option } from "@/components/ds/questions"
 
-// Acciones que nacen del seguimiento. Mismos campos que los diálogos actuales:
-// SchedulePsychooncologyDialog, CreateAlertDialog, ScheduleFollowUpDialog y
-// ReminderFormDialog (en modo borrador, sin elegir agente).
 
 const AGENTS: Option[] = ["Carla Mendoza", "Jorge Salas", "Lucía Ramírez"].map((a) => ({ value: a, label: a }))
 
@@ -87,7 +84,6 @@ export function psychoGroups(companions: Option[]): Group[] {
   ]
 }
 
-/** Los horarios dependen del psicooncólogo elegido. */
 export function slotsFor(volunteer: string | null) {
   return volunteer ? (SLOTS[volunteer] ?? []) : []
 }

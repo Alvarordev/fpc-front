@@ -8,12 +8,6 @@ export type AlertFilters = {
   center: string | null
 }
 
-export const DEFAULT_ALERT_FILTERS: AlertFilters = {
-  status: "REPORTED",
-  severity: null,
-  center: null,
-}
-
 const STATUS_PARAM: Record<Exclude<AlertStatusFilter, "REPORTED">, string> = {
   IN_REVIEW: "revision",
   RESOLVED: "resuelta",
@@ -76,8 +70,4 @@ export function countByStatus(alerts: Alert[], filters: AlertFilters) {
     RESOLVED: base.filter((alert) => alert.status === "RESOLVED").length,
     all: base.length,
   }
-}
-
-export function hasNarrowingFilters(filters: AlertFilters) {
-  return Boolean(filters.status !== "REPORTED" || filters.severity || filters.center)
 }

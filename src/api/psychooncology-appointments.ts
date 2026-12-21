@@ -10,7 +10,7 @@ export type PsychooncologyAppointmentFilters = NonNullable<operations["Psychoonc
 export type AppointmentReminder = components["schemas"]["AppointmentReminderResponseDto"]
 export type UnmanagedNoShows = components["schemas"]["UnmanagedNoShowsResponseDto"]
 
-export class PsychooncologyAppointmentsApiError extends Error {
+class PsychooncologyAppointmentsApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {
@@ -95,7 +95,6 @@ export const psychooncologyAppointmentsApi = {
     return data
   },
 
-  /** Guarda el texto del recordatorio de la sesión; null vuelve al sugerido. */
   async setReminderMessage(id: string, text: string | null): Promise<AppointmentReminder> {
     const { data, error, response } = await api.PUT("/psychooncology-appointments/{id}/reminder/message", {
       params: { path: { id } },

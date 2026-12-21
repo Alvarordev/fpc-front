@@ -44,7 +44,7 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        {role !== "VOLUNTEER" && (
+        {(role === "ADMIN" || role === "AGENT") && (
           <div className="px-2 pt-2">
             <Button
               render={<Link to="/enrolamiento" />}

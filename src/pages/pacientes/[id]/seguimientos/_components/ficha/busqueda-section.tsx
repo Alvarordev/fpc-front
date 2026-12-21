@@ -10,12 +10,6 @@ import { compact, complete, fromBool, fromDuration, text, toBool, toDuration, to
 import { MissingNote, TabNote } from "./parts"
 import type { SheetTabProps } from "./sheet-types"
 
-// Resultado de la búsqueda diagnóstica, dentro de Síntomas. Es la ruta de quien
-// fue a consultar por sus síntomas: si encontraron cáncer pasa a diagnóstico; si
-// lo descartaron, se registra el diagnóstico no oncológico y su tratamiento, y
-// el paciente pasa a la subcategoría de descarte. Si en Síntomas contó un
-// diagnóstico no oncológico o un posible diagnóstico, el resultado sale de ahí:
-// descarte, o descarte parcial (sospecha) si le dieron un posible diagnóstico.
 
 const statusGroups: Group[] = [
   {
@@ -66,7 +60,6 @@ const statusGroups: Group[] = [
   },
 ]
 
-// Con el resultado tomado de Síntomas solo falta saber si lo apoyó SEPA.
 const fromSymptomsGroups = (status: DiagnosticStatusDraft["status"]): Group[] => [
   {
     title: "Resultado de la búsqueda diagnóstica",
@@ -85,8 +78,6 @@ const nonOncologicalGroups: Group[] = [
     description: "Si además le diagnosticaron otra enfermedad, regístrala con su tratamiento. Si no, déjalo vacío.",
     questions: [
       { id: "noDiagnosis", label: "Diagnóstico no oncológico", type: "select", catalog: "non_oncological_diagnosis", placeholder: "Opcional. Ej. gastritis, anemia, hipertensión" },
-      // Con un resultado nuevo, la fecha es la del descarte (arriba); solo se
-      // pide aquí si el descarte ya estaba registrado.
       { id: "noOccurredOn", label: "Fecha del hecho", type: "date", required: true, showIf: (v) => hasDiagnosis(v) && !v.dsStatus },
       { id: "noTreated", label: "¿Recibe tratamiento?", type: "tri", options: TRI_MENTION },
       { id: "noTreatment", label: "Nombre del tratamiento", type: "text", showIf: yes("noTreated") },
@@ -112,9 +103,7 @@ const nonOncologicalGroups: Group[] = [
 
 type Props = SheetTabProps & {
   current: PatientDiagnosticStatusEvent | null | undefined
-  /** Enrolado ya con diagnóstico de cáncer: no hay búsqueda que cerrar. */
   locked: boolean
-  /** Evento de descarte ya guardado al que se asocia el diagnóstico no oncológico. */
   ruledOutEventId: string | null
 }
 
@@ -160,7 +149,6 @@ function statusDraft(v: Values): DiagnosticStatusDraft | undefined {
 }
 
 function nonOncologicalDraft(v: Values, previous: NonOncologicalFollowUpDraft | undefined, eventId: string | null): NonOncologicalFollowUpDraft | undefined {
-  // Sin diagnóstico no oncológico no hay nada que registrar: el descarte no lo exige.
   if (!hasDiagnosis(v) || !complete(nonOncologicalGroups, v)) return undefined
   const treated = toTri(v.noTreated)
   const controls = toTri(v.noControls)
@@ -183,14 +171,12 @@ function nonOncologicalDraft(v: Values, previous: NonOncologicalFollowUpDraft | 
   }
 }
 
-/** Lo que se cambia aquí cuando el resultado ya viene de Síntomas. */
 function fromSymptomsChange(v: Values, changed: string, prev: ClinicalDrafts, eventId: string | null): Partial<ClinicalDrafts> {
   const ds = prev.diagnosticStatus!
   if (changed.startsWith("ds"))
     return { diagnosticStatus: { ...ds, supportedBySepa: toBool(v.dsSepa), ...(ds.status === "RULED_OUT" ? { notes: v.dsNotes ?? "" } : {}) } }
   const no = prev.nonOncologicalFollowUp
   if (!changed.startsWith("no") || !no) return {}
-  // El diagnóstico lo eligió en Síntomas; aquí se completa su tratamiento y controles.
   return { nonOncologicalFollowUp: nonOncologicalDraft({ ...v, noDiagnosis: no.diagnosis, noOccurredOn: no.occurredOn ?? null }, no, eventId) ?? no }
 }
 
@@ -248,7 +234,6 @@ function FromSymptoms({
   const labels = catalogSelectItems(useCatalog("non_oncological_diagnosis").data ?? [])
   const groups = fromSymptomsGroups(result.status)
   const diagnosis = nonOncological && (labels.find((item) => item.value === nonOncological)?.label ?? nonOncological)
-  // El diagnóstico ya se eligió en Síntomas: aquí no se vuelve a preguntar.
   const details: Group[] = nonOncologicalGroups.map((g) => ({
     ...g,
     title: `Diagnóstico no oncológico: ${diagnosis}`,

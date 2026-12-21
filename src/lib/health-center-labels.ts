@@ -1,5 +1,3 @@
-import type { HealthCenter } from "@/api/health-centers"
-import { DEPARTMENT_LABELS } from "@/pages/hospitales/_utils/departments"
 
 export const CARE_CATEGORIES = [
   "I-1",
@@ -14,15 +12,9 @@ export const CARE_CATEGORIES = [
   "III-E",
 ] as const
 
-export type CareCategory = (typeof CARE_CATEGORIES)[number]
-
 export const CARE_LEVELS = ["I", "II", "III"] as const
 
 export type CareLevel = (typeof CARE_LEVELS)[number]
-
-export function isCareLevel(value: string): value is CareLevel {
-  return (CARE_LEVELS as readonly string[]).includes(value)
-}
 
 export const CARE_LEVEL_LABELS: Record<CareLevel, string> = {
   I: "Nivel I",
@@ -58,7 +50,6 @@ export function careLevelLabel(level: string | null | undefined) {
   return CARE_LEVEL_LABELS[level as CareLevel] ?? level
 }
 
-/** Con "Otro", muestra el nombre escrito a mano si lo hay. */
 export function institutionLabel(institution: string | null | undefined, other?: string | null) {
   if (!institution) return null
   if (institution === "OTRO" && other?.trim()) return other.trim()
@@ -66,13 +57,4 @@ export function institutionLabel(institution: string | null | undefined, other?:
     HEALTH_CENTER_INSTITUTION_LABELS[institution as HealthCenterInstitution] ??
     institution
   )
-}
-
-export function healthCenterOptionLabel(center: Pick<
-  HealthCenter,
-  "name" | "department" | "careLevel"
->) {
-  const department = DEPARTMENT_LABELS[center.department] ?? center.department
-  const level = careLevelLabel(center.careLevel)
-  return [center.name, department, level].filter(Boolean).join(" · ")
 }

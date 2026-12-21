@@ -1,13 +1,11 @@
-import { createContext, useContext, useMemo, type ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
 import type { CatalogKind } from "@/api/catalogs"
 import { useCatalog } from "@/hooks/use-catalog"
 import { displayLabel } from "./dashboard-labels"
-
-type LabelFn = (kind: CatalogKind | undefined, code: string) => string
-
-const DashboardCatalogContext = createContext<LabelFn>((_kind, code) =>
-  displayLabel(code),
-)
+import {
+  DashboardCatalogContext,
+  type LabelFn,
+} from "./use-dashboard-catalog-label"
 
 export function DashboardCatalogProvider({ children }: { children: ReactNode }) {
   const diagnoses = useCatalog("cancer_diagnosis", true)
@@ -68,10 +66,6 @@ export function DashboardCatalogProvider({ children }: { children: ReactNode }) 
       {children}
     </DashboardCatalogContext.Provider>
   )
-}
-
-export function useDashboardCatalogLabel() {
-  return useContext(DashboardCatalogContext)
 }
 
 function toMap(items: { code: string; label: string }[] | undefined) {

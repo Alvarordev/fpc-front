@@ -3,7 +3,6 @@ import { Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type ButtonProps = Omit<React.ComponentProps<"button">, "children"> & {
-  /** outline: acción secundaria. dark: crear. brand: la acción urgente del momento. */
   variant?: "outline" | "dark" | "brand"
   size?: "sm" | "md"
   icon?: LucideIcon
@@ -30,7 +29,6 @@ export function Button({ variant = "outline", size = "sm", icon: Icon, className
   )
 }
 
-/** Botón de crear: oscuro con el ícono de agregar. */
 export function AddButton(props: Omit<ButtonProps, "variant" | "icon">) {
   return <Button variant="dark" icon={Plus} {...props} />
 }

@@ -9,7 +9,7 @@ export type CatalogFilters = {
 
 const STATUSES = new Set<CatalogStatus>(["active", "inactive", "all"])
 
-export function fold(value: string) {
+function fold(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
 }
 

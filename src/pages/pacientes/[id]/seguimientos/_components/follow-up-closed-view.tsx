@@ -13,8 +13,6 @@ import { capitalize, formatDate } from "../../_lib/ficha-format"
 import { FollowUpAttemptsPanel } from "./follow-up-attempts-panel"
 import { CatalogValue } from "@/components/catalog-select"
 
-// Seguimiento cerrado: qué se registró, lo que conversaron (editable), los
-// intentos y la situación del paciente con lo que viene.
 
 export type ClosedStatus = "COMPLETED" | "NO_ANSWER" | "CANCELLED"
 
@@ -32,7 +30,6 @@ type Props = {
   timeline: PatientTimelineEvent[] | undefined
   notes: string
   onNotesChange: (value: string) => void
-  /** Presente mientras se edita el seguimiento cerrado. */
   editing: Editing | null
   canAct: boolean
   onViewDiagnosis: (d: PatientDiagnosis) => void
@@ -84,7 +81,6 @@ export function FollowUpClosedView({ followUp, patient, timeline, notes, onNotes
 
 const UPCOMING_LABELS: Partial<Record<PatientTimelineEvent["kind"], string>> = { REMINDER: "Recordatorio", PSYCHOONCOLOGY_APPOINTMENT: "Sesión de psicooncología" }
 
-/** Situación del paciente de un vistazo y lo que tiene agendado. */
 function GlanceCard({ patient, timeline }: { patient: PatientDetailsResponse; timeline: PatientTimelineEvent[] | undefined }) {
   const { data: cancers = [] } = useCatalog("cancer_diagnosis")
   const { data: stages = [] } = useCatalog("cancer_stage")

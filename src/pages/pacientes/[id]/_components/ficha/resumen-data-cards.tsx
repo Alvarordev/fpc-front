@@ -9,7 +9,6 @@ import { Button } from "@/components/ds/button"
 import { Card, GroupLabel } from "@/components/ds/card"
 import { CopyValue } from "@/components/ds/copy-value"
 import { DataList } from "@/components/ds/data"
-import { PatientHealthSubcategoryBadge } from "@/components/patient-health-subcategory-badge"
 import { getAge } from "@/pages/enrolamiento/_utils/patient-age"
 import { DEPARTMENT_LABELS } from "@/pages/hospitales/_utils/departments"
 import { formatIdentityDocument } from "@/types/identity-document"
@@ -20,7 +19,6 @@ import { PatientProfileDialog } from "../patient-profile-dialog"
 import { PatientRecordsSection } from "../patient-records-section"
 import { useCanEditPatient } from "../../_hooks/use-can-edit-patient"
 
-// Tarjetas de consulta del Resumen: texto etiqueta/valor, sin íconos.
 
 type Props = { patient: PatientDetailsResponse }
 
@@ -214,16 +212,5 @@ export function InsuranceCard({ patient }: Props) {
         ]}
       />
     </Card>
-  )
-}
-
-export function HealthPhaseLine({ patient }: Props) {
-  const d = patient.details
-  if (!d?.healthPhase) return <span>Sin clasificar</span>
-  return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      <CatalogValue kind="patient_health_phase" code={d.healthPhase} />
-      {d.healthSubcategory && <PatientHealthSubcategoryBadge subcategory={d.healthSubcategory} />}
-    </span>
   )
 }

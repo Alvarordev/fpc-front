@@ -1,9 +1,5 @@
 import type { PatientTreatment } from "@/api/patients"
 
-/**
- * Situations that close a treatment. A series whose current version is in one
- * of these goes to "Historial de tratamientos" instead of the active list.
- */
 const CLOSED_TREATMENT_SITUATIONS = new Set([
   "CULMINADO",
   "ABANDONADO",
@@ -14,9 +10,7 @@ const CLOSED_TREATMENT_SITUATIONS = new Set([
 
 export type TreatmentSeries = {
   seriesId: string
-  /** Version shown on the card: the current one, or the newest if none is. */
   current: PatientTreatment
-  /** Superseded versions of the same treatment, newest first. */
   previousVersions: PatientTreatment[]
 }
 
@@ -24,11 +18,6 @@ function byNewest(a: PatientTreatment, b: PatientTreatment) {
   return b.createdAt.localeCompare(a.createdAt)
 }
 
-/**
- * The backend versions treatments: every update inserts a new row with the
- * same `seriesId` and flags the previous one `isCurrent: false`. Group them so
- * an update reads as a change to one treatment, not as a second treatment.
- */
 export function groupTreatmentSeries(
   treatments: PatientTreatment[],
 ): TreatmentSeries[] {
@@ -59,7 +48,6 @@ export function isClosedTreatment(treatment: PatientTreatment) {
   )
 }
 
-/** Situación del tratamiento; sin dato, se deduce de si está vigente. */
 export function treatmentStatus(treatment: PatientTreatment) {
   if (treatment.treatmentSituation) {
     return treatment.treatmentSituation

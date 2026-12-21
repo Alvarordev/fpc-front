@@ -31,7 +31,7 @@ export interface RegionalIndicator {
   formatValue?: (value: number) => string
 }
 
-export interface PeruMapProps {
+interface PeruMapProps {
   data: IndicatorMap
   colorRange?: [string, string]
   onSelect?: (codigo: string, nombre: string) => void
@@ -49,7 +49,7 @@ interface TooltipState {
   value: number | undefined
 }
 
-export function PeruMap({
+function PeruMap({
   data,
   colorRange = ["#e5e7eb", "#52525b"],
   onSelect,

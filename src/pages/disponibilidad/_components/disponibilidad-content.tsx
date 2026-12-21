@@ -12,10 +12,7 @@ import { AddAvailabilitySheet } from "./add-availability-sheet"
 import { DisponibilidadCalendar } from "./disponibilidad-calendar"
 import { DisponibilidadConsentNotice } from "./disponibilidad-consent-notice"
 import { RecurringAvailabilitySheet } from "./recurring-availability-sheet"
-
-const NOW = new Date()
-const CURRENT_YEAR = NOW.getFullYear()
-const CURRENT_MONTH = NOW.getMonth()
+import { toLocalDateKey } from "@/lib/local-date"
 
 export function DisponibilidadContent() {
   const {
@@ -24,8 +21,8 @@ export function DisponibilidadContent() {
     isLoading: loadingProfile,
   } = useVolunteerProfile()
 
-  const [year, setYear] = useState(CURRENT_YEAR)
-  const [month, setMonth] = useState(CURRENT_MONTH)
+  const [year, setYear] = useState(() => new Date().getFullYear())
+  const [month, setMonth] = useState(() => new Date().getMonth())
   const [sheetOpen, setSheetOpen] = useState(false)
   const [recurringOpen, setRecurringOpen] = useState(false)
   const [pendingRecurrenceId, setPendingRecurrenceId] = useState<string | null>(null)
@@ -60,7 +57,8 @@ export function DisponibilidadContent() {
     ),
   ]
 
-  const isCurrentMonth = year === CURRENT_YEAR && month === CURRENT_MONTH
+  const now = new Date()
+  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth()
 
   function prevMonth() {
     if (isCurrentMonth) return
@@ -82,7 +80,7 @@ export function DisponibilidadContent() {
   }
 
   function handleDayClick(date: Date) {
-    setSelectedDate(date.toISOString().slice(0, 10))
+    setSelectedDate(toLocalDateKey(date))
     setSelectedWeekday(date.getDay())
     setSheetOpen(true)
   }

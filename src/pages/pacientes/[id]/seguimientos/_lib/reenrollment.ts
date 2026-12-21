@@ -1,7 +1,6 @@
 import type { CreateReenrollmentInput } from "@/api/follow-ups"
 import { patientHealthSubcategoriesByPhase } from "@/lib/patient-health-subcategory"
 
-// Borrador del reenrolamiento (decisión E-R) y su paso a la API.
 
 export type ReenrollmentDraft = Partial<CreateReenrollmentInput>
 
@@ -9,7 +8,6 @@ export type ReenrollmentPhase = CreateReenrollmentInput["healthPhase"]
 
 export const REENROLLMENT_PHASES: ReenrollmentPhase[] = ["CANCER_DIAGNOSIS", "SIGNS_AND_SYMPTOMS"]
 
-/** Lo que falta para poder registrar el reenrolamiento, o `null` si está completo. */
 export function reenrollmentMissing(draft: ReenrollmentDraft): string | null {
   if (!draft.reason) return "Elige el motivo del reenrolamiento"
   if (!draft.entrySource) return "Elige el punto de ingreso"

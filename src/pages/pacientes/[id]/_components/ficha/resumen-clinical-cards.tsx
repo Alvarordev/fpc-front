@@ -16,9 +16,6 @@ import { collectActiveComorbidities, type ActiveComorbidity } from "../../_lib/a
 import { formatDate, formatDuration, yesNo } from "../../_lib/ficha-format"
 import { groupTreatmentSeries, isClosedTreatment, treatmentStatus, type TreatmentSeries } from "../../_lib/treatment-series"
 
-// Diagnósticos, tratamientos y comorbilidades en tarjetas separadas. Cada
-// registro abre un modal con su información completa. Las correcciones se
-// hacen desde un seguimiento, que es donde quedan trazadas.
 
 type Props = { patient: PatientDetailsResponse }
 

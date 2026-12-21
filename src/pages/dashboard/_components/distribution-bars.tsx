@@ -1,7 +1,7 @@
 import { useState } from "react"
 import type { CatalogKind } from "@/api/catalogs"
 import { cn } from "@/lib/utils"
-import { useDashboardCatalogLabel } from "./dashboard-catalog"
+import { useDashboardCatalogLabel } from "./use-dashboard-catalog-label"
 import { number } from "./dashboard-labels"
 
 export type Distribution = {
@@ -11,7 +11,7 @@ export type Distribution = {
   coveragePct: number
 }
 
-export function isUnknownLabel(value: string) {
+function isUnknownLabel(value: string) {
   return /sin informaci[oó]n/i.test(value) || value === "UNKNOWN"
 }
 
@@ -91,7 +91,7 @@ export function DistributionBars({
   )
 }
 
-export function MetricBar({
+function MetricBar({
   label,
   count,
   max,

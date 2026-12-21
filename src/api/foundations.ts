@@ -6,7 +6,7 @@ export type Foundation = components["schemas"]["FoundationResponseDto"]
 export type CreateFoundationInput = components["schemas"]["CreateFoundationDto"]
 export type UpdateFoundationInput = components["schemas"]["UpdateFoundationDto"]
 
-export class FoundationsApiError extends Error {
+class FoundationsApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {

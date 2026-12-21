@@ -38,12 +38,6 @@ export function enrollmentSymptomDraft(
   return withEnrollmentConsultation(draft, report, appointments)
 }
 
-/**
- * Al enrolar, el backend pasa la consulta médica del reporte de síntomas a una
- * cita (establecimiento, especialidad, fechas y hoja de referencia) y la quita
- * del reporte. Para precargar el seguimiento se recupera de esa cita: la
- * primera consulta registrada en el seguimiento del enrolamiento.
- */
 function withEnrollmentConsultation(
   draft: SymptomReportDraft,
   report: PatientSymptomReport,
@@ -60,8 +54,6 @@ function withEnrollmentConsultation(
     specialty: draft.specialty ?? consultation.specialty,
     firstConsultationDate:
       draft.firstConsultationDate ?? consultation.appointmentDate ?? undefined,
-    // La siguiente consulta no se arrastra: ya quedó agendada con su
-    // recordatorio, y reenviarla al guardar crearía otra cita duplicada.
     hasReferral: draft.hasReferral ?? consultation.hasReferralSheet ?? undefined,
     referralNotProvidedReason:
       draft.referralNotProvidedReason ??

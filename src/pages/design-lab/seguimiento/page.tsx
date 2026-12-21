@@ -4,7 +4,6 @@ import { useLabParam } from "../_lab/use-lab-param"
 import { followUpFor, type FollowUpLabState } from "./_data/mock-follow-up"
 import { GuiadoLayout } from "./_layouts/guiado"
 
-// Laboratorio de la pantalla de seguimiento (pacientes/:id/seguimientos/:id).
 
 
 const STATES: readonly { id: FollowUpLabState; label: string }[] = [

@@ -38,10 +38,6 @@ import { FollowUpStatusConfirmationDialog, type FollowUpStatusAction } from "./f
 import { reenrollmentMissing, toReenrollmentInput, type ReenrollmentDraft } from "../_lib/reenrollment"
 import { ReenrollmentForm } from "./reenrollment-form"
 
-// Pantalla de un seguimiento. Abierto, se registra en tres pasos (contactar,
-// actualizar la ficha, decidir los siguientes pasos) con la nota fija al pie; todo
-// queda en borrador y se guarda al completar. Cerrado, se consulta y se puede
-// corregir el estado y la nota.
 
 const DETAIL_HINT = "Para corregirlo, usa la pestaña de la ficha clínica: queda registrado en este seguimiento."
 const CLOSED_CORRECTION_HINT = "La corrección queda registrada en este seguimiento."
@@ -84,7 +80,6 @@ export function FollowUpContent() {
   const patientQuery = usePatient(patientId ?? "")
   const patient = patientQuery.data
 
-  // El seguimiento no oncológico vigente se edita desde la ficha: se precarga en el borrador.
   useEffect(() => {
     const records = patient?.nonOncologicalFollowUps ?? []
     const record = records.find((item) => item.followUpId === followUpId) ?? records.find((item) => item.status === "ACTIVE")
@@ -151,8 +146,6 @@ export function FollowUpContent() {
   const isStatusPending = isCompleting || updateMutation.isPending || editMutation.isPending
 
   async function refreshAfterFollowUpUpdate() {
-    // El resumen IA se regenera al pedirlo tras un cambio y tarda varios segundos:
-    // se refresca en segundo plano, sin hacer esperar el guardado.
     void queryClient.invalidateQueries({ queryKey: ["patient-summary", patientId] })
     const keys = [
       ["follow-up", followUpId],
@@ -177,17 +170,12 @@ export function FollowUpContent() {
   const followUp = followUpQuery.data
   if (!followUpId || followUpQuery.isError || !followUp || followUp.subjectPatientId !== patientId) return <MissingFollowUp onBack={back} />
 
-  // No contestó sigue en registro: se puede intentar por otro canal y completar.
   const isOpen = followUp.status === "SCHEDULED" || followUp.status === "OVERDUE" || followUp.status === "NO_ANSWER"
   const canAct = canManage && (user?.role !== "AGENT" || (Boolean(ownAgentId) && followUp.agentId === ownAgentId))
   const canEditClosed = canAct && !isOpen && isClosed(followUp.status)
-  // Cerrado, lo registrado se corrige al momento y queda ligado a este seguimiento.
   const canCorrectClosed = canAct && !isOpen
   const pending = pendingSummary(draftStore, notes)
-  // Un seguimiento de reenrolamiento abierto de un paciente inactivo registra el reenrolamiento al completarse.
-  // Un prospecto aún no tiene ficha clínica: se registra al enrolarlo, no en un seguimiento.
   const isProspect = patient?.status === "UNENROLLED"
-  // Un fallecido no se reenrola (ticket 31): el seguimiento se cierra como uno más.
   const registersReenrollment = followUp.purpose === "REENROLLMENT" && patient?.activityStatus === "INACTIVE" && !isDeceased(patient)
   const reenrollmentBlocker = registersReenrollment ? reenrollmentMissing(reenrollment) : null
   const selectedSeries = selectedTreatment && patient ? groupTreatmentSeries(patient.treatments).find((s) => s.seriesId === selectedTreatment.seriesId) : undefined
@@ -211,9 +199,7 @@ export function FollowUpContent() {
       if (!contactDraft) throw new Error("Registra el intento en que lograste el contacto")
       if (reenrollmentBlocker) throw new Error(reenrollmentBlocker)
       await commitFollowUpDrafts({ patientId: patientId!, followUp: followUp!, drafts: useFollowUpDraftStore.getState(), nextFollowUpAgentId: nextFollowUpAgentId() })
-      // Reactiva al paciente y deja el seguimiento realizado; la nota y el intento se guardan después.
       if (registersReenrollment) await followUpsApi.createReenrollment(followUpId!, toReenrollmentInput(reenrollment))
-      // Primero el cierre con la nota; el intento Contactado después no cambia el estado.
       await updateMutation.mutateAsync({ status: "COMPLETED", completedAt: new Date().toISOString() })
       await followUpsApi.recordAttempt(followUpId!, { channel: contactDraft.channel, outcome: "CONTACTED", notes: contactDraft.notes })
       draftStore.reset(notesKey ?? undefined)
@@ -228,11 +214,6 @@ export function FollowUpContent() {
     }
   }
 
-  /**
-   * Guarda la nota y vuelve a la ficha. Los intentos ya quedaron guardados al
-   * registrarlos (un intento sin respuesta deja el seguimiento en No contestó);
-   * el seguimiento sigue abierto para volver a intentar y completarlo después.
-   */
   async function saveAndExit() {
     setIsCompleting(true)
     try {
@@ -347,7 +328,6 @@ export function FollowUpContent() {
                     onViewTreatment={viewTreatment}
                   />
                 </Card>
-                {/* Opcional, pero conviene tenerlas a la vista antes de decidir los siguientes pasos. */}
                 <PatientReferralsSection patientId={patientId!} followUpId={followUp.id} />
               </StepSection>
               <StepSection n={registersReenrollment ? 4 : 3} title="Decide los siguientes pasos" done={Boolean(draftStore.psico || draftStore.alert || nextFollowUpDraft || draftStore.reminders.length)}>

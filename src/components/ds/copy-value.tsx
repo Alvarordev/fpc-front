@@ -3,10 +3,6 @@ import { Check, Copy } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 
-// Dato que se copia al hacer clic: teléfonos y correos. Sin fondo al pasar el
-// cursor: solo el puntero de clic y el ícono de copiar, que no ocupa espacio
-// hasta que se muestra. Al copiar cambia a un check y sale un aviso.
-
 export function CopyValue({ value, label, className }: { value: string; label: string; className?: string }) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)

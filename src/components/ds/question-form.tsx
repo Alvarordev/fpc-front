@@ -8,14 +8,6 @@ import { Card } from "./card"
 import { RemoveButton } from "./record-section"
 import { multiValues, type Group, type Question, type Values } from "./questions"
 
-// Dibuja grupos de preguntas (`questions.ts`). Las respuestas cortas son botones
-// de un toque para registrar rápido mientras se conversa. `framed` pone cada
-// grupo en un bloque blanco, para usarlo dentro de un `Modal`; `cards` pone cada
-// grupo en su `Card`, para usarlo suelto en una pantalla. Sin ninguno de los dos,
-// el título del grupo es un subtítulo pequeño dentro de la tarjeta que lo contiene.
-// `showMissing` marca en rojo las preguntas `required` que siguen vacías. No
-// deshabilita el envío: el aviso de cuántas faltan vive fuera.
-
 const YES_NO = [
   { value: "yes", label: "Sí" },
   { value: "no", label: "No" },
@@ -34,9 +26,7 @@ export function QuestionForm({
   values: Values
   onChange: (id: string, value: string | null) => void
   framed?: boolean
-  /** Cada grupo en su propia tarjeta (título 15px). */
   cards?: boolean
-  /** Marca en rojo cada obligatorio visible que sigue vacío. */
   showMissing?: boolean
 }) {
   const visible = groups.filter((g) => !g.showIf || g.showIf(values))
@@ -108,7 +98,6 @@ function QuestionField({
       onChange={(e) => {
         const input = e.target
         if (q.uppercase) {
-          // Se reescribe en el propio input y se restaura el cursor, para que React no lo mande al final.
           const { selectionStart, selectionEnd } = input
           input.value = input.value.toUpperCase()
           input.setSelectionRange(selectionStart, selectionEnd)
@@ -185,7 +174,6 @@ function CatalogQuestion({ id, catalog, placeholder, value, onChange }: { id: st
   )
 }
 
-/** Varias opciones de un catálogo: se agregan con el selector y se quitan de la lista. */
 function MultiCatalogQuestion({ id, catalog, placeholder, value, onChange }: { id: string; catalog: string; placeholder?: string; value: string | null; onChange: (v: string | null) => void }) {
   const source = useCatalogSource()
   const [query, setQuery] = useState("")

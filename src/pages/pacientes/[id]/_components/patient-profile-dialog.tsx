@@ -132,7 +132,6 @@ export function PatientProfileDialog({ patient, open, onOpenChange }: PatientPro
       if (!withDetails) return
       const detailsInput: PatientDetailsInput = {
         ...(v.bornInPeru === "no" ? { birthCountry: v.birthCountry ?? undefined, birthDepartment: null } : v.bornInPeru === "yes" ? { birthDepartment: v.birthDepartment ?? undefined, birthCountry: null } : {}),
-        // Solo si cambió: enviarla sin cambios la fijaría como manual.
         ...(v.healthPhase !== (patient.details?.healthPhase ?? null) || v.healthSubcategory !== (patient.details?.healthSubcategory ?? null)
           ? { healthPhase: (v.healthPhase as PatientHealthPhase) ?? undefined, healthSubcategory: (v.healthSubcategory as PatientHealthSubcategory) ?? null }
           : {}),
@@ -163,7 +162,6 @@ export function PatientProfileDialog({ patient, open, onOpenChange }: PatientPro
       pending={mutation.isPending}
       derive={(id, next) => {
         if (id === "dni" || id === "documentType") return { ...next, dni: next.dni ? sanitizeDocumentNumber((next.documentType ?? "DNI") as IdentityDocumentType, next.dni) : null }
-        // Al cambiar de fase, la subcategoría anterior deja de aplicar.
         if (id === "healthPhase" && next.healthSubcategory && patientHealthSubcategoryPhase[next.healthSubcategory as PatientHealthSubcategory] !== next.healthPhase) return { ...next, healthSubcategory: null }
         return next
       }}

@@ -8,7 +8,6 @@ export const SURVEY_TYPE_LABELS: Record<SurveyType, string> = {
   SEPA_NAVIGATION: "Navegación SEPA",
 }
 
-/** Qué mide cada encuesta, para el historial. */
 export const SURVEY_TYPE_DESCRIPTIONS: Record<SurveyType, string> = {
   ENROLLMENT: "Satisfacción con la llamada de enrolamiento",
   THREE_MONTHS: "Satisfacción con el programa a los 3 meses",
@@ -40,7 +39,6 @@ export const SURVEY_RATING_ITEMS = [
   { value: "3", label: "3 — Regular" },
   { value: "4", label: "4 — Buena" },
   { value: "5", label: "5 — Muy buena" },
-  // 0 = el paciente no dio calificación; no cuenta en promedios.
   { value: "0", label: "No indica" },
 ]
 
@@ -61,13 +59,11 @@ export function surveyRatingLabel(rating: number) {
   return SURVEY_RATING_ITEMS.find((option) => option.value === String(rating))?.label ?? String(rating)
 }
 
-/** La respuesta de una encuesta como texto: calificación o respuesta de navegación. */
 export function surveyAnswerLabel(survey: Pick<Survey, "rating" | "navigationAnswer">) {
   if (survey.navigationAnswer) return SURVEY_NAVIGATION_LABELS[survey.navigationAnswer]
   return survey.rating == null ? "Sin respuesta" : surveyRatingLabel(survey.rating)
 }
 
-/** Verde si es buena o afirmativa, ámbar si es regular, rojo si es mala o "No". */
 export function surveyAnswerTone(survey: Pick<Survey, "rating" | "navigationAnswer">): "green" | "amber" | "red" | "gray" {
   if (survey.navigationAnswer) return survey.navigationAnswer === "NO" ? "red" : "green"
   if (!survey.rating) return "gray"

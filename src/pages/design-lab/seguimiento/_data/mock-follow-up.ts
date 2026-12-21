@@ -1,5 +1,3 @@
-// Datos de ejemplo del laboratorio de la pantalla de seguimiento. Reutilizan al
-// paciente de la ficha para que ambos laboratorios cuenten la misma historia.
 
 import type { Tone } from "@/components/ds/tone"
 import { samplePatient, type MockPatient } from "../../_data/mock-patient"
@@ -48,7 +46,6 @@ export type MockFollowUp = {
   attempts: Attempt[]
   notes: string
   previous: { date: string; purpose: string; note: string; agent: string } | null
-  /** Lo que se guardó al completar (solo cuando está cerrado). */
   outcomes: { id: string; kind: string; text: string; tone: Tone }[]
 }
 

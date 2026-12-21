@@ -9,8 +9,6 @@ import { channelText, type MockPatient } from "../../_data/mock-patient"
 import { channelLabels, outcomeLabels, timeOf, type AttemptOutcome, type Channel } from "../_data/mock-follow-up"
 import type { FollowUpDraft } from "./use-draft"
 
-// Contacto: los intentos (canal, resultado, hora y autor) y el registro de un
-// intento nuevo. Si un intento queda como Contactado, se habilita la nota.
 
 const CHANNEL_ICONS: Record<Channel, typeof Phone> = {
   CALL: Phone,
@@ -101,7 +99,6 @@ export function OverdueNotice() {
   )
 }
 
-/** Nota de un seguimiento ya cerrado. La nota en curso se escribe en el panel fijo. */
 export function NotesCard({ draft, patient }: { draft: FollowUpDraft; patient: MockPatient }) {
   const who = draft.interlocutor === "patient" ? `${patient.fullName}, paciente` : patient.companions.find((c) => c.id === draft.interlocutor)?.name
   return (

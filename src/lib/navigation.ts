@@ -114,7 +114,6 @@ export const pathTitles: Record<string, string> = {
   "/": "Dashboard",
   "/pacientes": "Pacientes",
   "/prospectos": "Prospectos",
-  "/inscripcion": "Inscripción",
   "/enrolamiento": "Enrolamiento",
   "/carga-historica": "Carga histórica",
   "/agenda": "Mi Agenda",

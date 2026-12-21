@@ -1,12 +1,8 @@
-import { treatmentStatus } from "../_lib/treatment-series"
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   Archive,
-  ArrowRight,
-  Building2,
   Calendar,
-  ChevronDown,
   Clock,
   History,
   Loader2,
@@ -15,7 +11,6 @@ import {
   Plus,
   RotateCcw,
 } from "lucide-react"
-import type { LucideIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -34,7 +29,6 @@ import {
   TreatmentMedicationDialog,
   type TreatmentMedicationInput,
 } from "./treatment-medication-dialog"
-import { cn } from "@/lib/utils"
 import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 type DurationValue = NonNullable<PatientTreatment["treatmentFrequency"]>
@@ -59,255 +53,6 @@ function durationLabel(value: DurationValue | null | undefined) {
   return `${range} ${DURATION_UNIT_LABELS[value.unit].toLowerCase()}`
 }
 
-
-function statusClass(status: ReturnType<typeof treatmentStatus>) {
-  switch (status) {
-    case "EN_PROCESO":
-      return "border-emerald-200 bg-emerald-50 text-emerald-700"
-    case "EN_ESPERA":
-      return "border-amber-200 bg-amber-50 text-amber-700"
-    case "SUSPENDIDO":
-      return "border-orange-200 bg-orange-50 text-orange-700"
-    case "CULMINADO":
-      return "border-border bg-muted text-muted-foreground"
-    case "EN_BUSQUEDA":
-      return "border-sky-200 bg-sky-50 text-sky-700"
-    case "ABANDONADO":
-      return "border-red-200 bg-red-50 text-red-700"
-    case "FALLECIDO":
-      return "border-slate-200 bg-slate-50 text-slate-700"
-    case "NO_APLICA":
-      return "border-border bg-muted text-muted-foreground"
-    case "REMISION":
-      return "border-violet-200 bg-violet-50 text-violet-700"
-    default:
-      return "border-border bg-muted text-muted-foreground"
-  }
-}
-
-export function TreatmentCard({
-  patientId,
-  treatment,
-  previousVersions = [],
-  allowMedicationManagement,
-}: {
-  patientId: string
-  treatment: PatientTreatment
-  /** Superseded versions of this same treatment (same seriesId), newest first. */
-  previousVersions?: PatientTreatment[]
-  allowMedicationManagement: boolean
-}) {
-  const [open, setOpen] = useState(false)
-  const status = treatmentStatus(treatment)
-
-  return (
-    <article
-      className={cn(
-        "bg-card overflow-hidden rounded-xl border transition-shadow",
-        open && "shadow-sm",
-      )}
-    >
-      <button
-        type="button"
-        className="hover:bg-muted/30 flex w-full items-start gap-3 p-4 text-left transition-colors"
-        aria-expanded={open}
-        aria-controls={`treatment-details-${treatment.id}`}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span className="bg-primary/10 text-primary mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg">
-          <Pill className="size-4" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold">
-              <CatalogValue
-                kind="treatment_type"
-                code={treatment.treatmentType}
-              />
-            </span>
-            <Badge
-              variant="outline"
-              className={cn("text-[10px]", statusClass(status))}
-            >
-              <CatalogValue kind="treatment_situation" code={status} />
-            </Badge>
-            {treatment.isReferred && (
-              <Badge variant="outline" className="gap-1 text-[10px]">
-                <ArrowRight className="size-3" />
-                Derivado
-              </Badge>
-            )}
-          </span>
-          <span className="text-muted-foreground mt-1 block truncate text-xs">
-            {treatment.diagnosisSummary?.diagnosis ? (
-              <CatalogValue
-                kind="cancer_diagnosis"
-                code={treatment.diagnosisSummary.diagnosis}
-              />
-            ) : (
-              "Sin diagnóstico asociado"
-            )}
-            {previousVersions.length > 0 &&
-              ` · ${previousVersions.length} ${previousVersions.length === 1 ? "actualización" : "actualizaciones"}`}
-          </span>
-        </span>
-        <ChevronDown
-          className={cn(
-            "text-muted-foreground mt-1 size-4 shrink-0 transition-transform",
-            open && "rotate-180",
-          )}
-        />
-      </button>
-
-      <div className="grid grid-cols-2 gap-3 border-t px-4 py-3 sm:grid-cols-4">
-        <Detail
-          label="Período"
-          value={periodLabel(treatment)}
-          icon={Calendar}
-        />
-        <Detail
-          label="Frecuencia"
-          value={durationLabel(treatment.treatmentFrequency)}
-          icon={Clock}
-        />
-        <Detail
-          label="Centro de atención"
-          value={centerLabel(treatment)}
-          icon={Building2}
-        />
-      </div>
-
-      {open && (
-        <div
-          id={`treatment-details-${treatment.id}`}
-          className="bg-muted/10 space-y-5 border-t px-4 pt-4 pb-4"
-        >
-          <div>
-            <p className="text-muted-foreground mb-3 text-xs font-semibold tracking-wide uppercase">
-              Detalle del tratamiento
-            </p>
-            <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-3">
-              <Detail
-                label="Diagnóstico"
-                value={
-                  treatment.diagnosisSummary?.diagnosis ? (
-                    <CatalogValue
-                      kind="cancer_diagnosis"
-                      code={treatment.diagnosisSummary.diagnosis}
-                    />
-                  ) : null
-                }
-              />
-              <Detail
-                label="Período"
-                value={periodLabel(treatment)}
-                icon={Calendar}
-              />
-              <Detail
-                label="Frecuencia"
-                value={durationLabel(treatment.treatmentFrequency)}
-                icon={Clock}
-              />
-              <Detail
-                label={
-                  treatment.isReferred
-                    ? "Centro de origen"
-                    : "Centro de atención"
-                }
-                value={
-                  (treatment.isReferred
-                    ? treatment.sourceHealthCenterName
-                    : treatment.receivingHealthCenterName) ?? null
-                }
-                icon={Building2}
-              />
-              {treatment.isReferred && (
-                <Detail
-                  label="Centro receptor"
-                  value={treatment.receivingHealthCenterName}
-                  icon={Building2}
-                />
-              )}
-              {treatment.chemotherapyRoute && (
-                <Detail
-                  label="Vía de quimioterapia"
-                  value={
-                    <CatalogValue
-                      kind="chemotherapy_route"
-                      code={treatment.chemotherapyRoute}
-                    />
-                  }
-                />
-              )}
-              {treatment.operationName && (
-                <Detail
-                  label="Procedimiento quirúrgico"
-                  value={
-                    <CatalogValue
-                      kind="surgical_procedure"
-                      code={treatment.operationName}
-                    />
-                  }
-                />
-              )}
-              {treatment.careProgram && (
-                <Detail
-                  label="Programa de atención"
-                  value={treatment.careProgram}
-                />
-              )}
-              {treatment.receivesTeleconsultation !== null && (
-                <Detail
-                  label="Teleconsulta"
-                  value={treatment.receivesTeleconsultation ? "Sí" : "No"}
-                />
-              )}
-              {treatment.teleconsultationNote && (
-                <Detail
-                  label="Nota de teleconsulta"
-                  value={treatment.teleconsultationNote}
-                />
-              )}
-              {treatment.treatmentAbandonmentReason && (
-                <Detail
-                  label="Motivo de abandono"
-                  value={treatment.treatmentAbandonmentReason}
-                />
-              )}
-              {treatment.notReceivingReason && (
-                <Detail
-                  label="Motivo de no recibir"
-                  value={treatment.notReceivingReason}
-                />
-              )}
-              {treatment.changeReason && (
-                <Detail
-                  label="Motivo de cambio"
-                  value={treatment.changeReason}
-                />
-              )}
-            </div>
-          </div>
-
-          {previousVersions.length > 0 && (
-            <TreatmentVersionHistory
-              current={treatment}
-              previousVersions={previousVersions}
-            />
-          )}
-
-          <TreatmentMedications
-            patientId={patientId}
-            treatment={treatment}
-            canManage={allowMedicationManagement}
-            expanded={open}
-          />
-        </div>
-      )}
-    </article>
-  )
-}
-
 function centerLabel(treatment: PatientTreatment) {
   return treatment.isReferred
     ? treatment.receivingHealthCenterName
@@ -321,8 +66,6 @@ export function TreatmentVersionHistory({
   current: PatientTreatment
   previousVersions: PatientTreatment[]
 }) {
-  // Each entry is the state *before* an update; the newer neighbour is what it
-  // was changed to, so only fields that actually differ are highlighted.
   return (
     <div>
       <p className="text-muted-foreground mb-3 text-xs font-semibold tracking-wide uppercase">
@@ -401,26 +144,6 @@ function periodLabel(treatment: PatientTreatment) {
   if (!treatment.startDate && !treatment.endDate) return "Sin fechas"
   if (!treatment.startDate) return `Hasta ${date(treatment.endDate)}`
   return `Desde ${date(treatment.startDate)}${treatment.endDate ? ` hasta ${date(treatment.endDate)}` : " (en curso)"}`
-}
-
-function Detail({
-  label,
-  value,
-  icon: Icon,
-}: {
-  label: string
-  value: React.ReactNode
-  icon?: LucideIcon
-}) {
-  return (
-    <div className="min-w-0">
-      <p className="text-muted-foreground flex items-center gap-1 text-xs">
-        {Icon && <Icon className="size-3 shrink-0" />}
-        {label}
-      </p>
-      <p className="mt-0.5 text-sm font-medium break-words">{value || "-"}</p>
-    </div>
-  )
 }
 
 export function TreatmentMedications({

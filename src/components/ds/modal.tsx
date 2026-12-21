@@ -2,10 +2,6 @@ import type { LucideIcon } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { IconTile } from "./icon"
 
-/**
- * Modal de detalle: cabecera blanca con ícono y etiquetas, cuerpo en lienzo gris
- * con `Panel`es y pie con acciones. Para ver o corregir un registro completo.
- */
 export function Modal({
   open,
   onClose,

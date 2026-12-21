@@ -17,6 +17,7 @@ import {
   assertFirstTreatment,
   firstTreatmentPayload,
 } from "../../_utils/first-treatment"
+import { toLocalDateKey } from "@/lib/local-date"
 
 interface BaseBuildEnrollmentPayloadOptions {
   draft: EnrollmentDraft
@@ -96,7 +97,7 @@ export function buildEnrollmentPayload({
   draft,
   agentId,
   categoriaClinica,
-  today = new Date().toISOString().slice(0, 10),
+  today = toLocalDateKey(),
   historical = false,
   historicalEnrollmentDate,
   historicalFollowUpStatus,
@@ -353,8 +354,6 @@ export function buildEnrollmentPayload({
   const reportedDiagnosis = symptom.isNonOncologicalDiagnosis
     ? undefined
     : value(symptom.reportedDiagnosis)
-  // Consultas médicas por diagnóstico: cada diagnóstico al que asiste lleva su
-  // consulta; al que no, una nota.
   const consultations = diagnosisDrafts.map((diagnosis, index) => {
     const label = diagnosisDrafts.length > 1 ? ` del diagnóstico ${index + 1}` : ""
     if (typeof diagnosis.attendingConsultations !== "boolean")
@@ -516,7 +515,6 @@ export function buildEnrollmentPayload({
       ? { ...contact, person: contactPerson(contact.person) }
       : contact,
   )
-  // Quien llama también se registra si es el cuidador, aunque no sea contacto.
   const hasCaller =
     isFamily ||
     linked.callerIsContact ||
@@ -525,7 +523,6 @@ export function buildEnrollmentPayload({
     throw new Error("Completa los datos de quien llama")
 
   const payload = {
-    // Con un prospecto se manda su id y lo registrado en el asistente, que completa su ficha.
     ...(draft.patientId ? { patientId: draft.patientId } : {}),
     ...(!historical && draft.prospectReferralId ? { prospectReferralId: draft.prospectReferralId } : {}),
     patient: {
@@ -768,7 +765,6 @@ export function buildEnrollmentPayload({
           },
         }
       : {}),
-    // La respuesta general la deriva el backend de la de cada diagnóstico.
     ...(healthPhase === "CANCER_DIAGNOSIS" &&
     typeof meta.currentlyReceivingTreatment === "boolean"
       ? {

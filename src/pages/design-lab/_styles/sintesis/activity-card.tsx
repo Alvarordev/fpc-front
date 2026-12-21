@@ -5,8 +5,6 @@ import { ToneIcon } from "@/components/ds/icon"
 import { longDate, type MockPatient } from "../../_data/mock-patient"
 import { recentActivity } from "./activity"
 
-// Actividad reciente: todo lo que ya pasó con el paciente, con su estado. La
-// lista se desplaza dentro de la tarjeta y se difumina al pie.
 
 export function ActivityCard({ patient }: { patient: MockPatient }) {
   const all = recentActivity(patient)

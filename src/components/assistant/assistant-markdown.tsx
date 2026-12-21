@@ -17,7 +17,6 @@ export function AssistantMarkdown({ message }: { message: AssistantMessage }) {
         skipHtml
         disallowedElements={["img"]}
         components={{
-          // Solo los enlaces de fichas que la API identifica son navegables.
           a: ({ href, children }) => {
             const citation = message.citations?.find(
               (source) => href === `#source-${source.number}`,

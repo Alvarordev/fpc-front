@@ -1,3 +1,4 @@
+import { toLocalDateKey } from "@/lib/local-date"
 import type { FollowUp } from "@/api/follow-ups"
 import type { Reminder } from "@/api/reminders"
 import type { PatientHealthSubcategory } from "@/api/patients"
@@ -41,24 +42,12 @@ export type AgendaEvent =
       reminder: Reminder
     }
 
-export type AgendaEventFilters = Record<AgendaEvent["kind"], boolean>
-
-export function filterAgendaEvents(
-  events: AgendaEvent[],
-  filters: AgendaEventFilters,
-) {
-  return events.filter((event) => filters[event.kind])
-}
-
 export function toDateKey(value: string | Date | null | undefined) {
   if (!value) return ""
   const date = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(date.valueOf())) return ""
 
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, "0")
-  const day = String(date.getDate()).padStart(2, "0")
-  return `${year}-${month}-${day}`
+  return toLocalDateKey(date)
 }
 
 export function formatAgendaDate(value: string | null | undefined) {
@@ -98,7 +87,7 @@ export function isOverdue(value: string) {
   return new Date(value).valueOf() < Date.now()
 }
 
-export function sortByStart(a: AgendaEvent, b: AgendaEvent) {
+function sortByStart(a: AgendaEvent, b: AgendaEvent) {
   return a.startsAt.localeCompare(b.startsAt)
 }
 

@@ -20,15 +20,3 @@ export function useAddAlertEvent(alertId: string | null) {
     },
   });
 }
-
-export function useGenerateAISummary(alertId: string | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () =>
-      alertId ? alertsApi.generateAISummary(alertId) : Promise.reject(new Error("No alert ID")),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["alerts"] });
-      queryClient.invalidateQueries({ queryKey: ["alert-events", alertId] });
-    },
-  });
-}

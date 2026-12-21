@@ -1,7 +1,6 @@
 import { yes, type Group, type Option } from "@/components/ds/questions"
 
 
-/** Nuevo diagnóstico: en paralelo o reemplazando a uno activo. */
 export function newDiagnosisGroups(activeDiagnoses: Option[]): Group[] {
   return [
     {
@@ -40,7 +39,6 @@ const diagnosisDetailGroups: Group[] = [
   },
 ]
 
-/** Corrección de un diagnóstico ya registrado: pide el motivo primero. */
 export const correctDiagnosisGroups: Group[] = [
   {
     title: "Motivo",

@@ -1,6 +1,5 @@
 import { CheckCircle2 } from "lucide-react"
 
-/** Lista de lo que se va a guardar o se guardó, con un check por elemento. */
 export function CheckList({ items, empty }: { items: string[]; empty?: string }) {
   if (!items.length) return empty ? <p className="text-sm text-zinc-500">{empty}</p> : null
   return (

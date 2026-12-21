@@ -3,7 +3,6 @@ import { ChevronDown, ChevronUp, Thermometer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// ─── Problem checklist ──────────────────────────────────────────────────────
 
 interface ProblemCategory {
   label: string;
@@ -68,7 +67,6 @@ const PROBLEM_CATEGORIES: ProblemCategory[] = [
   },
 ];
 
-// ─── Scale colors ───────────────────────────────────────────────────────────
 
 function scaleColor(score: number): string {
   if (score <= 3) return "bg-emerald-500";
@@ -82,9 +80,8 @@ function scaleBg(score: number): string {
   return "bg-red-100 text-red-700 border-red-300";
 }
 
-// ─── Component ──────────────────────────────────────────────────────────────
 
-export interface DistressFormValues {
+interface DistressFormValues {
   score: number | null;
   problems: string[];
 }
@@ -131,7 +128,6 @@ export function DistressThermometer({
   return (
     <div className="flex flex-col min-h-0 flex-1">
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4">
-        {/* ── Header ── */}
         <div className="text-center space-y-1">
           <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-muted/30 px-3 py-1">
             <Thermometer className="size-3.5 text-muted-foreground" />
@@ -144,7 +140,6 @@ export function DistressThermometer({
           </p>
         </div>
 
-        {/* ── 0-10 Scale ── */}
         <div className="space-y-3">
           <div className="flex items-center justify-center gap-0.5 flex-wrap sm:flex-nowrap">
             {Array.from({ length: 11 }, (_, i) => (
@@ -182,7 +177,6 @@ export function DistressThermometer({
           )}
         </div>
 
-        {/* ── Problem checklist ── */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
@@ -265,7 +259,6 @@ export function DistressThermometer({
         </div>
       </div>
 
-      {/* ── Footer ── */}
       <div className="border-t border-border/60 shrink-0 flex gap-3 p-4">
         <Button
           type="button"

@@ -34,7 +34,7 @@ export function EditAppointmentDialog({
 
   const [healthCenterId, setHealthCenterId] = useState(() => appointment?.healthCenterId || "");
   const [appointmentDate, setAppointmentDate] = useState(() => appointment?.appointmentDate || "");
-  const [appointmentTime, setAppointmentTime] = useState(() => appointment?.appointmentTime?.slice(0, 5) || ""); // la API trae HH:mm:ss
+  const [appointmentTime, setAppointmentTime] = useState(() => appointment?.appointmentTime?.slice(0, 5) || "");
   const [nextAppointmentDate, setNextAppointmentDate] = useState(() => appointment?.nextAppointmentDate || "");
   const [hasReferralSheet, setHasReferralSheet] = useState(() => appointment?.hasReferralSheet || false);
   const [referredTo, setReferredTo] = useState(() => appointment?.referredTo || "");
@@ -108,7 +108,6 @@ export function EditAppointmentDialog({
             </div>
           )}
 
-          {/* Specialty (read-only — the backend forbids changing it) */}
           <div className="space-y-1">
             <label className="font-semibold text-foreground flex items-center gap-1">
               <Stethoscope className="size-3.5 text-muted-foreground" />
@@ -122,7 +121,6 @@ export function EditAppointmentDialog({
             </p>
           </div>
 
-          {/* Hospital / Clínica */}
           <div className="space-y-1">
             <label className="font-semibold text-foreground flex items-center gap-1">
               <Building2 className="size-3.5 text-muted-foreground" />
@@ -135,7 +133,6 @@ export function EditAppointmentDialog({
             />
           </div>
 
-          {/* Date & Time (30-min Slot) */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-foreground flex items-center gap-1">
@@ -170,7 +167,6 @@ export function EditAppointmentDialog({
             </div>
           </div>
 
-          {/* Next Appointment Date */}
           <div className="space-y-1">
             <label className="font-semibold text-foreground">Próxima Cita / Control (Opcional)</label>
             <input
@@ -181,7 +177,6 @@ export function EditAppointmentDialog({
             />
           </div>
 
-          {/* Referral Sheet & Details */}
           <div className="p-3 border rounded-lg bg-muted/20 space-y-3">
             <div className="flex items-center gap-2">
               <input
@@ -211,7 +206,6 @@ export function EditAppointmentDialog({
             )}
           </div>
 
-          {/* First Consultation Checkbox */}
           <div className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -262,7 +256,6 @@ export function EditAppointmentDialog({
             </div>
           </div>
 
-          {/* Difficulties / Notes */}
           <div className="space-y-1">
             <label className="font-semibold text-foreground">Dificultades u Observaciones</label>
             <textarea
@@ -274,7 +267,6 @@ export function EditAppointmentDialog({
             />
           </div>
 
-          {/* Change Reason (required by the backend) */}
           <div className="space-y-1">
             <label className="font-semibold text-foreground">Motivo del cambio *</label>
             <input

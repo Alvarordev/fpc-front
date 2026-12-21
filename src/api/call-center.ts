@@ -7,7 +7,7 @@ export type ReassignFollowUpsInput = components["schemas"]["ReassignFollowUpsDto
 export type ReassignFollowUpsResult =
   components["schemas"]["ReassignFollowUpsResponseDto"]
 
-export class CallCenterApiError extends Error {
+class CallCenterApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {

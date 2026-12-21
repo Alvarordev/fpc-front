@@ -8,9 +8,6 @@ import type { ProgramDropoutDraft, SocialNoteDraft, SocialNoteType } from "../cl
 import { compact, fromBool, fromNumber, text, toBool, toInt, useAnswers } from "./answers"
 import type { SheetTabProps } from "./sheet-types"
 
-// Seguimiento social: situación del hogar, beneficios gestionados por SEPA y
-// notas de trabajo social, CONADIS y FISSAL. En la carga histórica también el
-// abandono del programa, que al guardar da de baja al paciente con esa fecha.
 
 const NOTE_TYPES: { type: SocialNoteType; id: string; label: string; placeholder: string }[] = [
   { type: "SOCIAL_WORKER", id: "noteSocialWorker", label: "Derivación a trabajo social", placeholder: "Qué ocurrió con la derivación y si le ayudó" },
@@ -144,7 +141,6 @@ const NOTE_LABELS = Object.fromEntries(NOTE_TYPES.map((n) => [n.type, n.label]))
 type Props = SheetTabProps & {
   details: Details | null
   existingNotes: PatientSocialNote[]
-  /** Carga histórica de un paciente activo: se puede registrar su abandono. */
   allowDropout: boolean
 }
 

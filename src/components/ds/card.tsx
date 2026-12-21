@@ -3,10 +3,6 @@ import { ToneIcon } from "./icon"
 import type { Tone } from "./tone"
 import { cn } from "@/lib/utils"
 
-/**
- * Tarjeta de sección: título 15px, descripción 13px y una acción opcional.
- * `icon` con `tone` marca la sección para distinguirla de las vecinas.
- */
 export function Card({
   title,
   description,
@@ -41,11 +37,6 @@ export function Card({
   )
 }
 
-/**
- * Tarjeta interna gris: un registro que se gestiona o se abre (seguimiento,
- * sesión, diagnóstico). `actions` va a la derecha; `footer`, bajo el contenido
- * cuando las acciones necesitan espacio. `highlight` marca lo de hoy.
- */
 export function Item({
   leading,
   title,
@@ -94,7 +85,6 @@ export function Item({
   )
 }
 
-/** Bloque blanco dentro de un lienzo gris (cuerpo de los modales). */
 export function Panel({ title, className, children }: { title?: string; className?: string; children: React.ReactNode }) {
   return (
     <section className={cn("rounded-[18px] bg-white p-4 ring-1 ring-zinc-200/70", className)}>
@@ -104,7 +94,6 @@ export function Panel({ title, className, children }: { title?: string; classNam
   )
 }
 
-/** Subtítulo dentro de una tarjeta para separar grupos (p. ej. "Anteriores"). */
 export function GroupLabel({ children }: { children: React.ReactNode }) {
   return <p className="px-1 pt-2 text-[13px] text-zinc-500">{children}</p>
 }

@@ -128,7 +128,7 @@ export function CatalogsContent() {
         parent={parentOptions ? { label: CATALOG_PARENT_LABEL[kind] ?? "Padre", options: parentOptions } : undefined}
         onClose={() => setEditing(null)}
       />
-      <MergeCatalogItemDialog source={merging} items={items} kind={kind} onClose={() => setMerging(null)} />
+      <MergeCatalogItemDialog key={merging?.id} source={merging} items={items} kind={kind} onClose={() => setMerging(null)} />
 
       {deactivating && (
         <Modal

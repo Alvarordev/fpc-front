@@ -23,7 +23,9 @@ import { Button } from "@/components/ds/button"
 import { EmptyState } from "@/components/ds/empty-state"
 import { SlidingTabs } from "@/components/ds/sliding-tabs"
 import { useAuthStore } from "@/store/auth-store"
-import { resolveSpecialtyLabel } from "@/components/medical-appointment-fields"
+import {
+  resolveSpecialtyLabel,
+} from "@/components/medical-appointment-fields-utils"
 import { useCatalog } from "@/hooks/use-catalog"
 import { reminderScheduleInput } from "@/lib/reminder-labels"
 import { CompleteMedicalReminderDialog } from "@/pages/pacientes/[id]/_components/complete-medical-reminder-dialog"
@@ -228,8 +230,6 @@ export default function AgentAgendaPage() {
       },
     ]),
   )
-  // La lista de pacientes está acotada (CARE, 100): los recordatorios de
-  // pacientes fuera de ella se resuelven por id para no mostrar "desconocido".
   const missingPatientIds = patientsQuery.isSuccess
     ? [...new Set(reminders.map((reminder) => reminder.subjectPatientId))].filter(
         (id) => !patientInfo.has(id),

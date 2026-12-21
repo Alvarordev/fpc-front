@@ -6,7 +6,7 @@ import { refreshAccessToken, setAccessToken } from "@/lib/auth-session"
 export type AuthUser = components["schemas"]["AuthenticatedUserResponseDto"]
 export type LoginCredentials = components["schemas"]["LoginDto"]
 
-export class AuthApiError extends Error {
+class AuthApiError extends Error {
   readonly status: number
 
   constructor(status: number, message: string) {

@@ -53,7 +53,6 @@ export function useMarkTicketSeen() {
   })
 }
 
-/** Data URL for a protected ticket image (no object URL to revoke). */
 export function useTicketImageUrl(ticketId: string, attachmentId: string) {
   const { data: url = null, isError } = useQuery({
     queryKey: ["support-tickets", ticketId, "attachments", attachmentId],

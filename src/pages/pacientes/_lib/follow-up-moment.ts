@@ -2,11 +2,6 @@ import type { PatientListItem } from "@/api/patients"
 
 type FollowUp = NonNullable<PatientListItem["latestFollowUp"]>
 
-/**
- * Instante que representa el último seguimiento en la tabla y en los filtros.
- * Vencido o agendado usan la fecha programada. El resto usa la fecha en que
- * ocurrió o se completó.
- */
 export function followUpInstant(followUp: FollowUp): string | null {
   if (followUp.status === "OVERDUE" || followUp.status === "SCHEDULED") {
     return followUp.scheduledAt ?? followUp.occurredAt

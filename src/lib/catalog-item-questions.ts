@@ -1,7 +1,6 @@
 import type { CatalogKind } from "@/api/catalogs"
 import type { Group, Option } from "@/components/ds/questions"
 
-/** El único catálogo con padre. La subfuente cuelga de la fuente de ingreso. */
 export const CATALOG_PARENT_KIND: Partial<Record<CatalogKind, CatalogKind>> = {
   entry_sub_source: "entry_source",
 }
@@ -10,7 +9,6 @@ export const CATALOG_PARENT_LABEL: Partial<Record<CatalogKind, string>> = {
   entry_sub_source: "Fuente de ingreso",
 }
 
-/** Alta de un ítem. El padre solo aparece en catálogos jerárquicos. */
 export function catalogItemGroups(parent?: { label: string; options: Option[] }): Group[] {
   return [
     {
@@ -27,7 +25,6 @@ export function catalogItemGroups(parent?: { label: string; options: Option[] })
   ]
 }
 
-/** Edición: el código no se puede cambiar. El padre solo en catálogos jerárquicos. */
 export function catalogItemEditGroups(parent?: { label: string; options: Option[] }): Group[] {
   return [
     {

@@ -2,7 +2,6 @@ import { cn } from "@/lib/utils"
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"]
 
-/** Fecha en bloque (día y mes). `urgent` la pinta en rojo, p. ej. si es hoy. */
 export function DateTile({ date, urgent }: { date: string; urgent?: boolean }) {
   const [, month, day] = date.slice(0, 10).split("-").map(Number)
   return (

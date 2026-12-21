@@ -1,7 +1,7 @@
 import type { CatalogKind } from "@/api/catalogs"
 import type { DashboardEpidemiology } from "@/api/dashboard"
 import { PERU_DEPARTMENTS } from "@/lib/peru-departments"
-import { useDashboardCatalogLabel } from "./dashboard-catalog"
+import { useDashboardCatalogLabel } from "./use-dashboard-catalog-label"
 import { EmptyState } from "@/components/ds/empty-state"
 import { DashboardSection } from "./dashboard-shell"
 
@@ -20,7 +20,6 @@ export function DashboardCrossTable({
   items: CrossItem[]
   empty: string
   rowKind?: CatalogKind
-  /** "department" usa los nombres de departamento; si no, el catálogo indicado. */
   columnKind?: CatalogKind | "department"
 }) {
   const labelOf = useDashboardCatalogLabel()

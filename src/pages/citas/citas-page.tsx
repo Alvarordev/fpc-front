@@ -29,12 +29,10 @@ export default function CitasPage() {
 
   const { data: appointments = [], isLoading, error } = useMedicalAppointments();
 
-  // Metrics calculation
   const totalCount = appointments.length;
   const withReferralCount = appointments.filter((a) => a.hasReferralSheet === true).length;
   const withoutReferralCount = appointments.filter((a) => !a.hasReferralSheet).length;
 
-  // Filtered appointments based on active KPI card
   const filteredAppointments = appointments.filter((appt) => {
     if (activeKpiFilter === "REFERRAL_YES") {
       return appt.hasReferralSheet === true;
@@ -42,12 +40,11 @@ export default function CitasPage() {
     if (activeKpiFilter === "REFERRAL_NO") {
       return !appt.hasReferralSheet;
     }
-    return true; // ALL
+    return true;
   });
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
-      {/* Top Header & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
@@ -60,7 +57,6 @@ export default function CitasPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* View Mode Switcher */}
           <div className="flex items-center border rounded-lg p-1 bg-muted/40 text-xs">
             <button
               onClick={() => setViewMode("calendar")}
@@ -86,7 +82,6 @@ export default function CitasPage() {
             </button>
           </div>
 
-          {/* Primary Action Button */}
           <Button
             size="sm"
             onClick={() => setIsCreateOpen(true)}
@@ -98,9 +93,7 @@ export default function CitasPage() {
         </div>
       </div>
 
-      {/* KPI Filter Cards Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Card 1: Total */}
         <button
           type="button"
           onClick={() => setActiveKpiFilter("ALL")}
@@ -126,7 +119,6 @@ export default function CitasPage() {
           )}
         </button>
 
-        {/* Card 2: Con Hoja */}
         <button
           type="button"
           onClick={() => setActiveKpiFilter("REFERRAL_YES")}
@@ -152,7 +144,6 @@ export default function CitasPage() {
           )}
         </button>
 
-        {/* Card 3: Sin Hoja */}
         <button
           type="button"
           onClick={() => setActiveKpiFilter("REFERRAL_NO")}
@@ -179,7 +170,6 @@ export default function CitasPage() {
         </button>
       </div>
 
-      {/* Active Filter Notification Bar */}
       {activeKpiFilter !== "ALL" && (
         <div className="flex items-center justify-between p-3 px-4 bg-red-50 border border-red-200 rounded-xl text-xs shadow-2xs">
           <span className="font-bold text-red-900 flex items-center gap-2">
@@ -202,7 +192,6 @@ export default function CitasPage() {
         </div>
       )}
 
-      {/* Content View */}
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground">
           <Loader2 className="size-7 animate-spin text-red-600" />
@@ -224,10 +213,8 @@ export default function CitasPage() {
         />
       )}
 
-      {/* Create Dialog Modal */}
       <CreateAppointmentDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
 
-      {/* Edit Dialog Modal */}
       {editingAppt && (
         <EditAppointmentDialog
           key={editingAppt.id}

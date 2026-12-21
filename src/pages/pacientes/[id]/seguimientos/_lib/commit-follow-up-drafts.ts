@@ -10,10 +10,7 @@ import { draftDiagnosisIdFromOption, isDraftDiagnosisOptionId, type DiagnosisDra
 import { saveSocialReferralDrafts } from "../_components/social-referral-drafts"
 import { useFollowUpDraftStore } from "../_store/follow-up-draft-store"
 
-// Guarda, en orden, todo lo que quedó en borrador durante el seguimiento. Se
-// llama al completarlo, antes de marcarlo como completado.
 
-/** Tiempo de espera a enviar: el fijo si no recuerda, el informado o, con ambas fechas, que lo calcule el backend. */
 function diagnosisWaitTime(draft: DiagnosisDraft) {
   const wait = draft.remembersWaitTimeForDiagnosis === false
     ? fixedWaitTime(draft.waitTimeRecall)
@@ -27,10 +24,8 @@ function diagnosisWaitTime(draft: DiagnosisDraft) {
   return wait
 }
 
-/** Corrección en el sitio de un diagnóstico activo, registrada en `followUpId`. */
 export function diagnosisCorrectionInput(draft: DiagnosisDraft, followUpId: string): UpdatePatientDiagnosisInput {
   if (!draft.changeReason?.trim()) throw new Error("Indica el motivo de la corrección del diagnóstico")
-  // Empty fields are sent as null so a correction can clear them.
   return {
     followUpId,
     changeReason: draft.changeReason,
@@ -51,7 +46,6 @@ export function diagnosisCorrectionInput(draft: DiagnosisDraft, followUpId: stri
   }
 }
 
-/** Línea nueva o versión nueva de una serie (REPLACE), registrada en `followUpId`. */
 export function treatmentCreateInput(treatmentDraft: TreatmentDraft, diagnosisId: string, followUpId: string): CreatePatientTreatmentInput {
   if (treatmentDraft.mode === "REPLACE" && !treatmentDraft.seriesId) {
     throw new Error("Selecciona el tratamiento que deseas actualizar")
@@ -128,7 +122,6 @@ type CommitInput = {
   patientId: string
   followUp: FollowUp
   drafts: ReturnType<typeof useFollowUpDraftStore.getState>
-  /** Agente del siguiente seguimiento: el elegido o el del usuario. */
   nextFollowUpAgentId: string | undefined
 }
 
@@ -144,7 +137,6 @@ export async function commitFollowUpDrafts({ patientId, followUp, drafts, nextFo
   }
 
   const newDiagnosisIds = new Map<string, string>()
-  // Corrections first: a later REPLACE in the same batch retires its target.
   const diagnosisDecisions = [...(clinicalDrafts.diagnoses ?? [])].sort(
     (a, b) => Number(b.mode === "EDIT") - Number(a.mode === "EDIT"),
   )
@@ -338,7 +330,6 @@ export async function commitFollowUpDrafts({ patientId, followUp, drafts, nextFo
       dischargedOn: record.dischargedOn,
       dischargeReason: record.dischargeReason,
     }
-    // La edición no admite followUpId: el registro ya pertenece a su seguimiento.
     if (record.id) {
       const { followUpId: _omit, ...changes } = input
       void _omit

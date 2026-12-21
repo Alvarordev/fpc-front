@@ -11,15 +11,11 @@ interface Props {
   isLast?: boolean
   nextLabel?: string
   isLoading?: boolean
-  /** Obligatorios vacíos. El botón sigue habilitado; el aviso va junto a él. */
   missingCount?: number
-  /** Regla que no cabe en `required` (formato, fechas, un dato de otro paso). */
   alert?: string | null
-  /** Se mantiene por compatibilidad con el modo continuo; la fila ya no se pega al pie. */
   sticky?: boolean
 }
 
-/** Cierre del paso: volver a la izquierda, continuar a la derecha y, junto a él, qué falta. */
 export function StepNav({ currentStep, onPrev, onClick, isFirst, isLast, nextLabel, isLoading, missingCount = 0, alert }: Props) {
   const prevStepLabel = STEP_LABELS[currentStep - 1]
   const nextStepLabel = nextLabel ?? (currentStep < TOTAL_STEPS ? STEP_LABELS[currentStep + 1] : undefined)

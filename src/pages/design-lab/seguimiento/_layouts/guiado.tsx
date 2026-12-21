@@ -9,8 +9,6 @@ import { CatalogProvider } from "../_parts/sheet/catalog-provider"
 import { ClinicalSheet } from "../_parts/sheet/clinical-sheet"
 import { useFollowUpDraft } from "../_parts/use-draft"
 
-// Guiado: una columna en el orden en que ocurre el seguimiento. La ficha clínica
-// es el centro; la nota y el cierre van en un panel fijo al pie, siempre a mano.
 
 export function GuiadoLayout({ followUp, patient }: { followUp: MockFollowUp; patient: MockPatient }) {
   const draft = useFollowUpDraft(followUp)

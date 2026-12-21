@@ -8,8 +8,6 @@ import type {
 import { Button } from "@/components/ds/button"
 import { formatAvgDays, number } from "./dashboard-labels"
 
-// Tiempo desde que el paciente ingresa con signos y síntomas hasta cada
-// resultado de la búsqueda diagnóstica, con la fecha del hecho.
 function searchResultItems(productivity: DashboardProductivity) {
   const definitions = productivity.meta.definitions
   return [

@@ -13,7 +13,6 @@ function normalizeTarget(rawUrl?: string): string | undefined {
   return value.replace(/\/+$/, "")
 }
 
-// https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "")
   const apiTarget = normalizeTarget(

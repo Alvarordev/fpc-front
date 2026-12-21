@@ -17,8 +17,6 @@ import { formatDate } from "../_lib/ficha-format"
 import { PatientChangeLog } from "./patient-change-log"
 import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
-// Baja y reenrolamiento. Un paciente inactivo solo vuelve con un seguimiento de
-// reenrolamiento (motivo, canal de ingreso, situación de salud y contacto).
 
 const REASONS: { value: DeactivatePatientInput["reason"]; label: string }[] = [
   { value: "VOLUNTARY", label: "Retiro voluntario" },
@@ -36,10 +34,8 @@ export function PatientActivityActions({ patient }: { patient: PatientDetailsRes
   const [open, setOpen] = useState(false)
   const reenroll = useStartReenrollment(patient.id)
   if (!canManage) return null
-  // Un fallecido no se reenrola: la ficha queda sin acción de baja ni de reenrolamiento.
   if (isDeceased(patient)) return null
   if (patient.activityStatus === "INACTIVE") {
-    // El agente se asigna el seguimiento; admin y fundación eligen a quién.
     const choosesAgent = role !== "AGENT"
     return (
       <>

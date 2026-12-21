@@ -1,4 +1,4 @@
-export const PATIENT_TABS = [
+const PATIENT_TABS = [
   "resumen",
   "seguimiento",
   "psicooncologia",
@@ -9,7 +9,7 @@ export const PATIENT_TABS = [
 
 export type PatientTab = (typeof PATIENT_TABS)[number]
 
-export const DEFAULT_PATIENT_TAB: PatientTab = "resumen"
+const DEFAULT_PATIENT_TAB: PatientTab = "resumen"
 
 export function isPatientTab(
   value: string | null | undefined,

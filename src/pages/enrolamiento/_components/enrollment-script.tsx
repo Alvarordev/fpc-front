@@ -22,7 +22,7 @@ function writeHidden(hidden: boolean) {
   try {
     localStorage.setItem(STORAGE_KEY, hidden ? "1" : "0")
   } catch {
-    // Modo privado: la preferencia dura solo esta visita.
+    return
   }
 }
 
@@ -43,7 +43,6 @@ function useScriptHidden() {
   return { hidden, toggle }
 }
 
-/** El guion trae `<strong>…</strong>`. Se pinta en negrita, sin volcar HTML. */
 function ScriptText({ text }: { text: string }) {
   const parts = text.split(/(<strong>[\s\S]*?<\/strong>)/g)
   return (
@@ -86,11 +85,6 @@ function ScriptBody({ content, hidden, onToggle }: { content: AsideContent; hidd
   )
 }
 
-/**
- * Guion del agente. En pantallas anchas va en el panel lateral fijo (`aside`),
- * visible mientras se llena el formulario; en las angostas y en el modo continuo
- * va al inicio del paso y se puede ocultar.
- */
 export function EnrollmentScript({ content, nested = false, aside = false }: { content: AsideContent; nested?: boolean; aside?: boolean }) {
   const { hidden, toggle } = useScriptHidden()
   if (aside) {

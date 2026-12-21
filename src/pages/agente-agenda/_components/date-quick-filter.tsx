@@ -8,7 +8,6 @@ const MODES: { id: DateFilterMode; label: string }[] = [
   { id: "range", label: "Rango" },
 ]
 
-/** Filtro compacto por fecha: atajos y, en «Rango», dos fechas pequeñas. */
 export function DateQuickFilter({
   value,
   onChange,

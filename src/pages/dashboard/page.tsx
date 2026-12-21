@@ -37,7 +37,6 @@ export function DashboardPage() {
   const baseQuery = indicatorQuery(filters)
   const dashboard = useDashboardData(summaryQuery(filters))
   const indicators = useDashboardIndicators(baseQuery)
-  // El mapa compara regiones: no se filtra por el departamento elegido.
   const mapIndicators = useDashboardIndicators({ ...baseQuery, department: undefined }, {
     territoryOnly: true,
     enabled: Boolean(filters.department),

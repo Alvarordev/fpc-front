@@ -5,10 +5,6 @@ import { number } from "./dashboard-labels"
 import { DashboardSection } from "./dashboard-shell"
 import { IndicatorDefinition } from "./indicator-definition"
 
-/**
- * Balance acumulado del programa al cierre del periodo: total = activos +
- * fallecidos + drop out, y los activos repartidos por fase de salud.
- */
 export function ProgramStatus({
   data,
   closingLabel,

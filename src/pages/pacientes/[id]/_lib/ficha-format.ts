@@ -1,7 +1,5 @@
 import { DURATION_UNIT_LABELS } from "@/types/duration"
 
-// Formatos de la ficha del paciente: fechas cortas en español, duraciones y
-// respuestas Sí/No. Un solo lugar para que todas las tarjetas digan lo mismo.
 
 export function formatDate(value: string | null | undefined, withYear = true) {
   if (!value) return null
@@ -30,7 +28,6 @@ export function yesNo(value: boolean | null | undefined) {
   return value === null || value === undefined ? null : value ? "Sí" : "No"
 }
 
-/** Días entre hoy y la fecha: 0 hoy, positivo en el futuro. */
 export function daysFromToday(value: string) {
   const date = new Date(value.length === 10 ? `${value}T00:00:00` : value)
   const today = new Date()

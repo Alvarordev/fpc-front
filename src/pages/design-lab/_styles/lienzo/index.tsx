@@ -29,8 +29,6 @@ import { Chip } from "./ui"
 import { LienzoResumen } from "./resumen"
 import { LienzoAcompanantes, LienzoDocumentos, LienzoPsico, LienzoRecordatorios, LienzoSeguimiento } from "./tabs"
 
-// Lienzo: una consola tranquila. La ficha tiene su propio índice lateral, como
-// una sección de configuración, y cada pestaña vive en paneles con filas internas.
 
 const ICONS: Record<TabId, LucideIcon> = {
   resumen: LayoutGrid,

@@ -15,7 +15,7 @@ export type SurveyNavigationAnswer = NonNullable<Survey["navigationAnswer"]>
 export type SurveyType = CreateSurveyInput["type"]
 export type SurveyChannel = CreateSurveyInput["channel"]
 
-export class SurveysApiError extends Error {
+class SurveysApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {
@@ -59,7 +59,6 @@ export const surveysApi = {
     return data
   },
 
-  /** Oculta una encuesta registrada por error; queda en el historial con quién y por qué. */
   async hide(id: string, reason: string): Promise<Survey> {
     const { data, error, response } = await api.DELETE("/surveys/{id}", {
       params: { path: { id } },

@@ -13,14 +13,8 @@ import { catalogItemGroups } from "@/lib/catalog-item-questions"
 import { hospitalGroups } from "@/lib/health-center-questions"
 import { useAuthStore } from "@/store/auth-store"
 
-// Fuente de catálogos de la app para los formularios del sistema de diseño
-// (QuestionForm, CatalogPicker): catálogos del backend y hospitales, con el alta
-// de una opción nueva desde el mismo formulario. Claves: un CatalogKind o
-// "health_center".
-
 export const HEALTH_CENTER = "health_center"
 
-/** Listas largas que llevan buscador. */
 const SEARCHABLE = new Set<string>([HEALTH_CENTER, "cancer_diagnosis", "cancer_specific_diagnosis", "treatment_type", "medical_specialty", "country", "surgical_procedure"])
 
 function useDebounced(value: string, ms = 250) {
@@ -55,8 +49,6 @@ function useAppOptions(key: string, query: string, selected: string | null): { o
     enabled: isHospital && Boolean(selected),
   })
   if (!isHospital) {
-    // La descripción del ítem (metadata.description) acompaña a la opción, p. ej.
-    // qué significa cada resultado de una derivación.
     const descriptions = new Map((catalog.data ?? []).map((item) => [item.code, item.metadata?.description]))
     const options = catalogSelectItems(catalog.data ?? []).map((option) => {
       const description = descriptions.get(option.value)

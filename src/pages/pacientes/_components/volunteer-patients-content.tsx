@@ -1,3 +1,4 @@
+import { formatLocalTime, toLocalDateKey } from "@/lib/local-date";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Phone, Video, CalendarDays } from "lucide-react";
@@ -13,7 +14,6 @@ type DatedPsychooncologyAppointment = PsychooncologyAppointment & {
   scheduledAt: string;
 };
 
-// --- Status styling ---
 
 const STATUS_STYLES: Record<AppointmentStatus, string> = {
   SCHEDULED:
@@ -39,9 +39,6 @@ const STATUS_LABELS: Record<AppointmentStatus, string> = {
   OVERDUE: "Vencida",
 };
 
-// --- Helpers ---
-
-const TODAY = new Date().toISOString().slice(0, 10);
 
 function formatDate(iso: string): string {
   const date = new Date(iso);
@@ -69,14 +66,13 @@ function getInitials(name: string): string {
     .toUpperCase();
 }
 
-// --- Component ---
 
 export function VolunteerPatientsContent() {
   const navigate = useNavigate();
+  const today = toLocalDateKey();
   const { volunteerId, isLoading: loadingProfile } =
     useVolunteerProfile();
 
-  // Fetch all appointments for this volunteer
   const {
     data: appointments = [],
     isLoading: loadingAppointments,
@@ -87,7 +83,6 @@ export function VolunteerPatientsContent() {
     enabled: Boolean(volunteerId),
   });
 
-  // Only SCHEDULED or COMPLETED count for "mis pacientes"
   const relevantAppointments = appointments.filter(
     (a) =>
       a.status === "SCHEDULED" ||
@@ -96,12 +91,10 @@ export function VolunteerPatientsContent() {
       a.status === "NO_SHOW",
   );
 
-  // Extract unique patient IDs
   const patientIds = [
     ...new Set(relevantAppointments.map((a) => a.patientId)),
   ];
 
-  // Fetch patients by ID
   const {
     data: patientsMap = new Map<string, PatientDetailsResponse>(),
     isLoading: loadingPatients,
@@ -123,12 +116,11 @@ export function VolunteerPatientsContent() {
 
   const myPatients = [...patientsMap.values()];
 
-  // Upcoming scheduled sessions
   const upcomingSessions = appointments
     .filter(
       (a): a is DatedPsychooncologyAppointment =>
         a.scheduledAt !== null &&
-        a.scheduledAt.slice(0, 10) >= TODAY &&
+        toLocalDateKey(new Date(a.scheduledAt)) >= today &&
         (a.status === "SCHEDULED" || a.status === "OVERDUE"),
     )
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
@@ -157,7 +149,6 @@ export function VolunteerPatientsContent() {
         </p>
       </div>
 
-      {/* Upcoming sessions */}
       {upcomingSessions.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-sm font-semibold text-foreground">
@@ -212,7 +203,7 @@ export function VolunteerPatientsContent() {
                         </span>
                         <span>·</span>
                         <span>
-                          {session.scheduledAt.slice(11, 16)}
+                          {formatLocalTime(session.scheduledAt)}
                         </span>
                       </div>
                     </div>
@@ -237,7 +228,6 @@ export function VolunteerPatientsContent() {
         </div>
       )}
 
-      {/* All my patients grid */}
       {myPatients.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-sm font-semibold text-foreground">
@@ -255,7 +245,7 @@ export function VolunteerPatientsContent() {
                 .filter(
                   (a): a is DatedPsychooncologyAppointment =>
                     a.scheduledAt !== null &&
-                    a.scheduledAt.slice(0, 10) >= TODAY &&
+                    toLocalDateKey(new Date(a.scheduledAt)) >= today &&
                     (a.status === "SCHEDULED" || a.status === "OVERDUE"),
                 )
                 .sort((a, b) =>

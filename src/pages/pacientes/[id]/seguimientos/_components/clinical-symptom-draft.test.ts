@@ -2,7 +2,6 @@ import { expect, it } from "vitest"
 import type { PatientMedicalAppointment, PatientSymptomReport } from "@/api/patients"
 import { enrollmentSymptomDraft } from "./clinical-symptom-draft"
 
-// Así llega el reporte del enrolamiento: el backend movió la consulta a una cita.
 const report = {
   followUpId: "fu-enrolamiento",
   hasMedicalConsultation: true,

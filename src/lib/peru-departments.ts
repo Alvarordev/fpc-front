@@ -27,20 +27,18 @@ export const PERU_DEPARTMENTS = [
 ] as const
 
 export type PeruDepartment = (typeof PERU_DEPARTMENTS)[number]
-export type PeruDepartmentCode = PeruDepartment["code"]
-export type PeruDepartmentValue = PeruDepartment["value"]
 
 export const PERU_DEPARTMENT_BY_CODE = new Map<string, PeruDepartment>(
   PERU_DEPARTMENTS.map((department) => [department.code, department]),
 )
 
-export const PERU_DEPARTMENT_BY_VALUE = new Map<string, PeruDepartment>(
+const PERU_DEPARTMENT_BY_VALUE = new Map<string, PeruDepartment>(
   PERU_DEPARTMENTS.map((department) => [department.value, department]),
 )
 
 export const PERU_DEPARTMENTS_GEOJSON_URL = "/peru-departamentos.geojson"
 
-export function departmentFromValue(
+function departmentFromValue(
   value: string | null | undefined,
 ): PeruDepartment | undefined {
   if (!value) return undefined
@@ -57,11 +55,4 @@ export function departmentLabelFromValue(
   value: string | null | undefined,
 ): string | null {
   return departmentFromValue(value)?.label ?? null
-}
-
-export function departmentLabelFromCode(
-  code: string | null | undefined,
-): string | null {
-  if (!code) return null
-  return PERU_DEPARTMENT_BY_CODE.get(code)?.label ?? null
 }

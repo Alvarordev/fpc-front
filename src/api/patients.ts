@@ -7,17 +7,14 @@ export type PatientListFilters = NonNullable<
 >
 export type CreatePatientInput = components["schemas"]["CreatePatientDto"]
 export type CreateCompanionInput = components["schemas"]["CreateCompanionDto"]
-export type LinkCompanionInput = components["schemas"]["LinkCompanionDto"]
 export type UpdateCompanionLinkInput =
   components["schemas"]["UpdateCompanionLinkDto"]
 export type UpdatePatientInput = components["schemas"]["UpdatePatientDto"]
 export type DeactivatePatientInput =
   components["schemas"]["DeactivatePatientDto"]
 export type UpdateCompanionInput = components["schemas"]["UpdateCompanionDto"]
-export type Companion = components["schemas"]["CompanionResponseDto"]
 export type PatientDetailsInput =
   components["schemas"]["UpsertPatientDetailsDto"]
-export type PatientResponse = components["schemas"]["PatientResponseDto"]
 export type PatientDetailsResponse =
   components["schemas"]["PatientDetailsWithSummaryResponseDto"]
 export type PatientHealthPhase = NonNullable<
@@ -26,16 +23,9 @@ export type PatientHealthPhase = NonNullable<
 export type PatientHealthSubcategory = NonNullable<
   NonNullable<PatientDetailsResponse["details"]>["healthSubcategory"]
 >
-export type PatientHealthPhaseHistory = NonNullable<
-  NonNullable<PatientDetailsResponse["details"]>["healthPhaseHistory"]
->[number]
 export type PatientListItem =
   components["schemas"]["PatientListItemResponseDto"]
 export type PatientActivityStatus = PatientListItem["activityStatus"]
-export type PatientListSegment = NonNullable<PatientListFilters["segment"]>
-export type PatientHealthSubcategoryFilter = NonNullable<
-  PatientListFilters["healthSubcategory"]
->
 export type PatientDiagnosis =
   components["schemas"]["PatientDiagnosisResponseDto"]
 export type PatientTreatment =
@@ -53,8 +43,6 @@ export type TreatmentMedication =
   components["schemas"]["TreatmentMedicationResponseDto"]
 export type PatientSocialNote =
   components["schemas"]["PatientSocialNoteResponseDto"]
-export type PatientSummaryResponse =
-  components["schemas"]["PatientSummaryResponseDto"]
 export type CreatePatientDiagnosisInput =
   components["schemas"]["CreatePatientDiagnosisDto"]
 export type UpdatePatientDiagnosisInput =
@@ -77,8 +65,6 @@ export type UpdateTreatmentMedicationInput =
   components["schemas"]["UpdateTreatmentMedicationDto"]
 export type PatientSocialReferral =
   components["schemas"]["PatientSocialReferralResponseDto"]
-export type PatientSocialReferralUpdate =
-  components["schemas"]["PatientSocialReferralUpdateResponseDto"]
 export type SocialReferralType = PatientSocialReferral["type"]
 export type CreatePatientSocialReferralInput =
   components["schemas"]["CreatePatientSocialReferralDto"]
@@ -97,7 +83,7 @@ export type PatientDiagnosticStatusEvent =
 export type TransitionPatientDiagnosticStatusDto =
   components["schemas"]["TransitionPatientDiagnosticStatusDto"]
 
-export class PatientsApiError extends Error {
+class PatientsApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {
@@ -227,7 +213,6 @@ export const patientsApi = {
     return data
   },
 
-  /** Datos personales del acompañante; aplica a todos los pacientes que acompaña. */
   async updateCompanionPerson(patientId: string, companionId: string, input: UpdateCompanionInput) {
     const { data, error, response } = await api.PATCH("/patients/{id}/companions/{companionId}/person", {
       params: { path: { id: patientId, companionId } },
@@ -237,7 +222,6 @@ export const patientsApi = {
     return data
   },
 
-  /** Crea un prospecto con los datos del acompañante; se enrola después con el wizard. */
   async convertCompanionToPatient(patientId: string, companionId: string) {
     const { data, error, response } = await api.POST("/patients/{id}/companions/{companionId}/convert-to-patient", {
       params: { path: { id: patientId, companionId } },

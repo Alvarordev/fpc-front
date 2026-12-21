@@ -5,17 +5,14 @@ import {
 } from "@/lib/calendar-helpers";
 import { DisponibilidadDayCell } from "./disponibilidad-day-cell";
 import type { AvailabilitySlot } from "@/types";
-
-const TODAY = (() => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-})();
+import { toLocalDateKey } from "@/lib/local-date";
 
 function isPastDate(date: Date): boolean {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
-  return d < TODAY;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return d < today;
 }
 
 interface DisponibilidadCalendarProps {
@@ -50,7 +47,7 @@ export function DisponibilidadCalendar({
       </div>
       <div className="grid grid-cols-7">
         {days.map((date, i) => {
-          const isoKey = date.toISOString().slice(0, 10);
+          const isoKey = toLocalDateKey(date);
           const daySlots = slotsByDay.get(isoKey) ?? [];
           return (
             <DisponibilidadDayCell

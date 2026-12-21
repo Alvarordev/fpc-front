@@ -17,11 +17,6 @@ function durationDraft(
   }
 }
 
-/**
- * Builds a partial enrollment draft from an existing (unenrolled) patient,
- * so agents don't have to re-type data we already have when moving them
- * from "prospecto" to "enrolado".
- */
 export function buildEnrollmentPrefill(
   patient: PatientDetailsResponse,
 ): Partial<EnrollmentDraft> {

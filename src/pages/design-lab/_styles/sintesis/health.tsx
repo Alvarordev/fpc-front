@@ -17,8 +17,6 @@ import { EmptyState } from "@/components/ds/empty-state"
 import { Modal } from "@/components/ds/modal"
 import { SegmentedProgress } from "@/components/ds/progress"
 
-// Diagnósticos y tratamientos van en tarjetas separadas. Cada elemento abre un
-// modal con su información completa; la tarjeta solo muestra lo que se mira.
 
 export function DiagnosesCard({ patient }: { patient: MockPatient }) {
   const [open, setOpen] = useState<Diagnosis | null>(null)

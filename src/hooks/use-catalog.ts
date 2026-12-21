@@ -23,7 +23,6 @@ export function catalogLabel(
   if (!code) return "—"
   return (
     items.find((item) => item.code === code) ??
-    // Datos migrados guardan códigos viejos (p. ej. URBAN) declarados como alias.
     items.find((item) => aliasesOf(item).includes(code))
   )?.label ?? code
 }
@@ -58,13 +57,4 @@ export function catalogSelectItems(
     .slice()
     .sort((a, b) => a.sortOrder - b.sortOrder || a.label.localeCompare(b.label, "es"))
     .map((item) => ({ value: item.code, label: item.label }))
-}
-
-export function formatCatalogCodesList(
-  items: CatalogItem[],
-  codes: string[] | null | undefined,
-  separator = ", ",
-): string {
-  if (!codes?.length) return "—"
-  return codes.map((code) => catalogLabel(items, code)).join(separator)
 }

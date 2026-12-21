@@ -48,7 +48,6 @@ interface FollowUpContactFormProps {
   patient: PatientDetailsResponse
   companions: CompanionPatient[]
   isPending: boolean
-  /** Interlocutor ya guardado en el seguimiento; si falta, el contacto principal. */
   initialContactId?: string | null
   onSubmit: (values: FollowUpContactValues) => Promise<void>
 }

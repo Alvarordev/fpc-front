@@ -24,9 +24,7 @@ interface DurationInputProps {
   label?: string
   labelClassName?: string
   className?: string
-  /** Render an exact duration instead of a range. */
   singleValue?: boolean
-  /** Unit shown before the user enters a value. */
   defaultUnit?: DurationUnit
 }
 

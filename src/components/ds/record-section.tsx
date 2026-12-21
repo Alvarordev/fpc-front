@@ -4,10 +4,6 @@ import { AddButton } from "./button"
 import { GroupLabel, Item } from "./card"
 import type { Tone } from "./tone"
 
-// Registros de una sección de formulario (diagnósticos, tratamientos,
-// direcciones): lo que ya existe, lo que queda pendiente de guardar y el botón
-// para agregar. Los pendientes se pueden quitar antes de confirmar.
-
 export type PendingKind = "Nuevo" | "Corrección" | "Actualización"
 
 export type PendingRecord = { id: string; title: string; detail: string; kind: PendingKind }
@@ -33,7 +29,6 @@ export function RecordSection({
   pending?: PendingRecord[]
   pendingLabel?: string
   onRemovePending?: (id: string) => void
-  /** Abre un pendiente para editarlo antes de guardar. */
   onOpenPending?: (id: string) => void
   empty?: string
   children?: React.ReactNode
@@ -71,7 +66,6 @@ export function RecordSection({
   )
 }
 
-/** Botón de quitar de una tarjeta interna. */
 export function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button

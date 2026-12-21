@@ -14,8 +14,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { followUpPurposeLabels, followUpStatusLabels, followUpTypeLabels } from "@/lib/follow-up-labels"
 import { formatDate } from "../../_lib/ficha-format"
 
-// Actividad reciente y resumen del caso. La actividad es lo que ya pasó con el
-// paciente, con su estado: es lo primero que el agente necesita para seguir.
 
 type ActivityRow = { id: string; date: string; title: string; detail?: string | null; status?: { label: string; tone: Tone }; icon: LucideIcon; tone: Tone; href?: string }
 
@@ -135,7 +133,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 export function CaseSummaryCard({ patientId, fallback }: { patientId: string; fallback: string | null }) {
   const queryClient = useQueryClient()
   const queryKey = ["patient-summary", patientId]
-  // La generación bajo demanda puede tardar; a los 10 s se ofrece reintentar.
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey,
     queryFn: () => withTimeout(patientsApi.getSummary(patientId), 10_000),

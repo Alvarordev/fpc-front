@@ -6,7 +6,7 @@ export type Agent = components["schemas"]["AgentResponseDto"]
 export type CreateAgentInput = components["schemas"]["CreateAgentDto"]
 export type UpdateAgentInput = components["schemas"]["UpdateAgentDto"]
 
-export class AgentsApiError extends Error {
+class AgentsApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {

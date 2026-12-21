@@ -36,7 +36,6 @@ export function HospitalFormModal({
     const name = values.name?.trim() ?? ""
     const department = values.department as CreateHealthCenterInput["department"]
     const institution = blankToNull(values.institution) as Institution | null
-    // El texto libre sólo se guarda con "Otro"; el backend lo limpia si cambia la institución.
     const institutionOther = institution === "OTRO" ? blankToNull(values.institutionOther)?.toUpperCase() ?? null : null
     try {
       const saved = editing && center

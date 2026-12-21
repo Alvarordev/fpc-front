@@ -13,11 +13,6 @@ const averageFormat = new Intl.NumberFormat("es-PE", {
   maximumFractionDigits: 2,
 })
 
-/**
- * Llamadas y mensajes del call center en el periodo: contactos totales =
- * efectivas + no respondidas + otras sin éxito, llamadas por día y
- * mensajes efectivos / no efectivos.
- */
 export function Monitoring({ data }: { data: DashboardMonitoring }) {
   const definitions = data.meta.definitions
 
@@ -141,7 +136,6 @@ const monthFormat = new Intl.DateTimeFormat("es-PE", {
   timeZone: "UTC",
 })
 
-/** Más de dos meses: una barra por mes con su promedio diario. */
 function toBars(days: DashboardMonitoring["callsByDay"]): {
   bars: Bar[]
   monthly: boolean

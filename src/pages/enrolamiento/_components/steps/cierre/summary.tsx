@@ -25,8 +25,6 @@ export function CierreSummary() {
     ...(draft.patientData.email ? [["Correo", draft.patientData.email] as [string, string]] : []),
   ]
 
-  // Consultas médicas de cada diagnóstico: dónde y con qué especialidad se
-  // atiende, la última y la siguiente; o por qué no asiste.
   if (cancer)
     for (const diagnosis of draft.diagnoses.filter((item) => item.diagnosis.trim())) {
       if (typeof diagnosis.attendingConsultations !== "boolean") continue

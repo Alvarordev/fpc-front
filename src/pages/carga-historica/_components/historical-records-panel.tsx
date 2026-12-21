@@ -32,8 +32,8 @@ import {
 } from "@/components/ui/card"
 import {
   HistoricalFollowUpDeleteDialog,
-  useDeleteHistoricalFollowUp,
 } from "./historical-follow-up-delete-dialog"
+import { useDeleteHistoricalFollowUp } from "./use-delete-historical-follow-up"
 import { HistoricalAlertsSection } from "./historical-alerts-section"
 import { HistoricalFollowUpDialog } from "./historical-follow-up-dialog"
 import { HistoricalPsychooncologyDialog } from "./historical-psychooncology-dialog"
@@ -108,10 +108,6 @@ export function HistoricalRecordsPanel({
 }) {
   const navigate = useNavigate()
   const resetEnrollment = useHistoricalEnrollmentStore((state) => state.resetEnrollment)
-  /*
-   * The target is kept while the dialog animates out, and `token` changes on
-   * every open so the next one remounts with fresh state.
-   */
   const [dialog, setDialog] = useState<{
     target: DialogTarget
     open: boolean

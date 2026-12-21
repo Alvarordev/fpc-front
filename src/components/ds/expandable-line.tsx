@@ -2,7 +2,6 @@ import { useState } from "react"
 import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-/** Contexto en una línea que se expande al tocarlo, para no robar espacio. */
 export function ExpandableLine({ icon, label, text }: { icon: React.ReactNode; label: string; text: string }) {
   const [open, setOpen] = useState(false)
   return (

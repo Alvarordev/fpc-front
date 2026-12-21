@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ds/button"
 import { SlidingTabs } from "@/components/ds/sliding-tabs"
 import { prospectsApi, type Prospect, type Referral } from "@/api/prospects"
+import { useAuthStore } from "@/store/auth-store"
 import { patientsApi } from "@/api/patients"
 import { useEnrollmentStore } from "@/pages/enrolamiento/_store/enrollment-store"
 import { buildEnrollmentPrefill } from "@/pages/pacientes/[id]/_utils/build-enrollment-prefill"
@@ -62,6 +63,8 @@ function FileContent({ p }: { p: Prospect }) {
     origin: Referral
   }>()
   const navigate = useNavigate()
+  const role = useAuthStore((s) => s.user?.role)
+  const canEnroll = role === "ADMIN" || role === "AGENT"
   const r =
     p.referrals.find((x) => x.id === selected) ??
     p.referrals.find(
@@ -118,7 +121,7 @@ function FileContent({ p }: { p: Prospect }) {
               {enrolled ? "Ver paciente" : "Ficha anterior"}
             </Button>
           )}
-          {!enrolled && open(r) && (
+          {canEnroll && !enrolled && open(r) && (
             <Button icon={UserPlus} onClick={enroll}>
               Enrolar
             </Button>

@@ -12,8 +12,6 @@ import { treatmentStatus, type TreatmentSeries } from "../_lib/treatment-series"
 import { SITUATION } from "../_lib/treatment-situation"
 import { TreatmentMedications, TreatmentVersionHistory } from "./treatment-card"
 
-// Detalle completo de un diagnóstico o de una línea de tratamiento. Se abre
-// desde la ficha del paciente y desde el seguimiento.
 
 
 const CORRECTION_HINT = "Para corregirlo, hazlo desde un seguimiento: así queda registrado quién lo cambió y por qué."
@@ -26,7 +24,6 @@ export function DiagnosisDetailModal({
 }: {
   diagnosis: PatientDiagnosis
   onClose: () => void
-  /** Si está, el pie ofrece corregirlo aquí mismo. */
   onCorrect?: () => void
   hint?: string
 }) {
@@ -106,7 +103,6 @@ export function TreatmentDetailModal({
   patientId: string
   series: TreatmentSeries
   onClose: () => void
-  /** Si está, el pie ofrece corregir la versión actual aquí mismo. */
   onCorrect?: () => void
   hint?: string
 }) {

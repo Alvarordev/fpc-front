@@ -6,8 +6,7 @@ import type { ScheduleFollowUpFormValues } from "../../_components/schedule-foll
 import type { ClinicalDrafts } from "../_components/clinical-drafts"
 import type { ReminderKind } from "@/api/reminders"
 
-/** Incidencia hospitalaria que se reporta al completar. */
-export interface CreateAlertFormValues {
+interface CreateAlertFormValues {
   healthCenterId: string
   title: string
   description: string
@@ -16,7 +15,7 @@ export interface CreateAlertFormValues {
   patientContext?: string
 }
 
-export interface ReminderDraft {
+interface ReminderDraft {
   kind: ReminderKind
   description: string
   dueAt: string
@@ -27,8 +26,7 @@ export interface ReminderDraft {
   }
 }
 
-/** Intento Contactado: se registra al completar, porque en el backend completa el seguimiento. */
-export interface ContactDraft {
+interface ContactDraft {
   channel: CreateFollowUpAttemptInput["channel"]
   notes?: string
 }
@@ -45,16 +43,13 @@ interface FollowUpDraftState {
   notesDrafts: Record<string, string>
   clinical: ClinicalDrafts
   psico: CreatePsychooncologyAppointmentInput | null
-  /** Horario y psicooncólogo en texto, para mostrar la sesión en borrador. */
   psicoSummary: string | null
   alert: CreateAlertFormValues | null
   nextFollowUp: ScheduleFollowUpFormValues | null
   reminders: ReminderDraft[]
   contact: ContactDraft | null
-  /** Con quién se habló: el paciente o un acompañante. null = el del seguimiento. */
   interlocutorId: string | null
 
-  /** Scopes the draft to a follow-up; resets it if navigating to a different one. */
   ensureFollowUp: (followUpId: string) => void
   setNotes: (key: string, value: string) => void
   clearNotes: (key: string) => void

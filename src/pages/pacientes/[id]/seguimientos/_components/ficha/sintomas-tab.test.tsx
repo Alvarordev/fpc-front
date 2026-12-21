@@ -61,7 +61,6 @@ it("conserva las dos secciones al registrar un seguimiento histórico", () => {
   expect(screen.getByRole("heading", { name: "Dolor" })).toBeTruthy()
 })
 
-// Como la ficha: los borradores viven arriba y la pestaña se vuelve a dibujar.
 function Stateful({ drafts }: { drafts: { current: ClinicalDrafts } }) {
   const [value, setValue] = useState(drafts.current)
   return (

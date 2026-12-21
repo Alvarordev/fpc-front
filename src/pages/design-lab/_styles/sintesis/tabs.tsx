@@ -24,8 +24,6 @@ import { DateTile } from "@/components/ds/date-tile"
 import { EmptyState } from "@/components/ds/empty-state"
 import { SegmentedProgress } from "@/components/ds/progress"
 
-// Pestañas de gestión, tomadas de Lienzo: cada registro es una tarjeta que se
-// abre, con su estado y la acción que corresponde a la vista.
 
 export function FollowUpItem({ item }: { item: FollowUp }) {
   const status = followUpStatus[item.status]

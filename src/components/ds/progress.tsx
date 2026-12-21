@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils"
 
-/** Avance por tramos (ciclos, sesiones). Muestra el conteo a la derecha. */
 export function SegmentedProgress({ done, total, showCount = true }: { done: number; total: number; showCount?: boolean }) {
   return (
     <span className="flex items-center gap-2">
@@ -18,7 +17,6 @@ export function SegmentedProgress({ done, total, showCount = true }: { done: num
   )
 }
 
-/** Barra proporcional simple (atenciones por centro, etc.). */
 export function Bar({ value, max }: { value: number; max: number }) {
   return (
     <div className="h-1.5 rounded-full bg-zinc-100">

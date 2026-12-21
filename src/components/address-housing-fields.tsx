@@ -22,11 +22,9 @@ type AddressChange = (partial: Partial<EnrollmentAddressRequest>) => void
 
 interface QuestionStyles {
   labelClassName?: string
-  /** Applied to select triggers and inputs. */
   fieldClassName?: string
 }
 
-/** "¿Nos podría compartir la ubicación web de su vivienda?" with its "Otro". */
 export function LocationShareQuestion({
   address,
   onChange,
@@ -75,7 +73,6 @@ export function LocationShareQuestion({
   )
 }
 
-/** "Esta vivienda provisional es" with its "Otro". */
 export function HousingTypeQuestion({
   address,
   onChange,
@@ -141,7 +138,6 @@ export function ShelterNameField({
   )
 }
 
-/** Travel time to the hospital and average spend of a rented lodging. */
 export function LodgingFields({
   address,
   onChange,
@@ -174,7 +170,6 @@ export function LodgingFields({
         value={address.travelTimeToHospital}
         onChange={(travelTimeToHospital) => onChange({ travelTimeToHospital })}
       />
-      {/* Same label markup as DurationInput so both columns line up. */}
       <div className="space-y-2">
         <p className={cn("text-sm font-medium", labelClassName)}>
           Gasto promedio al alquilar

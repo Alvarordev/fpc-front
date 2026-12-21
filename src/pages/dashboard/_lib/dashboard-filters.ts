@@ -3,6 +3,7 @@ import type {
   DashboardPopulation,
   DashboardQuery,
 } from "@/api/dashboard"
+import { toLocalDateKey } from "@/lib/local-date"
 
 export type DashboardFilterState = {
   period: "month" | "year"
@@ -116,7 +117,6 @@ export function summaryQuery(filters: DashboardFilterState): DashboardQuery {
   }
 }
 
-/** Filtros de pacientes comunes a `/dashboard` y a los indicadores. */
 function patientFilterParams(filters: DashboardFilterState) {
   return {
     ...(filters.department ? { department: filters.department } : {}),
@@ -136,7 +136,6 @@ function patientFilterParams(filters: DashboardFilterState) {
   } satisfies Partial<DashboardQuery & DashboardIndicatorQuery>
 }
 
-/** Rango propio completo y en orden; si falta un extremo se usa el periodo. */
 export function hasCustomRange(filters: Pick<DashboardFilterState, "from" | "to">) {
   return Boolean(filters.from && filters.to && filters.from <= filters.to)
 }
@@ -147,9 +146,7 @@ function numberOr(value: string | null, fallback: number) {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
-// La API toma `to` como fecha exclusiva; "Hasta" en la UI es inclusivo.
 function nextDay(date: string) {
   const [year, month, day] = date.split("-").map(Number)
-  const next = new Date(Date.UTC(year, month - 1, day + 1))
-  return next.toISOString().slice(0, 10)
+  return toLocalDateKey(new Date(year, month - 1, day + 1))
 }

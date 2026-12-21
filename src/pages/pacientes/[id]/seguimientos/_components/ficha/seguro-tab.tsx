@@ -6,8 +6,6 @@ import type { InsuranceDraft, SisAffiliationDraft } from "../clinical-drafts"
 import { compact, fromBool, text, toBool, useAnswers } from "./answers"
 import type { SheetTabProps } from "./sheet-types"
 
-// Seguro: el seguro actual y su afiliación, separada por SIS (o sin seguro) y
-// EsSalud: cada una alimenta su propio indicador de atribución SEPA.
 
 const groups: Group[] = [
   {

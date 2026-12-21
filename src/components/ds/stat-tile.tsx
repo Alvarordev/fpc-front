@@ -1,6 +1,5 @@
 import type { LucideIcon } from "lucide-react"
 
-/** Cifra con contexto: ícono, etiqueta, número y una línea que explica el número. */
 export function StatTile({ icon: Icon, label, value, hint }: { icon: LucideIcon; label: string; value: React.ReactNode; hint?: string }) {
   return (
     <div className="flex items-center gap-3 rounded-[20px] border border-zinc-200 bg-white p-4">

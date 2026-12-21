@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils"
 
 export const NON_ONCOLOGICAL_DIAGNOSIS = "__NON_ONCOLOGICAL__"
 
-export type CatalogSelectOption = { value: string; label: string }
+type CatalogSelectOption = { value: string; label: string }
 
 type CatalogSelectProps = {
   kind: CatalogKind

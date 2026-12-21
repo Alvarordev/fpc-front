@@ -49,7 +49,6 @@ function step7Script(
     return "Entiendo su situación. Dado que no cuenta con un seguro de salud, el personal del programa lo ayudará con el proceso de afiliación al SIS para que pueda acceder a sus atenciones médicas."
   })()
 
-  // Medical appointment guidance when patient hasn't sought consultation (signos only)
   let medAppointmentGuidance = ""
   if (
     categoriaClinica === "SIGNS_AND_SYMPTOMS" &&

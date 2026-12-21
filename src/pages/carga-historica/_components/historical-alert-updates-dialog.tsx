@@ -88,7 +88,6 @@ export function HistoricalAlertUpdatesDialog({
     [eventsQuery.data],
   )
   const lastEvent = events.at(-1)
-  // Cada avance es del mismo día que el anterior o posterior: la API lo exige.
   const minDate = lastEvent ? limaDate(lastEvent.createdAt) : limaDate(alert.createdAt)
 
   const [action, setAction] = useState<Action>("COMMENT")
@@ -102,7 +101,6 @@ export function HistoricalAlertUpdatesDialog({
   )
     .filter((value) => value !== "REVIEW" || alert.status === "REPORTED")
     .map((value) => ({ value, label: ACTION_LABELS[value] }))
-  // Tras pasar a revisión la acción elegida ya no existe en la lista.
   const currentAction = actionItems.some((item) => item.value === action)
     ? action
     : "COMMENT"

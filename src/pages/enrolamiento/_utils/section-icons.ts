@@ -32,9 +32,6 @@ import {
 import type { Group } from "@/components/ds/questions"
 import type { Tone } from "@/components/ds/tone"
 
-// Ícono y tono de cada sección del enrolamiento, para seguir el rastro al bajar
-// por el formulario. Los temas afines comparten tono (dirección y procedencia,
-// teal; salud, rose). Sin rojo ni ámbar: esos tonos son de alerta.
 
 const SECTIONS: Record<string, { icon: LucideIcon; tone: Tone }> = {
   "Qué decirle": { icon: MessagesSquare, tone: "blue" },
@@ -72,7 +69,6 @@ export function sectionIcon(title: string) {
   return SECTIONS[title]
 }
 
-/** Agrega el ícono de su sección a cada grupo que se dibuja como tarjeta. */
 export function withIcons(groups: Group[]): Group[] {
   return groups.map((g) => ({ ...SECTIONS[g.title], ...g }))
 }

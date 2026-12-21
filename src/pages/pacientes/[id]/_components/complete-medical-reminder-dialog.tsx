@@ -15,9 +15,6 @@ interface CompleteMedicalReminderDialogProps {
   onConfirm: (input: CompleteReminderInput) => void
 }
 
-// Ticket #51: al completar la cita solo se registra qué pasó y las barreras de
-// acceso. La referencia y la próxima cita no siempre se dan después de una
-// cita, así que se dejaron de preguntar aquí.
 const groups: Group[] = [
   {
     title: "Resultado",

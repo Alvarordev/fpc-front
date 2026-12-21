@@ -8,10 +8,6 @@ import { Panel } from "@/components/ds/card"
 import { Field, TextArea } from "@/components/ds/form"
 import { Modal } from "@/components/ds/modal"
 
-// Texto que recibe el paciente en el recordatorio automático por correo (y el
-// que se copia para WhatsApp). El agente lo ajusta y queda guardado; vacío o
-// restablecido, se envía el texto sugerido por el sistema.
-
 export type ReminderText = { text: string; defaultText: string; isCustom: boolean }
 
 export function ReminderMessageDialog({
@@ -40,7 +36,6 @@ export function ReminderMessageDialog({
       ) : query.isError || !query.data ? (
         <p className="px-1 text-[13px] text-red-700">{(query.error as Error | null)?.message ?? "No se pudo cargar el texto."}</p>
       ) : (
-        // Montado con los datos ya cargados para iniciar el borrador sin efectos.
         <MessageEditor message={query.data} save={save} onClose={onClose} />
       )}
     </Modal>
@@ -55,7 +50,6 @@ function MessageEditor({ message, save, onClose }: { message: ReminderText; save
   async function submit() {
     setSaving(true)
     try {
-      // Si coincide con el sugerido no se guarda como propio: así sigue al día si cambia la cita.
       await save(isDefault || !text.trim() ? null : text.trim())
       toast.success("Texto del recordatorio guardado")
       onClose()

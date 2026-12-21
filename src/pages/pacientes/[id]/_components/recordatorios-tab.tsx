@@ -10,7 +10,7 @@ import {
 import {
   resolveSpecialty,
   resolveSpecialtyLabel,
-} from "@/components/medical-appointment-fields"
+} from "@/components/medical-appointment-fields-utils"
 import { useCatalog } from "@/hooks/use-catalog"
 import { reminderScheduleInput } from "@/lib/reminder-labels"
 import { AddButton } from "@/components/ds/button"

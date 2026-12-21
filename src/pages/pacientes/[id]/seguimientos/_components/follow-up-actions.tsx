@@ -9,8 +9,6 @@ import { followUpTypeLabels } from "@/lib/follow-up-labels"
 import { formatDate } from "../../_lib/ficha-format"
 import { useFollowUpDraftStore } from "../_store/follow-up-draft-store"
 
-// Acciones que nacen del seguimiento (derivar, reportar, agendar, recordar).
-// Quedan en borrador y se crean al completarlo; los diálogos los abre la página.
 
 export type DerivedAction = "psico" | "alerta" | "siguiente" | "recordatorio"
 
@@ -20,7 +18,6 @@ function dueText(value: string) {
   return date.toLocaleString("es-PE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
 }
 
-/** `canReportIncident`: solo el agente crea alertas (decisión AL1). */
 export function DerivedActionsCard({ onOpen, canReportIncident = true }: { onOpen: (action: DerivedAction) => void; canReportIncident?: boolean }) {
   const { psico, psicoSummary, alert, nextFollowUp, reminders, clearPsico, clearAlert, clearNextFollowUp, removeReminder } = useFollowUpDraftStore()
   const pending = [
@@ -65,7 +62,6 @@ export function DerivedActionsCard({ onOpen, canReportIncident = true }: { onOpe
   )
 }
 
-/** La nota del seguimiento siempre a mano (Alt + N) y los botones de cierre. */
 export function NotesDock({
   notes,
   onNotesChange,
@@ -84,11 +80,9 @@ export function NotesDock({
   pendingCount: number
   disabled: boolean
   canComplete: boolean
-  /** Por qué no se puede completar todavía, si no es por falta del intento Contactado. */
   completeHint?: string
   interlocutor: { value: string; onChange: (value: string) => void; options: { value: string; label: string }[] }
   onClose: (status: "COMPLETED" | "CANCELLED") => void
-  /** Guarda la nota y sale; el seguimiento sigue abierto. */
   onSaveAndExit: () => void
 }) {
   return (

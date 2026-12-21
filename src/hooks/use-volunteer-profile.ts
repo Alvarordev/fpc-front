@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/store/auth-store";
 import { volunteersApi, type Volunteer } from "@/api/volunteers";
 
-/** Profile of the signed-in volunteer (`GET /volunteers/me`). */
 export function useVolunteerProfile(): {
   volunteer: Volunteer | undefined;
   volunteerId: string | undefined;

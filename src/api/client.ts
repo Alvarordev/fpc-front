@@ -6,7 +6,7 @@ import {
 } from "@/lib/auth-session"
 import type { paths } from "./schema"
 
-export const AUTH_RETRY_HEADER = "X-Auth-Retry"
+const AUTH_RETRY_HEADER = "X-Auth-Retry"
 
 export const api = createClient<paths>({
   baseUrl: import.meta.env.VITE_API_URL,

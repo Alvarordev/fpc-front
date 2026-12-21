@@ -31,7 +31,6 @@ export function validatePaciente(
 
   const pd = draft.patientData
   const selected = primaryValue(draft, minor, callerReady)
-  // El teléfono del paciente solo es obligatorio si él es el contacto principal.
   const phoneRequired = selected === "PATIENT"
   const basicsMissing = !pd.fullName.trim() || !pd.birthDate || (phoneRequired && !pd.primaryPhone.trim())
   if (basicsMissing || !selected) return null
