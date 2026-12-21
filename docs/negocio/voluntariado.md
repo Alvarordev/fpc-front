@@ -106,7 +106,7 @@ Endpoints: `GET/POST /volunteers/{volunteerId}/availability`, `DELETE /volunteer
 - Limitación conocida: el termómetro se muestra, pero su puntaje no se guarda. El backend no tiene campo para él. (`agenda-session-result-dialog.tsx` · `finishTest`)
 - Cada sesión SEPA dura 45 min más 15 min de registro. El programa tiene 4 sesiones de soporte emocional, más las adicionales por indicación clínica. (`disponibilidad-consent-notice.tsx` · `DisponibilidadConsentNotice`)
 - La disponibilidad se carga en bloques de 1 hora porque el backend espera bloques individuales. Un resto menor a 60 min se descarta. Ejemplo: 13:00 a 15:00 son dos bloques. (`src/lib/calendar-helpers.ts` · `splitIntoHourSlots`)
-- Las horas de disponibilidad se interpretan como UTC, igual que en el backend. (`calendar-helpers.ts` · `isAvailabilitySlotInFuture`)
+- Las horas de disponibilidad son hora de Lima (UTC-5), igual que en el backend (`slotDate`). Una franja deja de ofrecerse cuando ya empezó. (`calendar-helpers.ts` · `isAvailabilitySlotInFuture`)
 - "Hoy" se calcula con la fecha local del navegador (Lima), no con UTC, y dentro del componente. Así no se corre un día después de las 19:00. (`add-availability-sheet.tsx` · `AddAvailabilitySheet`)
 - Disponibilidad puntual: la fecha es hoy o futura y la hora de fin es posterior al inicio. (`add-availability-sheet.tsx` · `AddAvailabilitySheet`)
 - Recurrencia en el sheet: al menos un día y de 1 a 8 semanas. Recurrencia en servidor: al menos un día y de 1 a 12 horas. Valores por defecto: lunes y miércoles, 15:00, 2 horas, hasta fin de mes. (`recurring-availability-sheet.tsx` · `RecurringAvailabilitySheet`)

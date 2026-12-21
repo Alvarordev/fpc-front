@@ -19,6 +19,10 @@ estar unas líneas desplazadas.
 | FOUNDATION veía "Enrolamiento" (sidebar) y "Enrolar" (prospecto), pero la ruta lo rebotaba a `/`. | Botones sólo para ADMIN y AGENT. |
 | `pathTitles["/inscripcion"]` apuntaba a una ruta inexistente. | Eliminado. |
 | `historical-reminder-dialog`: si la cita completa llegaba tarde, un efecto pisaba lo que el usuario ya había editado. | Se espera la cita antes de montar el formulario (estado inicial perezoso). |
+| Tras iniciar sesión desde un enlace profundo, `GuestGuard` redirigía a `/` antes de que el formulario navegara a la ruta original (encontrado al probar el PR). | La redirección vive en `GuestGuard` (`redirectAfterLogin`), que lee `location.state.from`. |
+| Las franjas de disponibilidad se comparaban como UTC (`T…Z`) en el front y como hora de Lima (`-05:00`) en el backend: desde las 19:00 las franjas de esa noche no aparecían al agendar psicooncología. | `isAvailabilitySlotInFuture` usa `-05:00`, con test. |
+| La hora de la sesión se mostraba cortando el ISO en UTC (`scheduledAt.slice(11, 16)`): una sesión de las 16:10 aparecía a las 21:10. | `formatLocalTime` en `src/lib/local-date.ts`, usado en el registro de sesión y en "Mis pacientes". |
+| Base UI avisa en consola en todas las pantallas: `Button`/`SidebarMenuButton` con `render={<Link/>}` sin `nativeButton={false}` (`app-sidebar.tsx`, `nav-main.tsx`). | Pendiente: preexistente en `main`, sin efecto visible. |
 | `pnpm lint` fallaba en `main` (7 errores preexistentes). | Corregidos. Lint en verde. |
 | README con Playwright/`test:e2e` inexistentes; `check-legacy-refs.mjs` remitía a un archivo inexistente. | Corregidos. |
 

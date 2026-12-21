@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -16,17 +16,7 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-function resolveRedirect(state: unknown): string {
-  const from = (state as { from?: { pathname?: unknown; search?: unknown } } | null)?.from;
-  if (!from || typeof from.pathname !== "string") return "/";
-  if (!from.pathname.startsWith("/") || from.pathname.startsWith("//")) return "/";
-  if (from.pathname === "/login") return "/";
-  return from.pathname + (typeof from.search === "string" ? from.search : "");
-}
-
 export function LoginForm() {
-  const navigate = useNavigate();
-  const location = useLocation();
   const { mutate, isPending, error } = useLogin();
 
   const {
@@ -38,9 +28,7 @@ export function LoginForm() {
   });
 
   function onSubmit(values: LoginFormValues) {
-    mutate(values, {
-      onSuccess: () => navigate(resolveRedirect(location.state), { replace: true }),
-    });
+    mutate(values);
   }
 
   return (

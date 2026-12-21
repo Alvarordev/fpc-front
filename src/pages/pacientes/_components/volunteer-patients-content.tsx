@@ -1,4 +1,4 @@
-import { toLocalDateKey } from "@/lib/local-date";
+import { formatLocalTime, toLocalDateKey } from "@/lib/local-date";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Phone, Video, CalendarDays } from "lucide-react";
@@ -120,7 +120,7 @@ export function VolunteerPatientsContent() {
     .filter(
       (a): a is DatedPsychooncologyAppointment =>
         a.scheduledAt !== null &&
-        a.scheduledAt.slice(0, 10) >= today &&
+        toLocalDateKey(new Date(a.scheduledAt)) >= today &&
         (a.status === "SCHEDULED" || a.status === "OVERDUE"),
     )
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
@@ -203,7 +203,7 @@ export function VolunteerPatientsContent() {
                         </span>
                         <span>·</span>
                         <span>
-                          {session.scheduledAt.slice(11, 16)}
+                          {formatLocalTime(session.scheduledAt)}
                         </span>
                       </div>
                     </div>
@@ -245,7 +245,7 @@ export function VolunteerPatientsContent() {
                 .filter(
                   (a): a is DatedPsychooncologyAppointment =>
                     a.scheduledAt !== null &&
-                    a.scheduledAt.slice(0, 10) >= today &&
+                    toLocalDateKey(new Date(a.scheduledAt)) >= today &&
                     (a.status === "SCHEDULED" || a.status === "OVERDUE"),
                 )
                 .sort((a, b) =>

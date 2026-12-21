@@ -36,11 +36,15 @@ export function formatTimeRange(inicio: string, fin: string): string {
   return `${inicio.slice(0, 5)}–${fin.slice(0, 5)}`
 }
 
+const VOLUNTEER_SLOT_UTC_OFFSET = "-05:00"
+
 export function isAvailabilitySlotInFuture(
   slot: Pick<AvailabilitySlot, "date" | "startTime">,
   now = new Date(),
 ): boolean {
-  const startsAt = new Date(`${slot.date}T${slot.startTime}Z`)
+  const startsAt = new Date(
+    `${slot.date}T${slot.startTime}${VOLUNTEER_SLOT_UTC_OFFSET}`,
+  )
   return Number.isFinite(startsAt.valueOf()) && startsAt > now
 }
 

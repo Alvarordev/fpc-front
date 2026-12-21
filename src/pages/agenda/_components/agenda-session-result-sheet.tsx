@@ -26,6 +26,7 @@ import { toast } from "sonner"
 import type { PsychooncologyAppointment } from "@/api/psychooncology-appointments"
 import type { ReferralType } from "@/types"
 import { DistressThermometer } from "./distress-thermometer"
+import { formatLocalTime } from "@/lib/local-date"
 
 const STORAGE_PREFIX = "agenda-session-form-"
 
@@ -198,7 +199,7 @@ export function AgendaSessionResultSheet({
   }
 
   const isPending = completeMutation.isPending || cancelMutation.isPending
-  const timeDisplay = appointment?.scheduledAt?.slice(11, 16) ?? ""
+  const timeDisplay = formatLocalTime(appointment?.scheduledAt)
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
