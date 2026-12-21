@@ -8,7 +8,7 @@ Rutas relativas a `src/pages/pacientes/` salvo que se indique. `[id]` es `src/pa
 | Ruta | Roles | Para qué |
 | --- | --- | --- |
 | `/pacientes` | ADMIN, AGENT, FOUNDATION, VOLUNTEER (la ruta no lleva `RoleGuard`) | `_components/patients-content.tsx` despacha por rol: el VOLUNTEER ve "Mis Pacientes"; el resto ve el listado general. |
-| `/pacientes` (listado general) | ADMIN, AGENT, FOUNDATION | `_components/admin-patients-content.tsx`: tabla ordenable con búsqueda, toggles de estado, panel de filtros y chips. La fila abre la ficha. |
+| `/pacientes` (listado general) | ADMIN, AGENT, FOUNDATION | `_components/admin-patients-content.tsx`: tabla paginada de 50 en 50 con búsqueda, toggles de estado, panel de filtros y chips. La fila abre la ficha. |
 | `/pacientes` (voluntario) | VOLUNTEER | `_components/volunteer-patients-content.tsx`: próximas sesiones de psicooncología y tarjetas de sus pacientes. |
 | `/pacientes/:id` | ADMIN, AGENT, FOUNDATION, VOLUNTEER (sin `RoleGuard`) | `[id]/_components/patient-detail-content.tsx`: cabecera (identidad, estado, alertas, acciones) y pestañas controladas por `?tab=`. |
 | `/pacientes/:id/seguimientos/:followUpId` | según el router | Detalle de un seguimiento. Pertenece al dominio de seguimientos. |
@@ -51,13 +51,15 @@ flowchart TD
 
 ### Listado de pacientes (admin, agente, fundación)
 1. Los filtros se leen de la URL (`q`, `estado`, `fase`, `subcategoria`, `diagnostico`, `hospital`, `departamento`, `seguimiento`, `edad`, `acompanante`). (`_lib/patient-filters.ts` · `readPatientFilters`)
-2. Se hacen tres consultas: `everyone` (total en seguimiento), un pool sin estado (alimenta opciones y conteos) y la lista filtrada por estado (alimenta la tabla). (`_components/admin-patients-content.tsx` · `AdminPatientsContent`)
-3. `usePatients` descarga todas las páginas de 100 en 100 hasta cubrir el total. (`_hooks/use-patients.ts` · `usePatients`)
-4. El cliente aplica diagnóstico, hospital, departamento, seguimiento, edad y acompañante. (`_lib/patient-filters.ts` · `filterPatients`)
+2. Todos los filtros viajan al backend en una sola consulta paginada: `limit` 50 y `offset` según `?page=`. Cambiar cualquier filtro borra `page` y vuelve a la página 1. (`_components/admin-patients-content.tsx` · `AdminPatientsContent`; `_lib/patient-filters.ts` · `toListFilters`)
+3. Las opciones del panel (diagnóstico, hospital, departamento) y los conteos de estado salen de `GET /patients/facets`, con los mismos filtros menos el estado. (`_hooks/use-patients.ts` · `usePatientFacets`; `_lib/patient-filters.ts` · `toFacetFilters`)
+4. La tabla conserva la página anterior mientras llega la nueva (`keepPreviousData`). El orden por columna se aplica solo a las 50 filas de la página. (`_hooks/use-patients.ts` · `usePatientsPage`; `_components/patients-table.tsx`)
 5. Clic en una fila lleva a `/pacientes/<id>`.
 6. La búsqueda escribe `q` con debounce de 250 ms y `replace`. (`_components/patients-filters.tsx` · `PatientsFilters`)
 
-Endpoint: `GET /patients`. (`src/api/patients.ts` · `patientsApi.list`)
+Endpoints: `GET /patients` y `GET /patients/facets`. (`src/api/patients.ts` · `patientsApi.list`, `patientsApi.facets`)
+
+`usePatients` (descarga todas las páginas de 100 en 100) queda solo para selectores que necesitan el universo completo: el diálogo de nueva cita y el reporte de alertas.
 
 ### Mis Pacientes (voluntario)
 1. Se obtiene el `volunteerId` del voluntario. (`_components/volunteer-patients-content.tsx` · `useVolunteerProfile`)
@@ -142,17 +144,18 @@ Endpoints en `src/api/referrals.ts` · `referralsApi`.
 ### Listado
 - El VOLUNTEER ve solo pacientes con los que tiene sesiones de psicooncología. (`_components/patients-content.tsx` · `PatientsContent`)
 - El listado general muestra solo pacientes en seguimiento: segmento `CARE` y rol `PATIENT`. (`_components/admin-patients-content.tsx` · `AdminPatientsContent`)
-- Con algún filtro activo el encabezado muestra "X de Y". (`admin-patients-content.tsx` · `AdminPatientsContent`)
-- La API filtra búsqueda, estado, fase y subcategoría. El resto se filtra en el cliente sobre la lista descargada. (`_lib/patient-filters.ts` · `filterPatients`)
-- Los conteos de los toggles Todos, Activos, Reenrolados e Inactivos se calculan sobre el pool filtrado por todo salvo el estado. (`_components/patients-filters.tsx` · `PatientsFilters`)
-- Las opciones de diagnóstico, hospital y departamento salen de los pacientes del pool, ordenadas en español.
+- Con algún filtro activo el encabezado muestra "N resultados"; sin filtros, "N en seguimiento". (`admin-patients-content.tsx` · `AdminPatientsContent`)
+- El backend aplica todos los filtros y pagina: búsqueda, estado, fase, subcategoría, diagnóstico, hospital (`healthCenterId`, el centro principal de los detalles), departamento, seguimiento, edad (`minAge`/`maxAge`) y acompañante (`hasCompanion`). (`_lib/patient-filters.ts` · `toListFilters`)
+- En la URL, `hospital` guarda el id del centro, no su nombre. Un enlace antiguo con nombre no filtra.
+- Los conteos Todos, Activos, Reenrolados e Inactivos son los de `facets.activity`: pacientes que cumplen todos los filtros salvo el estado. (`_components/patients-filters.tsx` · `PatientsFilters`)
+- Cada lista de opciones (diagnóstico, hospital, departamento) ignora su propio filtro para que la selección actual siga visible. Las etiquetas de diagnóstico vienen del catálogo en el backend.
 - Estados de actividad: ACTIVE "Activos", REACTIVE "Reenrolados", INACTIVE "Inactivos". (`_lib/patient-filter-options.ts`)
 - Al cambiar la fase se limpia la subcategoría que no le pertenece. "UNASSIGNED" (Sin subcategoría) vale para cualquier fase. (`_lib/patient-filters.ts` · `readPatientFilters`)
 - "Último seguimiento" es `latestFollowUp` de la lista. Un seguimiento vencido o agendado usa su fecha programada; el resto, la fecha en que ocurrió o se completó. (`_lib/follow-up-moment.ts`)
-- Filtros de seguimiento: "vencido" es OVERDUE, "agendado" es SCHEDULED y "sin seguimientos" es que no hay ninguno. (`_lib/patient-filters.ts` · `filterPatients`)
-- "Sin contacto 30+ días": hay seguimiento, no está agendado y su instante tiene 30 días o más. (`_lib/patient-filters.ts` · `filterPatients`)
-- Rangos de edad: menor de 18, 18 a 39, 40 a 59 y 60 o más. Sin fecha de nacimiento no calza con ninguno. (`_lib/patient-filter-options.ts`)
-- "Con acompañante" se decide por `primaryCompanionName` no vacío.
+- Filtro `followUp` del backend, sobre el último seguimiento (el mismo de `latestFollowUp`): `none` es no tener ninguno, `overdue` es OVERDUE y `scheduled` es SCHEDULED. (`fpc-backend` · `patient-search-filters.ts` · `followUpFilterSql`)
+- `stale` ("Sin contacto 30+ días"): hay seguimiento, no está SCHEDULED y su fecha tiene 30 días o más en hora de Lima. La fecha es la programada si está OVERDUE; en otro caso, la de cierre, y si falta, la programada o la de creación.
+- Rangos de edad: menor de 18 (`maxAge` 17), 18 a 39, 40 a 59 y 60 o más (`minAge` 60). Sin fecha de nacimiento no calza con ninguno. (`_lib/patient-filter-options.ts`)
+- "Con acompañante" es tener al menos un acompañante vinculado (`hasCompanion`).
 - Columna "Situación de salud": subcategoría, si no fase, si no "Sin clasificar". (`_components/patients-column-cells.tsx`)
 - "Último seguimiento" ordena descendente primero y manda los vacíos al final. (`_components/patients-columns.tsx`)
 - Los filtros viven en la URL con `replace`. No se guardan en localStorage.
@@ -242,8 +245,8 @@ Endpoints en `src/api/referrals.ts` · `referralsApi`.
 - Solo la encuesta de enrolamiento admite "No indica". (`[id]/_components/enrollment-rating-options.ts`)
 
 ## Datos y estado
-- Query keys principales: `["patients", filters]` (listado, 30 s), `["patient-profile", id]` (ficha, 30 s), `["patient-companions", id]`, `["patient-documents", id, filters]`, `["patient-referrals", id, "route"]`, `["patient-follow-ups", id]`, `["reminders", id]`, `["agents"]`, `["psychooncology-appointments", id]`, `["psychooncology-cycles", id]`, `["psychooncology-unmanaged-no-shows", id]`, `["patient-change-log", id, followUpId]`, `["surveys", id]`, `["alerts","patient",id]`, `["patient-summary", id]` (5 min), `["patient-timeline", id, "recent"]`, `["peru-departamentos-geojson"]`.
-- Estado en la URL: `?tab=` (pestaña), `?agendar=1` (abre el planificador) y los filtros del listado.
+- Query keys principales: `["patients", "page", filters, page]` (listado paginado, 30 s), `["patients", "facets", filters]` (opciones y conteos, 30 s), `["patients", filters]` (universo completo para selectores, 30 s), `["patient-profile", id]` (ficha, 30 s), `["patient-companions", id]`, `["patient-documents", id, filters]`, `["patient-referrals", id, "route"]`, `["patient-follow-ups", id]`, `["reminders", id]`, `["agents"]`, `["psychooncology-appointments", id]`, `["psychooncology-cycles", id]`, `["psychooncology-unmanaged-no-shows", id]`, `["patient-change-log", id, followUpId]`, `["surveys", id]`, `["alerts","patient",id]`, `["patient-summary", id]` (5 min), `["patient-timeline", id, "recent"]`, `["peru-departamentos-geojson"]`.
+- Estado en la URL: `?tab=` (pestaña), `?agendar=1` (abre el planificador) y los filtros y la página (`page`) del listado.
 - Stores: `useAuthStore` (rol y usuario) y `useEnrollmentStore` (se llena al enrolar desde la ficha). No hay store propio.
 - No hay localStorage ni feature flags en este dominio.
 - Clientes de API: `src/api/patients.ts`, `src/api/patient-documents.ts` (multipart y blob), `src/api/patient-timeline.ts`, `src/api/referrals.ts`, `src/api/non-oncological-follow-ups.ts`. Los tipos vienen del OpenAPI del backend.
@@ -257,7 +260,7 @@ Endpoints en `src/api/referrals.ts` · `referralsApi`.
 | Pestañas visibles de la ficha | `[id]/_components/patient-detail-content.tsx`, `[id]/_lib/patient-tabs.ts` |
 | Filtros del listado | `_lib/patient-filters.ts`, `_lib/patient-filter-options.ts`, `_components/patients-filters.tsx` |
 | Columnas de la tabla | `_components/patients-columns.tsx`, `_components/patients-column-cells.tsx` |
-| Descarga del listado | `_hooks/use-patients.ts` |
+| Consultas del listado (página, facets) | `_hooks/use-patients.ts` |
 | Baja de paciente | `[id]/_components/patient-activity-actions.tsx` |
 | Reenrolamiento | `_hooks/use-start-reenrollment.ts` |
 | Definición de fallecido | `src/lib/patient-deceased.ts` |

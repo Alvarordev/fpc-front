@@ -35,7 +35,7 @@ flowchart TD
     P4["4 Consentimiento: texto fijo y respuesta"] -->|"No acepto"| R2(["Rechazo q8_no: Consentimiento no aceptado"])
     P4 -->|"sin respuesta"| B4(["Bloquea"])
     P4 --> P5
-    P5["5 Paciente: identidad, contactos, residencia, seguro, ingreso"] -->|"DNI ya enrolado, ficha de prospecto sin abrir, inactivo sin Reenrolar, búsqueda en curso, contacto principal inválido, URL inválida"| B5(["Bloquea"])
+    P5["5 Paciente: identidad, contactos, residencia, seguro, ingreso"] -->|"DNI ya enrolado, ficha de prospecto sin abrir, inactivo sin Reenrolar, paciente fallecido, búsqueda en curso, contacto principal inválido, URL inválida"| B5(["Bloquea"])
     P5 --> P6
     P6["6 Categorización: signos y síntomas o diagnóstico"] -->|"sin categoría"| B6(["Bloquea"])
     P6 --> P7
@@ -84,6 +84,14 @@ flowchart TD
 1. En el paso 5, un documento DNI de 8 dígitos dispara la búsqueda. (`pages/enrolamiento/_components/use-enrollment-dni-lookup.ts` · `useEnrollmentDniLookup`)
 2. Si el paciente está `INACTIVE` o con `CANCER_RULED_OUT`, el estado es `reenroll`. El botón "Reenrolar" fija `draft.patientId`. (`pages/enrolamiento/_components/enrollment-dni-lookup.tsx`)
 
+Un paciente fallecido nunca se enrola ni se reenrola: el estado `deceased` no muestra el botón "Reenrolar" y bloquea el paso 5. (`pages/enrolamiento/_components/steps/paciente/validate.ts` · `validatePaciente`, `pages/enrolamiento/_components/enrollment-dni-lookup.tsx`)
+
+### Seguro de salud en el paso 5
+
+- La pregunta "¿Cuenta con un seguro de salud?" nace sin respuesta; el borrador ya no asume SIS. (`pages/enrolamiento/_store/enrollment-store.ts` · `DEFAULT_DRAFT`)
+- Responder "Sí" exige elegir el tipo de seguro antes de continuar. (`pages/enrolamiento/_components/steps/paciente/validate.ts` · `validatePaciente`, `pages/enrolamiento/_components/steps/paciente/adapter.ts` · `applyPaciente`)
+- Sin tipo de seguro el payload no envía `insurance`. (`pages/enrolamiento/_components/steps/step-8-payload.ts` · `buildEnrollmentPayload`)
+
 ### Alta histórica de un paciente nuevo
 
 ```mermaid
@@ -119,7 +127,7 @@ flowchart LR
 - En histórico la fecha real del enrolamiento es obligatoria. La fecha de carga se registra aparte. (`pages/enrolamiento/_components/steps/inicio/config.ts`)
 - Con afiliación de tercero, quien llama necesita nombre, parentesco y teléfono principal. (`pages/enrolamiento/_components/steps/identificacion/config.ts` · `validateIdentificacion`)
 - El teléfono del paciente es obligatorio sólo si él es el contacto principal. (`pages/enrolamiento/_components/steps/paciente/validate.ts` · `validatePaciente`)
-- Búsqueda de documento: corre sólo con tipo DNI y 8 dígitos. Estados: ya enrolado (bloquea), ya tiene ficha de prospecto (bloquea hasta abrirla), inactivo o cáncer descartado (bloquea hasta Reenrolar) y fallecido (aviso). (`pages/enrolamiento/_components/use-enrollment-dni-lookup.ts`, `pages/enrolamiento/_components/enrollment-dni-lookup.tsx`)
+- Búsqueda de documento: corre sólo con tipo DNI y 8 dígitos. Estados: ya enrolado (bloquea), ya tiene ficha de prospecto (bloquea hasta abrirla), inactivo o cáncer descartado (bloquea hasta Reenrolar) y fallecido (bloquea siempre, sin opción de Reenrolar). (`pages/enrolamiento/_components/use-enrollment-dni-lookup.ts`, `pages/enrolamiento/_components/enrollment-dni-lookup.tsx`)
 - Cambiar tipo o número de documento anula el `patientId` del borrador. (`pages/enrolamiento/_components/steps/paciente/index.tsx`)
 - Un menor de 18 años no puede ser su propio contacto principal. Hace falta un acompañante o tutor. (`pages/enrolamiento/_utils/patient-age.ts`, `pages/enrolamiento/_utils/contacts.ts`)
 - El contacto principal es el paciente, quien llamó o un acompañante. Quien pasa a principal deja de ser secundario. (`pages/enrolamiento/_utils/contacts.ts`)

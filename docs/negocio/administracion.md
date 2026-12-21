@@ -153,6 +153,7 @@ Este dominio solo aporta la capa de datos y las etiquetas. La pantalla vive en l
 - AGENT guarda un solo nombre completo. Al editar se separa en nombre y apellido por el primer espacio. (`user-form-modal.tsx` · `UserFormModal`)
 - Las filas ADMIN no tienen menú de acciones: no se restablecen ni se desactivan desde la UI. (`users-columns.tsx`)
 - Desactivar no borra. La persona deja de poder entrar y sus registros se conservan. Reactivar le permite entrar con el mismo correo. (`users-content.tsx` · `UsersContent`)
+- La lista pide `GET /users` por páginas de 100 hasta cubrir el `total` (`usersApi.listAll`), porque la búsqueda por nombre se hace en el cliente con los perfiles; la tabla pagina de 25 en 25. No hay tope de 100 usuarios. (`api/users.ts`, `use-users.ts`)
 - El filtro por defecto muestra solo activos. Los filtros viven en la URL (`q`, `rol`, `estado`). La búsqueda ignora tildes y mayúsculas y mira correo y nombre. (`pages/usuarios/_lib/user-filters.ts` · `readUserFilters`, `matchesUser`)
 - El nombre mostrado sale del perfil (agente, voluntario o fundación). Sin perfil se muestra el correo. (`users-content.tsx` · `UsersContent`, `user-profile.ts`)
 - La pantalla muestra un aviso de actas de voluntariado por vencer. (`users-content.tsx` · `UsersContent`)

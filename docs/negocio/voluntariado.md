@@ -10,7 +10,7 @@ Este módulo cubre al equipo de voluntarios de psicooncología. Resuelve tres co
 | `/equipo-sepa` | VOLUNTEER | Tabla de solo lectura del equipo de la fundación. Reusa `SepaTeamTab`. `src/pages/equipo-sepa/page.tsx` |
 | `/` (home del agente) | AGENT | "Mi agenda": seguimientos, recordatorios, encuestas pendientes, prospectos propios y sesiones de psicooncología. No tiene ruta propia. `src/pages/agente-agenda/page.tsx`, montada por `src/pages/home/page.tsx` |
 | `/voluntarios` | ADMIN, AGENT, FOUNDATION | Pestañas Calendario, Voluntarios y Equipo SEPA. Incluye sesiones por reasignar y actas por vencer. `src/pages/voluntarios/page.tsx` |
-| `/charlas` | ADMIN, AGENT, FOUNDATION | Acompañantes interesados en charlas de prevención, con búsqueda y filtro por charla. `src/pages/charlas/page.tsx` |
+| `/charlas` | ADMIN, AGENT, FOUNDATION | Acompañantes interesados en charlas de prevención, con búsqueda y filtro por charla. `src/pages/charlas/page.tsx` Carga todas las páginas de `GET /talk-interests` (100 por pedido, `talkInterestsApi.listAll`) y la tabla pagina de 25 en 25; no hay tope de 100. |
 
 Los roles salen de los `RoleGuard` de `src/router.tsx`. ADMIN y FOUNDATION ven el dashboard en `/`. El VOLUNTEER que entra a `/` va a `/agenda` (`src/pages/home/page.tsx`). El menú de cada rol está en `src/lib/navigation.ts`.
 
@@ -37,12 +37,11 @@ flowchart TD
 3. El voluntario solo ve "Registrar" si la sesión está abierta y su hora ya empezó. (`src/pages/agenda/_components/agenda-status.ts` · `canRegisterResult`)
 4. Al pulsar "Registrar" se abre la hoja en móvil o el diálogo en escritorio. (`src/pages/agenda/_components/agenda-content.tsx` · `AgendaContent`, `agenda-session-result-sheet.tsx` · `AgendaSessionResultSheet`, `agenda-session-result-dialog.tsx` · `AgendaSessionResultDialog`)
 5. El voluntario llena tema, detalles, observaciones, recomendaciones y derivación. El borrador se guarda en `sessionStorage` en cada cambio y se restaura al reabrir. (`agenda-session-result-dialog.tsx` · `STORAGE_PREFIX`)
-6. Si marca "Termómetro de Distrés", el botón pasa a "Siguiente" y aparece el termómetro. "Finalizar" y "Omitir" completan la sesión igual. Si falla el guardado, el diálogo sigue abierto con lo cargado. (`agenda-session-result-dialog.tsx` · `finishTest`, `src/pages/agenda/_components/distress-thermometer.tsx` · `DistressThermometer`)
-7. Sin termómetro, la sesión se completa con `status: "COMPLETED"`. Se invalidan `["agenda"]`, `["psychooncology-appointments"]` y `["patient-timeline"]` y se borra el borrador. (`agenda-session-result-dialog.tsx` · `completeMutation`)
-8. Cancelar llama a `cancel`. En el diálogo es el botón "Cancelar sesión". En la hoja móvil es la opción "No asistió / cancelar". (`agenda-session-result-dialog.tsx` · `cancelMutation`, `agenda-session-result-sheet.tsx` · `onSubmit`)
-9. El estado `NO_SHOW` lo marca quien atiende al paciente desde la ficha, con una nota obligatoria del intento de contacto. (`psico-tab.tsx` · `submitNoAnswer`)
-10. Una sesión `NO_SHOW` sigue abierta: el voluntario puede registrarla después. (`agenda-status.ts` · `canRegisterResult`)
-11. Si el voluntario deja de estar activo, sus sesiones salen en "Sesiones por reasignar". El enlace lleva a la pestaña de psicooncología del paciente para reprogramar. (`src/pages/voluntarios/_components/needs-reassignment-panel.tsx` · `NeedsReassignmentPanel`)
+6. "Completar sesión" envía `status: "COMPLETED"`. Se invalidan `["agenda"]`, `["psychooncology-appointments"]` y `["patient-timeline"]` y se borra el borrador. Si falla el guardado, el diálogo sigue abierto con lo cargado. (`agenda-session-result-dialog.tsx` · `completeMutation`, `onSubmit`)
+7. Cancelar llama a `cancel`. En el diálogo es el botón "Cancelar sesión". En la hoja móvil es la opción "No asistió / cancelar". (`agenda-session-result-dialog.tsx` · `cancelMutation`, `agenda-session-result-sheet.tsx` · `onSubmit`)
+8. El estado `NO_SHOW` lo marca quien atiende al paciente desde la ficha, con una nota obligatoria del intento de contacto. (`psico-tab.tsx` · `submitNoAnswer`)
+9. Una sesión `NO_SHOW` sigue abierta: el voluntario puede registrarla después. (`agenda-status.ts` · `canRegisterResult`)
+10. Si el voluntario deja de estar activo, sus sesiones salen en "Sesiones por reasignar". El enlace lleva a la pestaña de psicooncología del paciente para reprogramar. (`src/pages/voluntarios/_components/needs-reassignment-panel.tsx` · `NeedsReassignmentPanel`)
 
 Endpoints: `PATCH /psychooncology-appointments/{id}` (`psychooncologyAppointmentsApi.update`), `PATCH /psychooncology-appointments/{id}/cancel` (`.cancel`), `GET /psychooncology-appointments` (`.list`), `GET /psychooncology-appointments/needs-reassignment` (`.needsReassignment`), `GET /volunteers/me` (`volunteersApi.me`).
 
@@ -75,6 +74,8 @@ El backend permite al voluntario gestionar su propia disponibilidad. Los endpoin
 Endpoints: `GET/POST /volunteers/{volunteerId}/availability`, `DELETE /volunteers/{volunteerId}/availability/{id}`, `POST /volunteers/{volunteerId}/availability/recurring`, `DELETE /volunteers/{volunteerId}/availability/recurrences/{recurrenceId}` (todos en `src/api/volunteers.ts` · `volunteersApi`).
 
 ### Agenda del agente (home)
+Limitación: las sesiones de psicooncología de la agenda salen de `GET /psychooncology-appointments`, que en el backend no acepta `limit`/`offset` ni devuelve `total`; no se pagina.
+
 1. El agente se resuelve buscando en `GET /agents` el que tiene su `userId`. Sin agente se muestra un error explicando que falta el perfil. (`src/pages/agente-agenda/page.tsx` · `AgentAgendaPage`)
 2. Carga seguimientos `SCHEDULED` y `OVERDUE`, recordatorios `PENDING` asignados a él, sesiones `SCHEDULED`, voluntarios y pacientes en etapa de cuidado.
 3. Vista Calendario o Resumen. Debajo van los prospectos propios, las sesiones por reasignar y el panel de trabajo. (`agent-agenda-calendar.tsx` · `AgentAgendaCalendar`, `agenda-summary.tsx` · `AgendaSummary`, `agent-worklist-panel.tsx` · `AgentWorklistPanel`)
@@ -102,8 +103,6 @@ Endpoints: `GET/POST /volunteers/{volunteerId}/availability`, `DELETE /volunteer
 - Derivaciones al cerrar una sesión: Psiquiatría, Neurología, Continuar psicología, Derivar a psicooncólogo, Ninguna. (`agenda-session-result-dialog.tsx` · `referralLabels`)
 - En móvil, "no asistió" cancela la sesión. La inasistencia (`NO_SHOW`) se marca desde la ficha del paciente. (`agenda-session-result-sheet.tsx` · `onSubmit`, `psico-tab.tsx` · `submitNoAnswer`)
 - Un borrador corrupto en `sessionStorage` se ignora. (`agenda-session-result-dialog.tsx` · `loadDraft`)
-- Termómetro de Distrés (NCCN): escala 0 a 10. Leve 0-3, moderado 4-6, severo 7-10. Un puntaje de 4 o más es clínicamente significativo. Los problemas se listan en cinco categorías: prácticos, familiares, emocionales, espirituales y físicos. (`distress-thermometer.tsx` · `DistressThermometer`)
-- Limitación conocida: el termómetro se muestra, pero su puntaje no se guarda. El backend no tiene campo para él. (`agenda-session-result-dialog.tsx` · `finishTest`)
 - Cada sesión SEPA dura 45 min más 15 min de registro. El programa tiene 4 sesiones de soporte emocional, más las adicionales por indicación clínica. (`disponibilidad-consent-notice.tsx` · `DisponibilidadConsentNotice`)
 - La disponibilidad se carga en bloques de 1 hora porque el backend espera bloques individuales. Un resto menor a 60 min se descarta. Ejemplo: 13:00 a 15:00 son dos bloques. (`src/lib/calendar-helpers.ts` · `splitIntoHourSlots`)
 - Las horas de disponibilidad son hora de Lima (UTC-5), igual que en el backend (`slotDate`). Una franja deja de ofrecerse cuando ya empezó. (`calendar-helpers.ts` · `isAvailabilitySlotInFuture`)
@@ -141,7 +140,6 @@ Endpoints: `GET/POST /volunteers/{volunteerId}/availability`, `DELETE /volunteer
 | Cuándo se puede registrar una sesión, estados y etiquetas | `src/pages/agenda/_components/agenda-status.ts` |
 | Formulario de resultado de sesión (escritorio) | `src/pages/agenda/_components/agenda-session-result-dialog.tsx` |
 | Formulario de resultado de sesión (móvil) | `src/pages/agenda/_components/agenda-session-result-sheet.tsx` |
-| Termómetro de distrés | `src/pages/agenda/_components/distress-thermometer.tsx` |
 | Datos de la agenda del voluntario | `src/pages/agenda/_hooks/use-agenda.ts` |
 | Alta de disponibilidad puntual o por tabla | `src/pages/disponibilidad/_components/add-availability-sheet.tsx` |
 | Serie recurrente en servidor | `src/pages/disponibilidad/_components/recurring-availability-sheet.tsx` |

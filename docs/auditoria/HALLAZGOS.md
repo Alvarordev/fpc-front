@@ -26,24 +26,23 @@ estar unas líneas desplazadas.
 | `pnpm lint` fallaba en `main` (7 errores preexistentes). | Corregidos. Lint en verde. |
 | README con Playwright/`test:e2e` inexistentes; `check-legacy-refs.mjs` remitía a un archivo inexistente. | Corregidos. |
 
-## 2. Verificados, requieren decisión
+## 2. Decisiones sobre los hallazgos verificados
 
-| # | Hallazgo | Evidencia | Por qué no se corrigió |
+| # | Hallazgo | Decisión | Estado |
 | --- | --- | --- | --- |
-| D1 | **Webhook n8n externo hardcodeado en el bundle.** "Enviar recordatorio" en el calendario de citas hace `POST` desde el navegador a `jaffjos-n8n.3ezxho.easypanel.host/webhook/recordatorio` con nombre y DNI del paciente, especialidad, hospital y motivo. Sin autenticación ni paso por el backend. | `src/pages/citas/_components/appointment-calendar.tsx` · `REMINDER_WEBHOOK` | Es un riesgo de privacidad (datos de salud a un host de terceros) y además es lo primero que verá la organización. Hay que decidir si se elimina (ya existen los recordatorios de `reminders`) o se mueve al backend. |
-| D2 | **El termómetro de distrés no se guarda.** El puntaje y los problemas marcados se muestran pero no viajan: el contrato de `PATCH /psychooncology-appointments/{id}` no tiene campo para ellos. | `src/pages/agenda/_components/distress-thermometer.tsx`; `fpc-backend/openapi/openapi.json` | Requiere campo en el backend o quitar el test de la UI. |
-| D3 | **Completar un seguimiento no es transaccional.** Son más de 10 llamadas en secuencia; si una falla a mitad, el borrador queda y reintentar puede duplicar diagnósticos, tratamientos, notas, seguro, direcciones y alertas. Sólo el cambio de estado diagnóstico es idempotente. | `src/pages/pacientes/[id]/seguimientos/_lib/commit-follow-up-drafts.ts` · `commitFollowUpDrafts` | Arreglo correcto: endpoint de commit único en el backend, o marcar en el borrador qué pasos ya se aplicaron. Es un cambio de diseño. |
-| D4 | El enrolamiento muestra "no se puede reenrolar" a un paciente fallecido pero no bloquea el paso; el error llega recién del backend al finalizar. | `src/pages/enrolamiento/_components/steps/paciente/validate.ts` · `validatePaciente` | Confirmar la regla de negocio. |
-| D5 | El borrador de enrolamiento arranca con seguro `SIS`: la pregunta obligatoria aparece respondida "Sí" sin que nadie la haya contestado. | `src/pages/enrolamiento/_store/enrollment-store.ts` | Confirmar si el valor por defecto es intencional. |
-| D6 | Sólo FOUNDATION puede marcar una alerta como resuelta; ADMIN entra a `/alertas` pero no ve el botón. | `src/pages/alertas/_components/alert-detail-modal.tsx` | Confirmar con negocio. |
-| D7 | Listados que piden `limit=100` sin paginar: usuarios, interesados en charlas con búsqueda, sesiones del resumen del agente. Con más de 100 registros, el resto no aparece. | `src/api/users.ts`, `src/pages/charlas/_components/talk-interests-content.tsx`, `src/pages/agente-agenda/page.tsx` | Hoy no hay tantos registros; conviene paginar antes de que los haya. |
-| D8 | El listado de pacientes descarga todas las páginas de 100, en tres consultas, en cada cambio de filtro. | `src/pages/pacientes/_hooks/use-patients.ts` | Escala mal; requiere filtros en el backend. |
-| D9 | No hay ruta comodín ni `errorElement`: una URL desconocida muestra la pantalla de error por defecto de React Router. | `src/router.tsx` | Necesita una pantalla 404 con diseño. |
-| D10 | El access token se guarda en `localStorage` (expuesto a XSS). El refresh ya va por cookie, así que podría vivir sólo en memoria. | `src/lib/auth-session.ts` | Decisión de arquitectura junto al backend. |
-
-| D11 | `vercel.json` configura un despliegue en Vercel, pero producción y staging se despliegan con Dokploy desde GHCR. | `vercel.json`, `.github/workflows/` | Confirmar que Vercel ya no se usa y borrarlo. |
-| D12 | Al migrar a la organización cambia la imagen `ghcr.io/alvarordev/fpc-front` (workflows y `docs/DEPLOY.md`) y hay que recrear las variables `VITE_*_PRODUCTION/STAGING` y los environments con aprobación. | `.github/workflows/deploy-*.yml`, `docs/DEPLOY.md` | Depende del nombre de la organización. |
-| D13 | `src/pages/design-lab/` (laboratorio de diseño sólo en desarrollo, ~5.500 líneas de mocks). | `src/router.tsx` · `devRoutes` | Decidir si se conserva ahora que el design system está extraído a `src/components/ds/`. |
+| D1 | Webhook n8n hardcodeado en `src/pages/citas/_components/appointment-calendar.tsx` (`REMINDER_WEBHOOK`): envía nombre y DNI del paciente desde el navegador a un host de terceros, sin autenticación. | Se mantiene así. | Sin cambios. |
+| D2 | El termómetro de distrés de la agenda no se guardaba: el backend no tiene campo para el puntaje. | Era una prueba de concepto: eliminarlo del front. | Hecho. El registro de sesión es un solo formulario. |
+| D3 | Completar un seguimiento eran más de 10 llamadas en secuencia; un fallo a mitad dejaba datos parciales y reintentar duplicaba registros. | Debe ser transaccional. | Hecho. `POST /follow-ups/{id}/complete` guarda todo en una transacción; sólo la cita de psicooncología y los recordatorios son opcionales y vuelven como avisos. |
+| D4 | El enrolamiento avisaba que un fallecido no se puede reenrolar, pero no bloqueaba el paso. | Un fallecido no se enrola ni reenrola; la opción no debe aparecer. | Hecho. `validatePaciente` bloquea el paso y no hay botón "Reenrolar". |
+| D5 | El borrador de enrolamiento arrancaba con seguro `SIS` respondido. | La pregunta empieza vacía. | Hecho. |
+| D6 | Sólo FOUNDATION podía resolver alertas. | ADMIN también. | Hecho en front y backend. |
+| D7 | Listados con `limit=100` sin paginar. | Paginar antes de que falle. | Usuarios e interesados en charlas cargan todas las páginas. Pendiente: las sesiones de `/agente-agenda` (`GET /psychooncology-appointments` no acepta `limit`/`offset` ni devuelve `total`) y su lista de pacientes (`limit: 100`). |
+| D8 | El listado de pacientes descargaba todo y filtraba en el navegador. | Filtros en el backend. | Hecho. `GET /patients` filtra (incluido `followUp`) y pagina de a 50; opciones y conteos salen de `GET /patients/facets`. |
+| D9 | Sin ruta comodín: una URL desconocida mostraba el error por defecto de React Router. | Pantalla 404 con el design system y botón a `/`. | Hecho. |
+| D10 | El access token vivía en `localStorage`. | Cookie, como el refresh; sin rastro en `localStorage`. | Hecho. Cookie httpOnly `access_token`; el backend rechaza escrituras con cookie desde otro `Origin`; se borra el token viejo de `localStorage`. |
+| D11 | `vercel.json` sin uso. | Eliminarlo. | Hecho. |
+| D12 | Imagen `ghcr.io/alvarordev/fpc-front`, variables `VITE_*` y environments cambian al migrar. | Pendiente hasta la migración a la organización. | Pendiente. |
+| D13 | `src/pages/design-lab/` (laboratorio con mocks). | Eliminarlo: el design system ya está definido. | Hecho. |
 
 ## 3. Descartados
 
@@ -57,21 +56,68 @@ estar unas líneas desplazadas.
 ### auth-y-shell
 
 - `src/components/app-sidebar.tsx:47-58` y `src/router.tsx:205-212` — FOUNDATION ve el botón rojo "Enrolamiento" (el sidebar sólo lo oculta a VOLUNTEER) pero la ruta exige ADMIN o AGENT, así que `RoleGuard` lo devuelve a `/` sin explicación. Severidad media. Decidir si FOUNDATION debe enrolar (añadir el rol a la ruta) o si el botón debe ocultarse.
+
+-- Foundation no debe poder enrolar, esconder el boton.
+
 - `src/components/auth-guard.tsx:90` y `src/pages/login/_components/login-form.tsx:44` — `AuthGuard` guarda `state.from` pero el login siempre hace `navigate("/")`; nunca se lee `location.state`. Tras vencer la sesión, el usuario pierde el deep link (por ejemplo una ficha de paciente). Severidad media.
+
+-- Arreglar eso, la navegacion debe guardarse con el ultimo lugar donde se estaba viendo.
+
 - `src/router.tsx` (todo el archivo) — no hay ruta comodín `*` ni `errorElement`; una URL desconocida autenticada deja el layout con el `Outlet` vacío (y, sin sesión, `/ruta-inexistente` casa con `/` y redirige a `/login`). Comprobar en el navegador el comportamiento exacto de React Router sin `errorElement` (muestra la pantalla de error por defecto). Severidad media.
+
+-- Ya se explico arriba, se agregara una pantalla 404.
+
 - `src/lib/navigation.ts:117` — `pathTitles["/inscripcion"]` apunta a una ruta que no existe en el router (la ruta real es `/enrolamiento`, que ya tiene su entrada en línea 118). Severidad baja.
+
+-- Corregirlo
+
 - `src/lib/navigation.ts:114` y `src/components/app-topbar.tsx:104` — el título de `/` es "Dashboard" también para AGENT, cuyo menú lo llama "Mi agenda" (`navigation.ts:27`); además cualquier ruta sin entrada (por ejemplo una URL desconocida) cae a "Dashboard". Severidad baja.
+
+-- Corregir
+
 - `src/lib/navigation.ts:90-110` y `src/router.tsx:157-164` — FOUNDATION puede abrir `/hospitales` por URL (el router lo permite) pero no tiene el ítem en su menú; y no tiene acceso ni menú a `/citas`. Puede ser intencional, pero es una incoherencia menú/router. Confirmar con negocio. Severidad baja.
+
+-- Foundation si debe poder abrir hospitales y debe estar en su menu. Que no tenga acceso a citas no es un problema.
+
 - `src/components/app-topbar.tsx:38-60` — las migas de paciente se construyen para cualquier ruta bajo `/pacientes/<algo>`, incluido el rol VOLUNTEER; si el paciente no es accesible el nombre queda en "…" indefinidamente (`patient?.fullName ?? "…"`, línea 49). Severidad baja.
+
+-- Corregir las migas para el rol de volunteer, este solo ve sus pacientes y accede de esa manera para solo para verlo. 
+
 - `src/providers/query-provider.tsx:5-17` y `src/store/auth-store.ts:370-383` — `clearSession` y `logout` no vacían la caché de TanStack Query. Si otra cuenta inicia sesión en la misma pestaña sin recargar, las claves compartidas (por ejemplo `["patients", id]`, catálogos) pueden mostrar datos de la sesión anterior durante hasta 60 s (`staleTime`) hasta refetch. Sólo el asistente limpia sus propias claves (`use-assistant.ts:147-152`). Comprobar: iniciar sesión como A, cerrar, iniciar como B y mirar si aparecen datos de A antes del refetch. Severidad media por privacidad (puede ser baja si el backend filtra y el refetch es inmediato).
+
+-- Corregir
+
 - `src/lib/auth-session.ts:3-5,189-192` — el token de acceso vive en `localStorage`, expuesto a cualquier XSS; el refresh ya va por cookie. Severidad baja (decisión de arquitectura; comprobar con el backend si basta con mantenerlo sólo en memoria y restaurar con `/auth/refresh`, como ya hace `restoreSession`).
+
+-- Ya se indico arriba, corregir
+
 - `src/api/client.ts:69` — en el reintento por 401 de las peticiones openapi-fetch se vuelve a usar `request` con `new Request(request, { headers })`; si la petición original tenía cuerpo y ya fue consumido por el primer `fetch`, el reintento podría fallar con "body already used". Comprobar con un POST con cuerpo que devuelva 401 con token vencido (según la versión de openapi-fetch puede venir clonado). Severidad baja.
+
+-- Corregir
+
 - `src/api/client.ts:19-27` — `isAuthPath` usa `includes("/auth/")` sobre el path completo: cualquier endpoint futuro cuyo path contenga `/auth/` quedaría sin reintento. Hoy sólo aplica a `/auth/*`. Severidad baja.
+
+-- Corregir
+
 - `src/store/auth-store.ts:413-414` — al sincronizar el usuario tras cambiar el JWT se hace `setUser(data as User)` sin validar; si el usuario cambió de cuenta en otra pestaña y `GET /users/me` falla (`catch(() => undefined)`, línea 416), el `user` en memoria sigue siendo el viejo con el token nuevo y no hay aviso. Severidad baja.
-- `src/pages/restablecer-contrasena/page.tsx:279-281` — al restablecer se limpia el token pero se deja `user: null` por `setState` directo, saltando `clearSession`; no vacía caché ni usa la acción del store. Funcionalmente equivalente hoy. Severidad baja.
+
+-- Corregir
+
+- `src/pages/restablecer-contrasena/page.tsx:279-281` — al restablecer se limpia el token pero se deja `user: null` por `setState` directo, saltando `clearSession`; no vacía caché ni usa la acción del store. Funcionalmente equivalente hoy. Severidad baja.\
+
+-- Corregir
+
 - `src/pages/recuperar-contrasena/page.tsx:224-234` y `src/pages/restablecer-contrasena/page.tsx:248` — `BackToLogin` se exporta desde una página y la importa otra (acoplamiento entre páginas; en rutas con code-splitting arrastraría la página). Severidad baja.
+
+-- Corregir
+
 - `vite.config.ts:23-27` — el proxy de desarrollo sólo cubre `/auth`, `/users`, `/agents`, `/patients`, `/prospects`; el resto (`/assistant`, `/alerts`, etc.) sólo funciona en desarrollo si `VITE_API_URL` apunta directo al backend. Severidad baja; comprobar si alguien desarrolla con `VITE_API_URL` vacío.
+
+-- AHora solo estamos trabajando en prod, pero iguual corregir el proxy para desarrollo
+
 - `src/components/support-button.tsx:252` y `src/components/assistant/assistant-workspace.tsx:215` — la lista de roles permitidos (ADMIN, FOUNDATION, AGENT) está duplicada en dos componentes y en cada ruta del router en lugar de un único mapa de permisos; riesgo de deriva (ya hay incoherencias arriba). Severidad baja.
+
+-- Debe ser un unico mapa, corregir en todos los lugares donde ocurra y las incoherencias.
 
 ### pacientes
 

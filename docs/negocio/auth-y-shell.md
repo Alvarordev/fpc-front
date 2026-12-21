@@ -10,7 +10,7 @@ Este módulo controla quién entra al CRM y qué ve cada rol. Incluye el inicio 
 | `/recuperar-contrasena` | Sólo sin sesión (`GuestGuard`) | Pide el correo y solicita el enlace de restablecimiento. |
 | `/restablecer-contrasena?token=` | Cualquiera, sin guard | Verifica el token y fija la nueva contraseña. |
 | `/` | Todos los autenticados | ADMIN y FOUNDATION: `DashboardPage`. AGENT: `AgentAgendaPage`. VOLUNTEER: redirige a `/agenda`. |
-| `/lab/paciente`, `/lab/seguimiento` | Sólo en desarrollo (`import.meta.env.DEV`), sin sesión | Laboratorio de diseño con datos de prueba. |
+| `*` (cualquier otra URL) | Cualquiera, sin guard | `NotFoundPage`: "No encontramos esta página" con botón "Volver al inicio" hacia `/`. |
 | Layout de las rutas autenticadas | Autenticados (`AuthGuard`) | `DashboardLayout`: sidebar, topbar, panel del asistente y `Outlet`. |
 
 ### Matriz rol → pantallas
@@ -77,9 +77,9 @@ Detalle por ruta. "Guard" es lo que declara el router.
 1. `GuestGuard` muestra el formulario sólo si no hay usuario. (`src/components/auth-guard.tsx` · `GuestGuard`)
 2. Valida con zod: correo válido y contraseña no vacía. (`src/pages/login/_components/login-form.tsx` · `loginSchema`)
 3. `useLogin` llama a `login` del store, que usa `authApi.login`. (`src/pages/login/_hooks/use-login.ts` · `useLogin`, `src/store/auth-store.ts` · `login`)
-4. `authApi.login` guarda el token y devuelve el usuario. (`src/api/auth.ts` · `authApi`, `src/lib/auth-session.ts` · `setAccessToken`)
+4. El backend deja el token de acceso en una cookie httpOnly. `authApi.login` guarda en memoria el usuario, el rol y el vencimiento, y devuelve el usuario. (`src/api/auth.ts` · `authApi`, `src/lib/auth-session.ts` · `startSession`)
 5. Errores: 401 "Correo o contraseña incorrectos."; 429 "Demasiados intentos. Espera un momento y vuelve a probar."; otro error, mensaje genérico de autenticación. (`src/api/auth.ts` · `AuthApiError`)
-6. Al éxito navega a la ruta de origen si es interna; si no, a `/`. (`login-form.tsx` · `resolveRedirect`)
+6. Al éxito, `GuestGuard` lleva a la ruta de origen (`location.state.from`) si es interna; si no, a `/`. (`auth-guard.tsx` · `redirectAfterLogin`)
 
 ### Ciclo de sesión
 
@@ -91,16 +91,16 @@ sequenceDiagram
 
   U->>F: Envía correo y contraseña
   F->>API: POST /auth/login
-  API-->>F: accessToken + user (refresh en cookie)
-  F->>F: Guarda token en localStorage y user en el store
+  API-->>F: user + accessTokenExpiresAt (access y refresh en cookies httpOnly)
+  F->>F: Guarda usuario y vencimiento en memoria
 
   U->>F: Navega o consulta datos
-  F->>API: Petición con Authorization Bearer
+  F->>API: Petición con credentials include (cookie de acceso)
   API-->>F: 401
   F->>API: POST /auth/refresh (cookie)
   alt Renovación correcta
-    API-->>F: Token nuevo
-    F->>F: Si cambia sub o rol, recarga GET /users/me
+    API-->>F: Cookies nuevas + user + vencimiento
+    F->>F: Si cambia el usuario o el rol, recarga GET /users/me
     F->>API: Reintenta una vez con X-Auth-Retry
     API-->>F: Respuesta
   else Falla la renovación o el reintento vuelve a dar 401
@@ -111,23 +111,23 @@ sequenceDiagram
   U->>F: Cerrar sesión
   F->>API: POST /auth/logout
   API-->>F: Responda o no el servidor
-  F->>F: clearSession: borra token, vacía caché, user null
+  F->>F: clearSession: borra la sesión en memoria, vacía caché, user null
   F-->>U: Navega a /login
 ```
 
 ### Restauración de sesión (recarga de página)
 1. `App` ejecuta `restoreSession` al montar. El estado inicial es `isLoading: true` y `user: null`. (`src/App.tsx` · `App`, `src/store/auth-store.ts` · `useAuthStore`)
-2. Sin usuario, renueva el token por cookie y pide el perfil. Con usuario, sólo renueva. (`src/api/auth.ts` · `authApi.restoreSession`, `src/lib/auth-session.ts` · `refreshAccessToken`)
+2. Sin usuario, renueva la sesión por cookie y pide el perfil. Con usuario, sólo renueva. (`src/api/auth.ts` · `authApi.restoreSession`, `src/lib/auth-session.ts` · `refreshSession`)
 3. Si falla, `clearSession` deja `user: null` y `AuthGuard` redirige a `/login` guardando el origen en `state.from`. (`auth-guard.tsx` · `AuthGuard`)
 4. Las llamadas concurrentes comparten una sola promesa. (`auth-store.ts` · `restoreSessionPromise`, `auth-session.ts` · `refreshPromise`)
-5. `AuthGuard` vuelve a restaurar cuando no hay usuario o el JWT venció. Mientras no hay usuario y carga, no pinta nada. (`auth-guard.tsx` · `AuthGuard`, `auth-session.ts` · `isAccessTokenExpired`)
+5. `AuthGuard` vuelve a restaurar cuando no hay usuario o la sesión venció según `accessTokenExpiresAt`. Mientras no hay usuario y carga, no pinta nada. (`auth-guard.tsx` · `AuthGuard`, `auth-session.ts` · `isSessionExpired`)
 
 ### Renovación y reintento ante 401
-1. Cada petición añade `Authorization: Bearer <token>` si hay token. `apiFetch` hace lo mismo fuera de openapi. (`src/api/client.ts` · `api`, `apiFetch`)
+1. Cada petición va con `credentials: "include"`: el navegador manda la cookie de acceso. El front no ve ni guarda el token. `apiFetch` hace lo mismo fuera de openapi. `fetch` recibe una copia de la petición para que el reintento conserve el cuerpo. (`src/api/client.ts` · `api`, `apiFetch`)
 2. Ante 401 actúa `recoverFromUnauthorized`:
    - Rutas `/auth/*` no se reintentan. (`client.ts` · `isAuthPath`)
    - Si la petición ya lleva `X-Auth-Retry`, expira la sesión. (`client.ts` · `AUTH_RETRY_HEADER`)
-   - Renueva con `POST /auth/refresh`, salvo que otra petición ya lo haya hecho.
+   - Renueva con `POST /auth/refresh`; las renovaciones simultáneas comparten una promesa.
    - Si la renovación falla, `expireAuthSession`.
    - Reintenta una sola vez; si vuelve 401, `expireAuthSession`.
 3. `expireAuthSession` borra el token y llama a `clearSession`. (`auth-session.ts` · `expireAuthSession`, `auth-store.ts` · `registerAuthExpiredHandler`)
@@ -167,12 +167,14 @@ sequenceDiagram
 
 - Sólo hay sesión si existe un usuario cargado. Sin usuario, `AuthGuard` y `RoleGuard` mandan a `/login`. (`auth-guard.tsx` · `AuthGuard`, `src/components/role-guard.tsx` · `RoleGuard`)
 - Un usuario con sesión no ve `/login` ni `/recuperar-contrasena`: va a `/`. (`auth-guard.tsx` · `GuestGuard`)
-- Tras iniciar sesión se vuelve a la ruta que se intentó abrir si es interna. Rutas externas, `//...` y `/login` caen en `/`. (`login-form.tsx` · `resolveRedirect`)
+- Tras iniciar sesión se vuelve a la ruta que se intentó abrir si es interna. Rutas externas, `//...` y `/login` caen en `/`. (`auth-guard.tsx` · `redirectAfterLogin`)
 - `/restablecer-contrasena` abre con o sin sesión para que el enlace del correo siempre funcione. (`router.tsx` · `router`)
+- Una URL desconocida muestra la página 404 con un botón hacia `/`, con o sin sesión. (`src/pages/no-encontrada/page.tsx` · `NotFoundPage`, `router.tsx` · `router`)
 - Cerrar sesión, expirarla o restablecer la contraseña vacía la caché de consultas. Otra cuenta en la misma pestaña no ve datos de la anterior. (`auth-store.ts` · `clearSession`)
 - Cerrar sesión limpia el estado local aunque el servidor no responda. (`auth-store.ts` · `logout`)
-- El token de acceso vive en `localStorage` con la clave `fpc-access-token`. La renovación usa una cookie con `credentials: "include"`. (`src/lib/constants.ts` · `ACCESS_TOKEN_KEY`, `auth-session.ts` · `refreshAccessToken`)
-- Un JWT con `exp` pasado está vencido. Sin `exp` se considera vigente. (`auth-session.ts` · `isAccessTokenExpired`)
+- El token de acceso vive sólo en una cookie httpOnly del backend; el JavaScript del front no puede leerlo. En memoria quedan el usuario, el rol y el vencimiento. Al cargar se borra el `fpc-access-token` que dejaron versiones anteriores en `localStorage`. (`auth-session.ts` · `startSession`, `src/lib/constants.ts` · `LEGACY_ACCESS_TOKEN_KEY`)
+- La sesión está vencida cuando pasa `accessTokenExpiresAt` o no hay sesión en memoria. (`auth-session.ts` · `isSessionExpired`)
+- El backend rechaza con 403 las escrituras autenticadas por cookie cuyo `Origin` no está en `CORS_ORIGIN` (defensa CSRF). (`fpc-backend` · `cookieOriginGuard`)
 - Un 401 se reintenta una sola vez tras renovar. Si falla de nuevo, se cierra la sesión local. (`client.ts` · `recoverFromUnauthorized`)
 - Los endpoints `/auth/*` nunca disparan renovación ni reintento. (`client.ts` · `isAuthPath`)
 - Si cambia el rol o la cuenta del JWT renovado, se recarga el perfil. El rol viaja en el JWT; sin esto el front mostraría pantallas que el backend rechaza con 403. Además, la cookie de renovación se comparte entre pestañas, así que un login en otra pestaña cambia esta sesión. (`auth-store.ts` · `registerTokenRefreshedHandler`)
@@ -195,16 +197,15 @@ sequenceDiagram
 - Sólo se navega a fichas de pacientes que la API identifica. Los demás enlaces del markdown no son enlaces. (`assistant-markdown.tsx` · `AssistantMarkdown`)
 - "Reportar" aparece para ADMIN, FOUNDATION y AGENT. (`support-button.tsx` · `canReport`)
 - Zod y los formularios nativos muestran mensajes en español. (`src/main.tsx`, `src/lib/spanish-form-validity.ts` · `installSpanishFormValidity`)
-- El laboratorio de diseño existe sólo en desarrollo y sin sesión ni roles. (`router.tsx` · `devRoutes`)
 - Los flags `VITE_*` se fijan en el build. `legacy` es la UI de carga histórica que usa el equipo hoy. (`src/lib/feature-flags.ts` · `isLegacyHistoricalUi`)
 - El fondo del layout viene del sistema de diseño (`src/components/ds/README.md`). El contenido tiene ancho máximo `max-w-7xl`; con el asistente abierto en pantallas anchas se reserva espacio a la derecha. (`src/components/dashboard-layout.tsx` · `DashboardLayout`)
 
 ## Datos y estado
 
 - Store `useAuthStore` (`src/store/auth-store.ts`): `user`, `isLoading` (inicia en `true`) y acciones `login`, `restoreSession`, `logout`, `clearSession`, `setUser`.
-- Estado de módulo: `accessToken`, `refreshPromise` y los handlers de expiración y renovación (`src/lib/auth-session.ts`); `restoreSessionPromise` y `syncingUser` (`auth-store.ts`).
+- Estado de módulo: `session` (usuario, rol, vencimiento), `refreshPromise` y los handlers de expiración y renovación (`src/lib/auth-session.ts`); `restoreSessionPromise` y `syncingUser` (`auth-store.ts`).
 - `QueryClient` único con `staleTime` de 60 s. Lo usan `QueryProvider` y `clearSession`. (`src/lib/query-client.ts` · `queryClient`, `src/providers/query-provider.tsx` · `QueryProvider`)
-- `localStorage`: `fpc-access-token`. El refresh token va en cookie gestionada por el backend.
+- Cookies httpOnly del backend: `access_token` (ruta `/`) y `refresh_token` (ruta `/auth`). Nada de la sesión va a `localStorage`.
 - Endpoints de auth: `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /users/me`, `POST /auth/forgot-password`, `POST /auth/reset-password/verify`, `POST /auth/reset-password`. (`src/api/auth.ts` · `authApi`)
 - Endpoints del asistente: `POST /assistant/messages`, `GET /assistant/conversations?mode=`, `GET` y `DELETE /assistant/conversations/{id}`. (`src/api/assistant.ts` · `assistantApi`)
 - Query keys: `["password-reset", token]`, `["assistant", userId, mode, "conversations"]`, `["assistant", userId, mode, "conversation", id]`, `["knowledge", "status"]`, `["patients", patientId]` (migas de la topbar).
@@ -223,7 +224,7 @@ sequenceDiagram
 | Títulos de la topbar | `src/lib/navigation.ts` · `pathTitles` |
 | Botón "Enrolamiento" del sidebar | `src/components/app-sidebar.tsx` · `AppSidebar` |
 | Qué ve cada rol en `/` | `src/pages/home/page.tsx` · `HomePage` |
-| Redirección tras login | `src/pages/login/_components/login-form.tsx` · `resolveRedirect` |
+| Redirección tras login | `src/components/auth-guard.tsx` · `redirectAfterLogin` |
 | Mensajes de error de login | `src/api/auth.ts` · `AuthApiError` |
 | Renovación y reintento ante 401 | `src/api/client.ts` · `recoverFromUnauthorized` |
 | Token, expiración y claves de sesión | `src/lib/auth-session.ts`, `src/lib/constants.ts` · `ACCESS_TOKEN_KEY` |
