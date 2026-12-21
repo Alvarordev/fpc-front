@@ -1,9 +1,5 @@
 import createClient from "openapi-fetch"
-import {
-  expireAuthSession,
-  getAccessToken,
-  refreshAccessToken,
-} from "@/lib/auth-session"
+import { expireAuthSession, refreshSession } from "@/lib/auth-session"
 import type { paths } from "./schema"
 
 const AUTH_RETRY_HEADER = "X-Auth-Retry"
@@ -11,7 +7,7 @@ const AUTH_RETRY_HEADER = "X-Auth-Retry"
 export const api = createClient<paths>({
   baseUrl: import.meta.env.VITE_API_URL,
   fetch: (request) =>
-    fetch(request, {
+    fetch(request.clone(), {
       credentials: "include",
     }),
 })
@@ -24,19 +20,6 @@ function isAuthPath(pathOrUrl: string): boolean {
   } catch {
     return pathOrUrl.includes("/auth/")
   }
-}
-
-function withAccessToken(headers: Headers): Headers {
-  const next = new Headers(headers)
-  const accessToken = getAccessToken()
-
-  if (accessToken) {
-    next.set("Authorization", `Bearer ${accessToken}`)
-  } else {
-    next.delete("Authorization")
-  }
-
-  return next
 }
 
 async function recoverFromUnauthorized(
@@ -52,18 +35,13 @@ async function recoverFromUnauthorized(
   }
 
   try {
-    const failedAuthorization = request.headers.get("Authorization")
-    const currentToken = getAccessToken()
-
-    if (!currentToken || `Bearer ${currentToken}` === failedAuthorization) {
-      await refreshAccessToken()
-    }
+    await refreshSession()
   } catch {
     expireAuthSession()
     return null
   }
 
-  const headers = withAccessToken(request.headers)
+  const headers = new Headers(request.headers)
   headers.set(AUTH_RETRY_HEADER, "1")
 
   const retryResponse = await fetch(new Request(request, { headers }), {
@@ -78,16 +56,6 @@ async function recoverFromUnauthorized(
 }
 
 api.use({
-  onRequest({ request }) {
-    const accessToken = getAccessToken()
-
-    if (!accessToken) {
-      return
-    }
-
-    const headers = withAccessToken(request.headers)
-    return new Request(request, { headers })
-  },
   async onResponse({ request, response }) {
     if (response.status !== 401) {
       return response
@@ -103,25 +71,17 @@ export async function apiFetch(
   init: RequestInit = {},
 ): Promise<Response> {
   const baseUrl = import.meta.env.VITE_API_URL?.replace(/\/+$/, "") ?? ""
-  const headers = withAccessToken(new Headers(init.headers))
-
-  const response = await fetch(`${baseUrl}${path}`, {
+  const request = new Request(`${baseUrl}${path}`, {
     ...init,
     credentials: "include",
-    headers,
   })
+
+  const response = await fetch(request.clone())
 
   if (response.status !== 401 || isAuthPath(path)) {
     return response
   }
 
-  const retried = await recoverFromUnauthorized(
-    new Request(`${baseUrl}${path}`, {
-      ...init,
-      credentials: "include",
-      headers,
-    }),
-  )
-
+  const retried = await recoverFromUnauthorized(request)
   return retried ?? response
 }

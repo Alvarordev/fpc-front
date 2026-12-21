@@ -10,4 +10,4 @@ function normalizeApiUrl(rawUrl?: string): string {
 
 export const API_URL = normalizeApiUrl(import.meta.env.VITE_API_URL)
 
-export const ACCESS_TOKEN_KEY = "fpc-access-token"
+export const LEGACY_ACCESS_TOKEN_KEY = "fpc-access-token"

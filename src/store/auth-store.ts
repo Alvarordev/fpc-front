@@ -3,11 +3,10 @@ import { authApi } from "@/api/auth"
 import { api } from "@/api/client"
 import { queryClient } from "@/lib/query-client"
 import {
-  clearAccessToken,
-  decodeAccessToken,
-  refreshAccessToken,
+  clearSessionInfo,
+  refreshSession,
   registerAuthExpiredHandler,
-  registerTokenRefreshedHandler,
+  registerSessionRefreshedHandler,
 } from "@/lib/auth-session"
 import type { LoginRequest, User } from "@/types"
 
@@ -52,7 +51,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
     restoreSessionPromise = (
       hasUser
-        ? refreshAccessToken().then(() => undefined)
+        ? refreshSession().then(() => undefined)
         : authApi.restoreSession().then((user) => {
             set({ user })
           })
@@ -74,7 +73,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   clearSession: () => {
-    clearAccessToken()
+    clearSessionInfo()
     queryClient.clear()
     set({ user: null, isLoading: false })
   },
@@ -92,11 +91,10 @@ registerAuthExpiredHandler(() => {
 })
 
 let syncingUser = false
-registerTokenRefreshedHandler((token) => {
+registerSessionRefreshedHandler((session) => {
   const { user } = useAuthStore.getState()
-  const payload = decodeAccessToken(token)
-  if (!user || !payload || syncingUser) return
-  if (payload.sub === user.id && payload.role === user.role) return
+  if (!user || syncingUser) return
+  if (session.userId === user.id && session.role === user.role) return
   syncingUser = true
   api
     .GET("/users/me")

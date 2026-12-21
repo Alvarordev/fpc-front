@@ -1,6 +1,6 @@
 import type { components } from "./schema"
 import { api } from "./client"
-import { decodeAccessToken } from "@/lib/auth-session"
+import { getSession } from "@/lib/auth-session"
 import { ApiRequestError, apiErrorFromBody } from "./api-error"
 
 export type CreateHistoricalEnrollmentInput =
@@ -51,7 +51,7 @@ function historicalError(
   fallback: string,
 ): ApiRequestError {
   if (status !== 403) return apiErrorFromBody(error, status, fallback)
-  const role = decodeAccessToken()?.role
+  const role = getSession()?.role
   const label = typeof role === "string" ? ROLE_LABELS[role] : undefined
   return new ApiRequestError(
     label
