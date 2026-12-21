@@ -83,7 +83,7 @@ export interface EnrollmentDraft {
   historicalEnrollmentDate: string
   patientData: CreatePatientRequest
   details: EnrollPatientDetailsRequest
-  insurance: AddInsuranceRequest
+  insurance: Partial<AddInsuranceRequest>
   symptomReport: EnrollmentSymptomReportDraft
   diagnoses: EnrollmentDiagnosisDraft[]
   treatments: EnrollmentTreatmentDraft[]
@@ -177,7 +177,7 @@ export const DEFAULT_DRAFT: EnrollmentDraft = {
   historicalEnrollmentDate: "",
   patientData: { fullName: "", primaryPhone: "" },
   details: {},
-  insurance: { insuranceType: "SIS", isCurrent: true },
+  insurance: {},
   symptomReport: {},
   diagnoses: [createEnrollmentDiagnosisDraft()],
   treatments: [],
