@@ -14,7 +14,7 @@ import {
 } from "lucide-react"
 import { enrollmentsApi } from "@/api/enrollments"
 import { patientsApi } from "@/api/patients"
-import { useHistoricalEnrollmentStore } from "@/pages/carga-historica/_lib/historical-ui"
+import { useEnrollmentStore } from "@/pages/enrolamiento/_store/enrollment-store"
 import {
   PATIENT_TIMELINE_PAGE_SIZE,
   patientTimelineApi,
@@ -101,7 +101,7 @@ function editTargetForEvent(event: PatientTimelineEvent): DialogTarget | null {
 
 export function HistoricalRecordsPanel({ patientId }: { patientId: string }) {
   const navigate = useNavigate()
-  const resetEnrollment = useHistoricalEnrollmentStore((state) => state.resetEnrollment)
+  const resetEnrollment = useEnrollmentStore((state) => state.resetEnrollment)
   const [dialog, setDialog] = useState<{
     target: DialogTarget
     open: boolean

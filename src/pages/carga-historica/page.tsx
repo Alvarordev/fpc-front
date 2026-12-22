@@ -2,12 +2,12 @@ import { useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { Archive, Plus, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useHistoricalEnrollmentStore } from "@/pages/carga-historica/_lib/historical-ui"
+import { useEnrollmentStore } from "@/pages/enrolamiento/_store/enrollment-store"
 import { HistoricalPatientPicker } from "./_components/historical-patient-picker"
 
 export default function HistoricalRecordsPage() {
-  const resetEnrollment = useHistoricalEnrollmentStore((state) => state.resetEnrollment)
-  const setEnrollmentMode = useHistoricalEnrollmentStore(
+  const resetEnrollment = useEnrollmentStore((state) => state.resetEnrollment)
+  const setEnrollmentMode = useEnrollmentStore(
     (state) => state.setEnrollmentMode,
   )
   const navigate = useNavigate()

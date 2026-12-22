@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { isLegacyHistoricalUi } from "@/lib/feature-flags"
 import { dateKeyOf, toLocalDateKey } from "@/lib/local-date"
 import { saveSocialReferralDrafts } from "@/pages/pacientes/[id]/seguimientos/_components/social-referral-drafts"
 import type { ClinicalDrafts } from "@/pages/pacientes/[id]/seguimientos/_components/clinical-drafts"
@@ -34,7 +33,7 @@ import {
   buildHistoricalClinicalPayload,
   historicalClinicalDraftsFromPatient,
 } from "./build-historical-clinical-payload"
-import { HistoricalClinicalSheet } from "../_lib/historical-ui"
+import { ClinicalSheet } from "@/pages/pacientes/[id]/seguimientos/_components/ficha/clinical-sheet"
 import { useDeleteHistoricalFollowUp } from "./use-delete-historical-follow-up"
 import { Field, SelectField } from "./historical-form-fields"
 import {
@@ -448,24 +447,12 @@ function HistoricalFollowUpForm({
           </div>
         </div>
 
-        <div
-          className={
-            isLegacyHistoricalUi
-              ? "rounded-xl border p-3"
-              : "font-ds rounded-[20px] border border-zinc-200 bg-white p-4 text-zinc-900"
-          }
-        >
-          <p
-            className={
-              isLegacyHistoricalUi
-                ? "text-muted-foreground mb-3 text-xs"
-                : "mb-3 text-[13px] text-zinc-500"
-            }
-          >
+        <div className="font-ds rounded-[20px] border border-zinc-200 bg-white p-4 text-zinc-900">
+          <p className="mb-3 text-[13px] text-zinc-500">
             Ficha clínica del seguimiento. Cada sección se guarda junto con el
             seguimiento.
           </p>
-          <HistoricalClinicalSheet
+          <ClinicalSheet
             patientId={patientId}
             followUpId={followUpId ?? undefined}
             variant="historical"

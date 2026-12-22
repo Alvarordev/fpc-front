@@ -8,15 +8,13 @@ import {
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
-import {
-  HistoricalEnrollmentShell,
-  useHistoricalEnrollmentStore,
-} from "@/pages/carga-historica/_lib/historical-ui"
+import { EnrollmentShell } from "@/pages/enrolamiento/_components/enrollment-shell"
+import { useEnrollmentStore } from "@/pages/enrolamiento/_store/enrollment-store"
 
 export default function HistoricalEnrollmentPage() {
   const navigate = useNavigate()
   const [ready, setReady] = useState(false)
-  const setEnrollmentMode = useHistoricalEnrollmentStore(
+  const setEnrollmentMode = useEnrollmentStore(
     (state) => state.setEnrollmentMode,
   )
 
@@ -25,7 +23,7 @@ export default function HistoricalEnrollmentPage() {
     startTransition(() => setReady(true))
   }, [setEnrollmentMode])
 
-  const resetEnrollment = useHistoricalEnrollmentStore((state) => state.resetEnrollment)
+  const resetEnrollment = useEnrollmentStore((state) => state.resetEnrollment)
 
   function handleReset() {
     if (
@@ -82,7 +80,7 @@ export default function HistoricalEnrollmentPage() {
       </header>
       <div className="min-h-[760px] flex-1">
         {ready ? (
-          <HistoricalEnrollmentShell historical continuous />
+          <EnrollmentShell historical continuous />
         ) : (
           <div className="text-muted-foreground flex min-h-96 items-center justify-center gap-2 text-sm">
             <Loader2 className="size-4 animate-spin" />
