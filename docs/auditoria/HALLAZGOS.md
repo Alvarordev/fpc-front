@@ -41,7 +41,7 @@ estar unas líneas desplazadas.
 | D9 | Sin ruta comodín: una URL desconocida mostraba el error por defecto de React Router. | Pantalla 404 con el design system y botón a `/`. | Hecho. |
 | D10 | El access token vivía en `localStorage`. | Cookie, como el refresh; sin rastro en `localStorage`. | Hecho. Cookie httpOnly `access_token`; el backend rechaza escrituras con cookie desde otro `Origin`; se borra el token viejo de `localStorage`. |
 | D11 | `vercel.json` sin uso. | Eliminarlo. | Hecho. |
-| D12 | Imagen `ghcr.io/alvarordev/fpc-front`, variables `VITE_*` y environments cambian al migrar. | Pendiente hasta la migración a la organización. | Pendiente. |
+| D12 | Imagen `ghcr.io/alvarordev/fpc-front`, variables `VITE_*` y environments cambian al migrar. | Repo en `Soluciones-Inteligentes-SCS`; imagen en `ghcr.io/soluciones-inteligentes-scs/fpc-front`. | Hecho. Secrets, variables y environments se conservaron con la transferencia; las `VITE_*` no dependen de la organización. |
 | D13 | `src/pages/design-lab/` (laboratorio con mocks). | Eliminarlo: el design system ya está definido. | Hecho. |
 
 ## 3. Descartados

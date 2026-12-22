@@ -19,13 +19,13 @@ publicarlo.
 La imagen es:
 
 ```text
-ghcr.io/alvarordev/fpc-front
+ghcr.io/soluciones-inteligentes-scs/fpc-front
 ```
 
 Configurá cada aplicación de Dokploy para usar el tag móvil correspondiente:
 
-- staging: `ghcr.io/alvarordev/fpc-front:dev-latest`
-- production: `ghcr.io/alvarordev/fpc-front:prod-latest`
+- staging: `ghcr.io/soluciones-inteligentes-scs/fpc-front:dev-latest`
+- production: `ghcr.io/soluciones-inteligentes-scs/fpc-front:prod-latest`
 
 El puerto del contenedor es `80`. No es necesario conectar el frontend a la
 red interna del backend: las llamadas a la API salen del navegador del usuario.

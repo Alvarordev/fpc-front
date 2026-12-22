@@ -10,7 +10,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE_NAME: ghcr.io/alvarordev/fpc-front
+  IMAGE_NAME: ghcr.io/soluciones-inteligentes-scs/fpc-front
 
 jobs:
   deploy:
