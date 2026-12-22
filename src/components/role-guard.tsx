@@ -1,28 +1,17 @@
-import { Navigate } from "react-router-dom";
-import { useAuthStore } from "@/store/auth-store";
-import type { UserRole } from "@/types";
+import { Navigate } from "react-router-dom"
+import { useAuthStore } from "@/store/auth-store"
+import { canAccess, homePathFor, type AccessArea } from "@/lib/permissions"
 
 interface RoleGuardProps {
-  allowedRoles: UserRole[];
-  redirectTo?: string;
-  children: React.ReactNode;
+  area: AccessArea
+  children: React.ReactNode
 }
 
-export function RoleGuard({
-  allowedRoles,
-  redirectTo,
-  children,
-}: RoleGuardProps) {
-  const user = useAuthStore((s) => s.user);
+export function RoleGuard({ area, children }: RoleGuardProps) {
+  const user = useAuthStore((s) => s.user)
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
+  if (!user) return <Navigate to="/login" replace />
+  if (!canAccess(user.role, area)) return <Navigate to={homePathFor(user.role)} replace />
 
-  if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
-    const fallback = user.role === "VOLUNTEER" ? "/agenda" : "/";
-    return <Navigate to={redirectTo ?? fallback} replace />;
-  }
-
-  return <>{children}</>;
+  return <>{children}</>
 }

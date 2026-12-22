@@ -35,7 +35,8 @@ import {
   type BulkSlotPayload,
 } from "../_hooks/use-disponibilidad";
 import { SlotPreviewList } from "./slot-preview-list";
-import { toLocalDateKey } from "@/lib/local-date";
+import { compareDateValues, toLocalDateKey } from "@/lib/local-date";
+import { WEEKDAYS } from "../_lib/weekdays";
 
 
 const singleSchema = z
@@ -54,24 +55,25 @@ const singleSchema = z
 
 type SingleForm = z.infer<typeof singleSchema>;
 
-const recurringSchema = z.object({
-  startTime: z.string().min(1, "Requerido"),
-  endTime: z.string().min(1, "Requerido"),
-  weeks: z.string().min(1, "Requerido"),
-});
+const recurringSchema = z
+  .object({
+    startTime: z.string().min(1, "Requerido"),
+    endTime: z.string().min(1, "Requerido"),
+    weeks: z
+      .string()
+      .min(1, "Requerido")
+      .refine(
+        (v) => Number.isInteger(Number(v)) && Number(v) >= 1,
+        "Indica al menos 1 semana",
+      ),
+  })
+  .refine((d) => !d.startTime || !d.endTime || d.endTime > d.startTime, {
+    message: "La hora de fin debe ser posterior al inicio",
+    path: ["endTime"],
+  });
 
 type RecurringForm = z.infer<typeof recurringSchema>;
 
-
-const DAYS = [
-  { value: 1, label: "L", title: "Lunes" },
-  { value: 2, label: "M", title: "Martes" },
-  { value: 3, label: "X", title: "Miércoles" },
-  { value: 4, label: "J", title: "Jueves" },
-  { value: 5, label: "V", title: "Viernes" },
-  { value: 6, label: "S", title: "Sábado" },
-  { value: 0, label: "D", title: "Domingo" },
-];
 
 function computeRecurringSlots(
   weekdays: number[],
@@ -106,7 +108,7 @@ function computeRecurringSlots(
     }
   }
 
-  return result.sort((a, b) => a.date.localeCompare(b.date));
+  return result.sort((a, b) => compareDateValues(a.date, b.date));
 }
 
 
@@ -149,7 +151,9 @@ function SheetForm({
     selectedDays.length > 0 &&
     recurringValues.startTime &&
     recurringValues.endTime &&
-    recurringValues.weeks
+    recurringValues.endTime > recurringValues.startTime &&
+    Number.isInteger(Number(recurringValues.weeks)) &&
+    Number(recurringValues.weeks) >= 1
       ? computeRecurringSlots(
           selectedDays,
           recurringValues.startTime,
@@ -289,7 +293,7 @@ function SheetForm({
           <div className="space-y-2">
             <Label className="text-xs">Días de la semana</Label>
             <div className="flex gap-1.5">
-              {DAYS.map((d) => (
+              {WEEKDAYS.map((d) => (
                 <button
                   key={d.value}
                   type="button"
@@ -320,6 +324,11 @@ function SheetForm({
                 {...recurringForm.register("startTime")}
                 className="h-9 text-sm"
               />
+              {recurringForm.formState.errors.startTime && (
+                <p className="text-xs text-destructive">
+                  {recurringForm.formState.errors.startTime.message}
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label className="text-xs">Hora fin</Label>
@@ -328,6 +337,11 @@ function SheetForm({
                 {...recurringForm.register("endTime")}
                 className="h-9 text-sm"
               />
+              {recurringForm.formState.errors.endTime && (
+                <p className="text-xs text-destructive">
+                  {recurringForm.formState.errors.endTime.message}
+                </p>
+              )}
             </div>
           </div>
           <div className="space-y-2">
@@ -353,6 +367,11 @@ function SheetForm({
                 ))}
               </SelectContent>
             </Select>
+            {recurringForm.formState.errors.weeks && (
+              <p className="text-xs text-destructive">
+                {recurringForm.formState.errors.weeks.message}
+              </p>
+            )}
           </div>
 
           {previewSlots.length > 0 && (

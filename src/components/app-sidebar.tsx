@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
 import { navConfig } from "@/lib/navigation";
+import { canAccess } from "@/lib/permissions";
 import { useAuthStore } from "@/store/auth-store";
 
 export function AppSidebar() {
@@ -44,10 +45,11 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        {(role === "ADMIN" || role === "AGENT") && (
+        {canAccess(role, "enrolamiento") && (
           <div className="px-2 pt-2">
             <Button
               render={<Link to="/enrolamiento" />}
+              nativeButton={false}
               className="w-full justify-center gap-2 rounded-md bg-red-600 text-white hover:bg-red-700"
               size="sm"
             >

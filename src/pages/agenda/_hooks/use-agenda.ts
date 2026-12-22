@@ -6,7 +6,7 @@ export function useAgenda(volunteerId: string | undefined) {
   const appointmentsQuery = useQuery({
     queryKey: ["agenda", volunteerId],
     queryFn: () =>
-      psychooncologyAppointmentsApi.list({ volunteerId: volunteerId! }),
+      psychooncologyAppointmentsApi.listAll({ volunteerId: volunteerId! }),
     enabled: Boolean(volunteerId),
   });
 

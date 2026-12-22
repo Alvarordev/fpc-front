@@ -57,7 +57,7 @@ import {
   toDurationInput,
   type DurationDraft,
 } from "@/types/duration"
-import { DEPARTMENTS } from "@/pages/hospitales/_utils/departments"
+import { DEPARTMENTS } from "@/lib/peru-departments"
 import {
   usePatientAddresses,
   useTreatmentMedications,

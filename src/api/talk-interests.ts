@@ -13,6 +13,16 @@ export const talkInterestsApi = {
     return data
   },
 
+  async listAll(filters: Omit<TalkInterestFilters, "limit" | "offset"> = {}): Promise<{ data: TalkInterest[]; total: number }> {
+    const limit = 100
+    const rows: TalkInterest[] = []
+    for (let offset = 0; ; offset += limit) {
+      const page = await talkInterestsApi.list({ ...filters, limit, offset })
+      rows.push(...page.data)
+      if (page.data.length === 0 || rows.length >= page.total) return { data: rows, total: page.total }
+    }
+  },
+
   async listByPatient(patientId: string): Promise<TalkInterest[]> {
     const { data, error, response } = await api.GET("/patients/{id}/talk-interests", { params: { path: { id: patientId } } })
     if (!data) throw apiErrorFromBody(error, response.status, "No se pudieron obtener las charlas de interés")

@@ -99,6 +99,7 @@ export const navConfig: Record<UserRole, NavGroup[]> = {
         { title: "Alertas", url: "/alertas", icon: TriangleAlert },
         { title: "Call center", url: "/callcenter", icon: Headset },
         { title: "Catálogos", url: "/catalogos", icon: BookMarked },
+        { title: "Hospitales", url: "/hospitales", icon: Building2 },
         {
           title: "Charlas de prevención",
           url: "/charlas",
@@ -111,7 +112,6 @@ export const navConfig: Record<UserRole, NavGroup[]> = {
 }
 
 export const pathTitles: Record<string, string> = {
-  "/": "Dashboard",
   "/pacientes": "Pacientes",
   "/prospectos": "Prospectos",
   "/enrolamiento": "Enrolamiento",
@@ -129,4 +129,14 @@ export const pathTitles: Record<string, string> = {
   "/callcenter": "Call center",
   "/tickets": "Tickets",
   "/biblioteca": "Biblioteca del programa",
+}
+
+export function menuTitleFor(role: UserRole | undefined, url: string): string | undefined {
+  if (!role) return undefined
+  return navConfig[role].flatMap((group) => group.items).find((item) => item.url === url)?.title
+}
+
+export function pageTitle(pathname: string, role: UserRole | undefined): string {
+  const base = "/" + (pathname.split("/").filter(Boolean)[0] ?? "")
+  return menuTitleFor(role, base) ?? (base === "/" ? "" : (pathTitles[base] ?? ""))
 }

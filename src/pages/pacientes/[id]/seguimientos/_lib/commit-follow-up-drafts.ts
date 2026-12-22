@@ -1,13 +1,9 @@
-import { toast } from "sonner"
-import { alertsApi } from "@/api/alerts"
-import { followUpsApi, type FollowUp } from "@/api/follow-ups"
-import { nonOncologicalFollowUpsApi } from "@/api/non-oncological-follow-ups"
-import { patientsApi, type CreatePatientTreatmentInput, type PatientDetailsInput, type UpdatePatientDiagnosisInput } from "@/api/patients"
-import { psychooncologyAppointmentsApi } from "@/api/psychooncology-appointments"
+import { localDateTimeToIso } from "@/lib/local-date"
+import type { CompleteFollowUpInput, CreateFollowUpAttemptInput, CreateReenrollmentInput, FollowUp } from "@/api/follow-ups"
+import type { CreatePatientTreatmentInput, PatientDetailsInput, UpdatePatientDiagnosisInput } from "@/api/patients"
 import { toDurationInput } from "@/types/duration"
 import { fixedWaitTime } from "@/types/wait-time-recall"
 import { draftDiagnosisIdFromOption, isDraftDiagnosisOptionId, type DiagnosisDraft, type TreatmentDraft } from "../_components/clinical-drafts"
-import { saveSocialReferralDrafts } from "../_components/social-referral-drafts"
 import { useFollowUpDraftStore } from "../_store/follow-up-draft-store"
 
 
@@ -118,304 +114,225 @@ export function treatmentCreateInput(treatmentDraft: TreatmentDraft, diagnosisId
   }
 }
 
-type CommitInput = {
-  patientId: string
+type PayloadInput = {
   followUp: FollowUp
   drafts: ReturnType<typeof useFollowUpDraftStore.getState>
   nextFollowUpAgentId: string | undefined
+  attempt: CreateFollowUpAttemptInput
+  reenrollment?: CreateReenrollmentInput
+  notes: string
+  interlocutorId?: string
 }
 
-export async function commitFollowUpDrafts({ patientId, followUp, drafts, nextFollowUpAgentId }: CommitInput) {
+function symptomReportInput(draft: NonNullable<ClinicalDraftsOf["symptomReport"]>, followUpId: string) {
+  const { symptomDuration, symptomFrequency, diagnosisSearchDuration, reportedTreatmentFrequency, ...rest } = draft
+  const normalizedDuration = toDurationInput(symptomDuration)
+  const normalizedFrequency = toDurationInput(symptomFrequency)
+  const normalizedDiagnosisSearchDuration = toDurationInput(diagnosisSearchDuration)
+  const normalizedReportedTreatmentFrequency = toDurationInput(reportedTreatmentFrequency)
+  if (symptomDuration?.valueMin !== undefined && !normalizedDuration)
+    throw new Error("Completa correctamente la duración de los síntomas")
+  if (symptomFrequency?.valueMin !== undefined && !normalizedFrequency)
+    throw new Error("Completa correctamente la frecuencia de los síntomas")
+  if (diagnosisSearchDuration?.valueMin !== undefined && !normalizedDiagnosisSearchDuration)
+    throw new Error("Completa correctamente el tiempo de búsqueda")
+  if (reportedTreatmentFrequency?.valueMin !== undefined && !normalizedReportedTreatmentFrequency)
+    throw new Error("Completa correctamente la frecuencia del tratamiento")
+  return {
+    ...rest,
+    symptomDuration: normalizedDuration,
+    symptomFrequency: normalizedFrequency,
+    diagnosisSearchDuration: normalizedDiagnosisSearchDuration,
+    reportedTreatmentFrequency: normalizedReportedTreatmentFrequency,
+    followUpId,
+  }
+}
+
+type ClinicalDraftsOf = ReturnType<typeof useFollowUpDraftStore.getState>["clinical"]
+
+function diagnosticStatusInput(draft: NonNullable<ClinicalDraftsOf["diagnosticStatus"]>, followUpId: string): CompleteFollowUpInput["diagnosticStatus"] {
+  if (draft.status === "CONFIRMED" && !draft.diagnosis?.trim()) throw new Error("Indica el diagnóstico formal")
+  if (draft.status === "SUSPECTED" && !draft.suspectedDiagnosis?.trim()) throw new Error("Indica el posible diagnóstico")
+  return {
+    status: draft.status,
+    followUpId,
+    ...(draft.status === "CONFIRMED"
+      ? {
+          diagnosis: {
+            diagnosis: draft.diagnosis!.trim(),
+            mode: "PARALLEL",
+            ...(draft.diagnosisDate ? { diagnosisDate: draft.diagnosisDate } : {}),
+          },
+          healthSubcategory: draft.healthSubcategory ?? "ACTIVE_TREATMENT",
+        }
+      : {}),
+    ...(draft.status === "SUSPECTED" ? { suspectedDiagnosis: draft.suspectedDiagnosis!.trim() } : {}),
+    supportedBySepa: draft.supportedBySepa,
+    notes: draft.notes?.trim() || undefined,
+    ...(draft.factDate ? { factDate: draft.factDate } : {}),
+  } as CompleteFollowUpInput["diagnosticStatus"]
+}
+
+function nonOncologicalInput(record: NonNullable<ClinicalDraftsOf["nonOncologicalFollowUp"]>, followUpId: string, diagnosticStatusEventId: string | undefined) {
+  const treatmentFrequency = toDurationInput(record.treatmentFrequency)
+  const controlPeriodicity = toDurationInput(record.controlPeriodicity)
+  if (record.treatmentFrequency?.valueMin !== undefined && !treatmentFrequency)
+    throw new Error("Completa correctamente la frecuencia del tratamiento")
+  if (record.controlPeriodicity?.valueMin !== undefined && !controlPeriodicity)
+    throw new Error("Completa correctamente la periodicidad de controles")
+  return {
+    diagnosis: record.diagnosis.trim(),
+    followUpId,
+    diagnosticStatusEventId,
+    occurredOn: record.occurredOn || undefined,
+    receivesTreatment: record.receivesTreatment,
+    treatmentName: record.receivesTreatment === false ? undefined : record.treatmentName,
+    medication: record.receivesTreatment === false ? undefined : record.medication,
+    treatmentFrequency,
+    hasControls: record.hasControls,
+    controlSpecialty: record.hasControls === true ? record.controlSpecialty : undefined,
+    controlPeriodicity,
+    status: record.status,
+    dischargedOn: record.dischargedOn,
+    dischargeReason: record.dischargeReason,
+  }
+}
+
+export function buildCompletionPayload({ followUp, drafts, nextFollowUpAgentId, attempt, reenrollment, notes, interlocutorId }: PayloadInput): CompleteFollowUpInput {
   const followUpId = followUp.id
   const { clinical: clinicalDrafts, alert: alertDraft, psico: psicoDraft, nextFollowUp: nextFollowUpDraft, reminders: reminderDrafts } = drafts
-  const details: PatientDetailsInput = {
-    ...clinicalDrafts.details,
-    ...clinicalDrafts.social,
-  }
-  if (Object.keys(details).length > 0) {
-    await patientsApi.updateDetails(patientId, details)
-  }
+  const payload: CompleteFollowUpInput = { attempt, completedAt: new Date().toISOString(), notes, ...(interlocutorId ? { interlocutorId } : {}) }
 
-  const newDiagnosisIds = new Map<string, string>()
-  const diagnosisDecisions = [...(clinicalDrafts.diagnoses ?? [])].sort(
-    (a, b) => Number(b.mode === "EDIT") - Number(a.mode === "EDIT"),
-  )
-  for (const diagnosisDecision of diagnosisDecisions) {
+  const details: PatientDetailsInput = { ...clinicalDrafts.details, ...clinicalDrafts.social }
+  if (Object.keys(details).length > 0) payload.details = details
+
+  const diagnosisCorrections: NonNullable<CompleteFollowUpInput["diagnosisCorrections"]> = []
+  const newDiagnoses: NonNullable<CompleteFollowUpInput["diagnoses"]> = []
+  for (const diagnosisDecision of clinicalDrafts.diagnoses ?? []) {
     if (diagnosisDecision.mode === "EDIT") {
       if (!diagnosisDecision.editedDiagnosisId) throw new Error("Indica el diagnóstico a corregir")
-      await patientsApi.updateDiagnosis(patientId, diagnosisDecision.editedDiagnosisId, diagnosisCorrectionInput(diagnosisDecision, followUpId))
+      diagnosisCorrections.push({ diagnosisId: diagnosisDecision.editedDiagnosisId, data: diagnosisCorrectionInput(diagnosisDecision, followUpId) })
       continue
     }
-
     const waitTimeForDiagnosis = diagnosisWaitTime(diagnosisDecision)
     const {
       draftId,
       mode,
       replacementDiagnosisId,
-      editedDiagnosisId, // eslint-disable-line @typescript-eslint/no-unused-vars
-      waitTimeForDiagnosisManuallyEdited, // eslint-disable-line @typescript-eslint/no-unused-vars
-      remembersWaitTimeForDiagnosis, // eslint-disable-line @typescript-eslint/no-unused-vars
-      waitTimeRecall, // eslint-disable-line @typescript-eslint/no-unused-vars
+      editedDiagnosisId: _editedDiagnosisId,
+      waitTimeForDiagnosisManuallyEdited: _manuallyEdited,
+      remembersWaitTimeForDiagnosis: _remembers,
+      waitTimeRecall: _recall,
       changeReason,
       ...diagnosisDraft
     } = diagnosisDecision
-    const created = await patientsApi.createDiagnosis(patientId, {
-      ...diagnosisDraft,
-      mode,
-      ...(mode === "REPLACE" ? { replacementDiagnosisId } : {}),
-      changeReason,
-      waitTimeForDiagnosis,
-      followUpId: followUpId,
+    void [_editedDiagnosisId, _manuallyEdited, _remembers, _recall]
+    newDiagnoses.push({
+      draftId,
+      data: {
+        ...diagnosisDraft,
+        mode,
+        ...(mode === "REPLACE" ? { replacementDiagnosisId } : {}),
+        changeReason,
+        waitTimeForDiagnosis,
+        followUpId,
+      },
     })
-    newDiagnosisIds.set(draftId, created.id)
   }
+  if (diagnosisCorrections.length) payload.diagnosisCorrections = diagnosisCorrections
+  if (newDiagnoses.length) payload.diagnoses = newDiagnoses
 
+  const treatments: NonNullable<CompleteFollowUpInput["treatments"]> = []
   for (const treatmentDraft of clinicalDrafts.treatments ?? []) {
-    const diagnosisId = isDraftDiagnosisOptionId(treatmentDraft.diagnosisId)
-      ? newDiagnosisIds.get(
-          draftDiagnosisIdFromOption(treatmentDraft.diagnosisId),
-        )
-      : treatmentDraft.diagnosisId
-
-    if (!diagnosisId) continue
-    await patientsApi.createTreatment(patientId, treatmentCreateInput(treatmentDraft, diagnosisId, followUpId))
+    const pointsToDraft = isDraftDiagnosisOptionId(treatmentDraft.diagnosisId)
+    const reference = pointsToDraft
+      ? { diagnosisDraftId: draftDiagnosisIdFromOption(treatmentDraft.diagnosisId) }
+      : { diagnosisId: treatmentDraft.diagnosisId }
+    if (!reference.diagnosisDraftId && !reference.diagnosisId) continue
+    const { diagnosisId: _diagnosisId, ...data } = treatmentCreateInput(treatmentDraft, treatmentDraft.diagnosisId ?? "", followUpId)
+    void _diagnosisId
+    treatments.push({ ...reference, data })
   }
+  if (treatments.length) payload.treatments = treatments
 
-  await saveSocialReferralDrafts(patientId, followUpId, clinicalDrafts)
+  if (clinicalDrafts.socialReferrals?.length)
+    payload.socialReferrals = clinicalDrafts.socialReferrals.map((draft) => ({
+      type: draft.type,
+      complaintChannel: draft.complaintChannel,
+      healthCenterId: draft.healthCenterId,
+      issue: draft.issue,
+      note: draft.note,
+      followUpId,
+    }))
+  if (clinicalDrafts.socialReferralUpdates?.length)
+    payload.socialReferralUpdates = clinicalDrafts.socialReferralUpdates.map(({ referralId, ...update }) => ({
+      referralId,
+      data: { ...update, followUpId },
+    }))
+  if (clinicalDrafts.socialNotes?.length)
+    payload.socialNotes = clinicalDrafts.socialNotes.map((note) => ({ followUpId, type: note.type, note: note.note }))
 
-  for (const note of clinicalDrafts.socialNotes ?? []) {
-    await patientsApi.createSocialNote(patientId, {
-      followUpId: followUpId,
-      type: note.type,
-      note: note.note,
-    })
-  }
+  if (clinicalDrafts.symptomReport) payload.symptomReport = symptomReportInput(clinicalDrafts.symptomReport, followUpId)
 
-  if (clinicalDrafts.symptomReport) {
-    const {
-      symptomDuration,
-      symptomFrequency,
-      diagnosisSearchDuration,
-      reportedTreatmentFrequency,
-      ...symptomReportDraft
-    } = clinicalDrafts.symptomReport
-    const normalizedDuration = toDurationInput(symptomDuration)
-    const normalizedFrequency = toDurationInput(symptomFrequency)
-    const normalizedDiagnosisSearchDuration = toDurationInput(
-      diagnosisSearchDuration,
-    )
-    const normalizedReportedTreatmentFrequency = toDurationInput(
-      reportedTreatmentFrequency,
-    )
-    if (symptomDuration?.valueMin !== undefined && !normalizedDuration)
-      throw new Error("Completa correctamente la duración de los síntomas")
-    if (symptomFrequency?.valueMin !== undefined && !normalizedFrequency)
-      throw new Error("Completa correctamente la frecuencia de los síntomas")
-    if (
-      diagnosisSearchDuration?.valueMin !== undefined &&
-      !normalizedDiagnosisSearchDuration
-    )
-      throw new Error("Completa correctamente el tiempo de búsqueda")
-    if (
-      reportedTreatmentFrequency?.valueMin !== undefined &&
-      !normalizedReportedTreatmentFrequency
-    )
-      throw new Error("Completa correctamente la frecuencia del tratamiento")
-
-    await patientsApi.createSymptomReport(patientId, {
-      ...symptomReportDraft,
-      symptomDuration: normalizedDuration,
-      symptomFrequency: normalizedFrequency,
-      diagnosisSearchDuration: normalizedDiagnosisSearchDuration,
-      reportedTreatmentFrequency: normalizedReportedTreatmentFrequency,
-      followUpId: followUpId,
-    })
-  }
-
-  let diagnosticStatusEventId =
-    clinicalDrafts.nonOncologicalFollowUp?.diagnosticStatusEventId
+  let diagnosticStatusEventId = clinicalDrafts.nonOncologicalFollowUp?.diagnosticStatusEventId
   const diagnosticStatusDraft = clinicalDrafts.diagnosticStatus
   if (diagnosticStatusDraft) {
-    if (diagnosticStatusDraft.eventId) {
-      diagnosticStatusEventId = diagnosticStatusDraft.eventId
-    } else {
-      if (
-        diagnosticStatusDraft.status === "CONFIRMED" &&
-        !diagnosticStatusDraft.diagnosis?.trim()
-      )
-        throw new Error("Indica el diagnóstico formal")
-      if (
-        diagnosticStatusDraft.status === "SUSPECTED" &&
-        !diagnosticStatusDraft.suspectedDiagnosis?.trim()
-      )
-        throw new Error("Indica el posible diagnóstico")
-
-      const event = await patientsApi.transitionDiagnosticStatus(patientId, {
-        status: diagnosticStatusDraft.status,
-        followUpId: followUpId,
-        ...(diagnosticStatusDraft.status === "CONFIRMED"
-          ? {
-              diagnosis: {
-                diagnosis: diagnosticStatusDraft.diagnosis!.trim(),
-                mode: "PARALLEL",
-                ...(diagnosticStatusDraft.diagnosisDate
-                  ? { diagnosisDate: diagnosticStatusDraft.diagnosisDate }
-                  : {}),
-              },
-              healthSubcategory:
-                diagnosticStatusDraft.healthSubcategory ??
-                "ACTIVE_TREATMENT",
-            }
-          : {}),
-        ...(diagnosticStatusDraft.status === "SUSPECTED"
-          ? {
-              suspectedDiagnosis:
-                diagnosticStatusDraft.suspectedDiagnosis!.trim(),
-            }
-          : {}),
-        supportedBySepa: diagnosticStatusDraft.supportedBySepa,
-        notes: diagnosticStatusDraft.notes?.trim() || undefined,
-        ...(diagnosticStatusDraft.factDate
-          ? { factDate: diagnosticStatusDraft.factDate }
-          : {}),
-      })
-      diagnosticStatusEventId = event.id
-      useFollowUpDraftStore.getState().updateClinical((previous) =>
-        previous.diagnosticStatus?.status === diagnosticStatusDraft.status
-          ? {
-              ...previous,
-              diagnosticStatus: {
-                ...previous.diagnosticStatus,
-                eventId: event.id,
-              },
-            }
-          : previous,
-      )
-    }
+    if (diagnosticStatusDraft.eventId) diagnosticStatusEventId = diagnosticStatusDraft.eventId
+    else payload.diagnosticStatus = diagnosticStatusInput(diagnosticStatusDraft, followUpId)
   }
 
-  if (
-    clinicalDrafts.nonOncologicalFollowUp &&
-    (!diagnosticStatusDraft || diagnosticStatusDraft.status !== "CONFIRMED")
-  ) {
+  if (clinicalDrafts.nonOncologicalFollowUp && (!diagnosticStatusDraft || diagnosticStatusDraft.status !== "CONFIRMED")) {
     const record = clinicalDrafts.nonOncologicalFollowUp
-    const treatmentFrequency = toDurationInput(record.treatmentFrequency)
-    const controlPeriodicity = toDurationInput(record.controlPeriodicity)
-    if (
-      record.treatmentFrequency?.valueMin !== undefined &&
-      !treatmentFrequency
-    )
-      throw new Error("Completa correctamente la frecuencia del tratamiento")
-    if (
-      record.controlPeriodicity?.valueMin !== undefined &&
-      !controlPeriodicity
-    )
-      throw new Error("Completa correctamente la periodicidad de controles")
-    const input = {
-      diagnosis: record.diagnosis.trim(),
-      followUpId,
-      diagnosticStatusEventId,
-      occurredOn: record.occurredOn || undefined,
-      receivesTreatment: record.receivesTreatment,
-      treatmentName:
-        record.receivesTreatment === false ? undefined : record.treatmentName,
-      medication:
-        record.receivesTreatment === false ? undefined : record.medication,
-      treatmentFrequency,
-      hasControls: record.hasControls,
-      controlSpecialty:
-        record.hasControls === true ? record.controlSpecialty : undefined,
-      controlPeriodicity,
-      status: record.status,
-      dischargedOn: record.dischargedOn,
-      dischargeReason: record.dischargeReason,
-    }
+    const input = nonOncologicalInput(record, followUpId, diagnosticStatusEventId ?? undefined)
     if (record.id) {
       const { followUpId: _omit, ...changes } = input
       void _omit
-      await nonOncologicalFollowUpsApi.update(patientId, record.id, changes)
-    } else await nonOncologicalFollowUpsApi.create(patientId, input)
+      payload.nonOncologicalFollowUpUpdate = { id: record.id, data: changes }
+    } else payload.nonOncologicalFollowUp = input
   }
 
-  if (clinicalDrafts.insurance) {
-    await patientsApi.createInsurance(patientId, {
-      ...clinicalDrafts.insurance,
-      followUpId: followUpId,
-    })
-  }
-  if (clinicalDrafts.sisAffiliation) {
-    await patientsApi.createSisAffiliation(patientId, {
-      ...clinicalDrafts.sisAffiliation,
-      followUpId: followUpId,
-    })
-  }
-  if (clinicalDrafts.healthBackground) {
-    await patientsApi.createHealthBackgroundAssessment(patientId, {
-      ...clinicalDrafts.healthBackground,
-      followUpId: followUpId,
-    })
-  }
-  for (const address of [clinicalDrafts.address, clinicalDrafts.temporaryAddress]) {
-    if (address) await patientsApi.createAddress(patientId, { ...address, followUpId })
-  }
+  if (clinicalDrafts.insurance) payload.insurance = { ...clinicalDrafts.insurance, followUpId }
+  if (clinicalDrafts.sisAffiliation) payload.sisAffiliation = { ...clinicalDrafts.sisAffiliation, followUpId }
+  if (clinicalDrafts.healthBackground) payload.healthBackground = { ...clinicalDrafts.healthBackground, followUpId }
+  const addresses = [clinicalDrafts.address, clinicalDrafts.temporaryAddress].filter((address) => address !== undefined && address !== null)
+  if (addresses.length) payload.addresses = addresses.map((address) => ({ ...address, followUpId }))
 
-  if (alertDraft) {
-    await alertsApi.create({
+  if (alertDraft)
+    payload.alert = {
       healthCenterId: alertDraft.healthCenterId,
-      followUpId: followUpId,
+      followUpId,
       subjectPatientId: followUp.subjectPatientId,
-      interlocutorId: followUp.interlocutorId,
+      interlocutorId: interlocutorId ?? followUp.interlocutorId,
       title: alertDraft.title,
       description: alertDraft.description,
       severity: alertDraft.severity,
       category: alertDraft.category,
       patientContext: alertDraft.patientContext,
-    })
-  }
-
-  if (psicoDraft) {
-    try {
-      await psychooncologyAppointmentsApi.create(psicoDraft)
-    } catch (error) {
-      toast.error("No se pudo agendar la cita de psicooncología", {
-        description: (error as Error).message,
-      })
     }
-  }
 
-  if (nextFollowUpDraft) {
-    const agentId = nextFollowUpAgentId
-    if (agentId) {
-      await followUpsApi.scheduleNext(followUpId, {
-        subjectPatientId: followUp.subjectPatientId,
-        interlocutorId: followUp.interlocutorId,
-        agentId,
-        type: nextFollowUpDraft.type,
-        purpose: nextFollowUpDraft.purpose,
-        scheduledAt: `${nextFollowUpDraft.date}T${nextFollowUpDraft.time}:00`,
-        notes: nextFollowUpDraft.notes || undefined,
-      })
-    }
-  }
+  if (psicoDraft) payload.psychooncologyAppointment = psicoDraft
 
-  for (const reminder of reminderDrafts) {
-    try {
-      await followUpsApi.createReminder(followUpId, {
-        subjectPatientId: followUp.subjectPatientId,
-        dueAt: new Date(reminder.dueAt).toISOString(),
-        description: reminder.description,
-        assignedAgentId: followUp.agentId,
-        createdFromFollowUpId: followUpId,
-        kind: reminder.kind,
-        medicalAppointment:
-          reminder.kind === "MEDICAL_APPOINTMENT"
-            ? reminder.medicalAppointment
-            : undefined,
-      })
-    } catch (error) {
-      toast.error("No se pudo crear un recordatorio", {
-        description: (error as Error).message,
-      })
+  if (nextFollowUpDraft && nextFollowUpAgentId)
+    payload.nextFollowUp = {
+      subjectPatientId: followUp.subjectPatientId,
+      interlocutorId: interlocutorId ?? followUp.interlocutorId,
+      agentId: nextFollowUpAgentId,
+      type: nextFollowUpDraft.type,
+      purpose: nextFollowUpDraft.purpose,
+      scheduledAt: localDateTimeToIso(`${nextFollowUpDraft.date}T${nextFollowUpDraft.time}`),
+      notes: nextFollowUpDraft.notes || undefined,
     }
-  }
+
+  if (reminderDrafts.length)
+    payload.reminders = reminderDrafts.map((reminder) => ({
+      dueAt: new Date(reminder.dueAt).toISOString(),
+      description: reminder.description,
+      assignedAgentId: followUp.agentId,
+      kind: reminder.kind,
+      medicalAppointment: reminder.kind === "MEDICAL_APPOINTMENT" ? reminder.medicalAppointment : undefined,
+    }))
+
+  if (reenrollment) payload.reenrollment = reenrollment
+
+  return payload
 }

@@ -7,7 +7,7 @@ import {
   type EnrollmentDraft,
 } from "../../_store/enrollment-store"
 import { UNKNOWN_BIRTH_DEPARTMENT } from "@/types"
-import { getAge } from "../../_utils/patient-age"
+import { getAge } from "@/lib/patient-age"
 import { toDurationInput } from "@/types/duration"
 import { fixedWaitTime } from "@/types/wait-time-recall"
 import { housingPayloadFields } from "../../_utils/address-housing"

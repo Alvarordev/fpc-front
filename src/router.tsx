@@ -25,28 +25,10 @@ import CharlasPage from "@/pages/charlas/page"
 import HistoricalRecordsPage from "@/pages/carga-historica/page"
 import HistoricalEnrollmentPage from "@/pages/carga-historica/new/page"
 import TicketsPage from "@/pages/tickets/page"
+import { NotFoundPage } from "@/pages/no-encontrada/page"
 import HistoricalPatientPage from "@/pages/carga-historica/pacientes/[id]/page"
 
-const devRoutes = import.meta.env.DEV
-  ? [
-      {
-        path: "/lab/paciente",
-        lazy: async () => ({
-          Component: (await import("@/pages/design-lab/page")).default,
-        }),
-      },
-      {
-        path: "/lab/seguimiento",
-        lazy: async () => ({
-          Component: (await import("@/pages/design-lab/seguimiento/page"))
-            .default,
-        }),
-      },
-    ]
-  : []
-
 export const router = createBrowserRouter([
-  ...devRoutes,
   {
     path: "/login",
     element: (
@@ -83,7 +65,7 @@ export const router = createBrowserRouter([
             await import("@/pages/biblioteca/page")
           return {
             Component: () => (
-              <RoleGuard allowedRoles={["ADMIN", "FOUNDATION"]}>
+              <RoleGuard area="biblioteca">
                 <LibraryPage />
               </RoleGuard>
             ),
@@ -93,7 +75,7 @@ export const router = createBrowserRouter([
       {
         path: "agenda",
         element: (
-          <RoleGuard allowedRoles={["VOLUNTEER"]}>
+          <RoleGuard area="agenda">
             <AgendaPage />
           </RoleGuard>
         ),
@@ -101,7 +83,7 @@ export const router = createBrowserRouter([
       {
         path: "disponibilidad",
         element: (
-          <RoleGuard allowedRoles={["VOLUNTEER"]}>
+          <RoleGuard area="disponibilidad">
             <DisponibilidadPage />
           </RoleGuard>
         ),
@@ -109,7 +91,7 @@ export const router = createBrowserRouter([
       {
         path: "equipo-sepa",
         element: (
-          <RoleGuard allowedRoles={["VOLUNTEER"]}>
+          <RoleGuard area="equipoSepa">
             <EquipoSepaPage />
           </RoleGuard>
         ),
@@ -118,7 +100,7 @@ export const router = createBrowserRouter([
       {
         path: "prospectos/:id?",
         element: (
-          <RoleGuard allowedRoles={["ADMIN", "AGENT", "FOUNDATION"]}>
+          <RoleGuard area="prospectos">
             <ProspectsPage />
           </RoleGuard>
         ),
@@ -131,7 +113,7 @@ export const router = createBrowserRouter([
       {
         path: "voluntarios",
         element: (
-          <RoleGuard allowedRoles={["ADMIN", "AGENT", "FOUNDATION"]}>
+          <RoleGuard area="voluntarios">
             <VolunteersPage />
           </RoleGuard>
         ),
@@ -139,7 +121,7 @@ export const router = createBrowserRouter([
       {
         path: "usuarios",
         element: (
-          <RoleGuard allowedRoles={["ADMIN"]}>
+          <RoleGuard area="usuarios">
             <UsersPage />
           </RoleGuard>
         ),
@@ -147,7 +129,7 @@ export const router = createBrowserRouter([
       {
         path: "callcenter",
         element: (
-          <RoleGuard allowedRoles={["ADMIN", "FOUNDATION"]}>
+          <RoleGuard area="callcenter">
             <CallcenterPage />
           </RoleGuard>
         ),
@@ -155,7 +137,7 @@ export const router = createBrowserRouter([
       {
         path: "hospitales",
         element: (
-          <RoleGuard allowedRoles={["ADMIN", "AGENT", "FOUNDATION"]}>
+          <RoleGuard area="hospitales">
             <HealthCentersPage />
           </RoleGuard>
         ),
@@ -163,7 +145,7 @@ export const router = createBrowserRouter([
       {
         path: "tickets",
         element: (
-          <RoleGuard allowedRoles={["ADMIN", "AGENT", "FOUNDATION"]}>
+          <RoleGuard area="tickets">
             <TicketsPage />
           </RoleGuard>
         ),
@@ -171,7 +153,7 @@ export const router = createBrowserRouter([
       {
         path: "catalogos",
         element: (
-          <RoleGuard allowedRoles={["ADMIN", "FOUNDATION", "AGENT"]}>
+          <RoleGuard area="catalogos">
             <CatalogsPage />
           </RoleGuard>
         ),
@@ -179,7 +161,7 @@ export const router = createBrowserRouter([
       {
         path: "alertas",
         element: (
-          <RoleGuard allowedRoles={["ADMIN", "AGENT", "FOUNDATION"]}>
+          <RoleGuard area="alertas">
             <AlertsPage />
           </RoleGuard>
         ),
@@ -187,7 +169,7 @@ export const router = createBrowserRouter([
       {
         path: "citas",
         element: (
-          <RoleGuard allowedRoles={["ADMIN", "AGENT"]}>
+          <RoleGuard area="citas">
             <AppointmentsPage />
           </RoleGuard>
         ),
@@ -195,7 +177,7 @@ export const router = createBrowserRouter([
       {
         path: "charlas",
         element: (
-          <RoleGuard allowedRoles={["ADMIN", "AGENT", "FOUNDATION"]}>
+          <RoleGuard area="charlas">
             <CharlasPage />
           </RoleGuard>
         ),
@@ -203,7 +185,7 @@ export const router = createBrowserRouter([
       {
         path: "enrolamiento",
         element: (
-          <RoleGuard allowedRoles={["ADMIN", "AGENT"]}>
+          <RoleGuard area="enrolamiento">
             <EnrolamientoPage />
           </RoleGuard>
         ),
@@ -211,7 +193,7 @@ export const router = createBrowserRouter([
       {
         path: "carga-historica",
         element: (
-          <RoleGuard allowedRoles={["ADMIN"]}>
+          <RoleGuard area="cargaHistorica">
             <HistoricalRecordsPage />
           </RoleGuard>
         ),
@@ -219,7 +201,7 @@ export const router = createBrowserRouter([
       {
         path: "carga-historica/nuevo",
         element: (
-          <RoleGuard allowedRoles={["ADMIN"]}>
+          <RoleGuard area="cargaHistorica">
             <HistoricalEnrollmentPage />
           </RoleGuard>
         ),
@@ -227,11 +209,12 @@ export const router = createBrowserRouter([
       {
         path: "carga-historica/pacientes/:id",
         element: (
-          <RoleGuard allowedRoles={["ADMIN"]}>
+          <RoleGuard area="cargaHistorica">
             <HistoricalPatientPage />
           </RoleGuard>
         ),
       },
     ],
   },
-])
+  { path: "*", element: <NotFoundPage /> },
+]);

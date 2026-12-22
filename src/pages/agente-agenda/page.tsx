@@ -49,6 +49,8 @@ import {
   type AgendaEvent,
 } from "./_lib/agenda"
 
+const UPCOMING_SESSIONS_SHOWN = 6
+
 type ViewMode = "calendar" | "summary"
 
 export default function AgentAgendaPage() {
@@ -97,7 +99,12 @@ export default function AgentAgendaPage() {
   })
   const sessionsQuery = useQuery({
     queryKey: ["agent-upcoming-sessions"],
-    queryFn: () => psychooncologyAppointmentsApi.list({ status: "SCHEDULED" }),
+    queryFn: () =>
+      psychooncologyAppointmentsApi.list({
+        status: "SCHEDULED",
+        from: new Date().toISOString(),
+        limit: UPCOMING_SESSIONS_SHOWN,
+      }),
     staleTime: 30_000,
   })
   const volunteersQuery = useQuery({
@@ -173,7 +180,7 @@ export default function AgentAgendaPage() {
       queryClient.invalidateQueries({ queryKey: ["reminders"] }),
       queryClient.invalidateQueries({ queryKey: ["medical-appointments"] }),
       queryClient.invalidateQueries({ queryKey: ["patient-timeline"] }),
-      queryClient.invalidateQueries({ queryKey: ["patient"] }),
+      queryClient.invalidateQueries({ queryKey: ["patient-profile"] }),
     ])
   }
 
@@ -259,10 +266,8 @@ export default function AgentAgendaPage() {
     (event): event is Extract<AgendaEvent, { kind: "reminder" }> =>
       event.kind === "reminder",
   )
-  const sessions = (sessionsQuery.data ?? [])
-    .filter((session) => session.scheduledAt !== null)
-    .slice()
-    .sort((a, b) => (a.scheduledAt ?? "").localeCompare(b.scheduledAt ?? ""))
+  const sessions = sessionsQuery.data?.data ?? []
+  const upcomingSessionsTotal = sessionsQuery.data?.total ?? 0
   const volunteers = new Map(
     (volunteersQuery.data ?? []).map((volunteer) => [volunteer.id, volunteer]),
   )
@@ -417,6 +422,7 @@ export default function AgentAgendaPage() {
           followUpEvents={followUpEvents}
           reminderEvents={reminderEvents}
           sessions={sessions}
+          upcomingSessionsTotal={upcomingSessionsTotal}
           patientInfo={patientInfo}
           volunteers={volunteers}
           onSelectEvent={openEvent}

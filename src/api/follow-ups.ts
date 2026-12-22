@@ -16,6 +16,8 @@ export type CreateFollowUpAttemptInput =
   components["schemas"]["CreateFollowUpAttemptDto"]
 export type CreateReenrollmentInput = components["schemas"]["CreateReenrollmentDto"]
 export type Reenrollment = components["schemas"]["ReenrollmentResponseDto"]
+export type CompleteFollowUpInput = components["schemas"]["CompleteFollowUpDto"]
+export type CompleteFollowUpResult = components["schemas"]["CompleteFollowUpResponseDto"]
 export type RescheduleFollowUpInput =
   components["schemas"]["RescheduleFollowUpDto"]
 
@@ -139,6 +141,15 @@ export const followUpsApi = {
       throw new FollowUpsApiError(response.status, error)
     }
 
+    return data
+  },
+
+  async complete(id: string, input: CompleteFollowUpInput): Promise<CompleteFollowUpResult> {
+    const { data, error, response } = await api.POST("/follow-ups/{id}/complete", {
+      params: { path: { id } },
+      body: input,
+    })
+    if (!data) throw new FollowUpsApiError(response.status, error)
     return data
   },
 

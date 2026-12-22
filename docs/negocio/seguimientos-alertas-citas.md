@@ -102,25 +102,13 @@ flowchart TD
     E --> F[Pulsar Completar]
     F --> G{Hay intento Contactado<br/>y reenrolamiento completo?}
     G -->|No| X[Error: no se envia nada]
-    G -->|Si| H[commitFollowUpDrafts<br/>en orden, uno tras otro]
-    H --> H1[1. Detalles y datos sociales]
-    H1 --> H2[2. Diagnosticos: EDIT y luego REPLACE o PARALLEL]
-    H2 --> H3[3. Tratamientos]
-    H3 --> H4[4. Derivaciones sociales y notas sociales]
-    H4 --> H5[5. Reporte de sintomas]
-    H5 --> H6[6. Resultado de busqueda diagnostica]
-    H6 --> H7[7. Seguimiento no oncologico]
-    H7 --> H8[8. Seguro, SIS, antecedentes, direcciones]
-    H8 --> H9[9. Alerta]
-    H9 --> H10[10. Cita de psicooncologia]
-    H10 --> H11[11. Siguiente seguimiento]
-    H11 --> H12[12. Recordatorios]
-    H12 --> R{Registra reenrolamiento?}
-    R -->|Si| R1[POST reenrollment]
-    R -->|No| S
-    R1 --> S[PATCH seguimiento a COMPLETED con nota]
-    S --> T[POST attempts: intento CONTACTED]
-    T --> U[Limpiar borradores e invalidar caches]
+    G -->|Si| H[buildCompletionPayload<br/>arma un solo payload]
+    H --> H1[POST /follow-ups/id/complete]
+    H1 --> T{Una transaccion en el backend}
+    T -->|Falla un paso obligatorio| X2[Rollback: no se guarda nada<br/>el borrador sigue en pantalla]
+    T -->|Todo bien| T2[Datos clinicos, alerta, siguiente seguimiento,<br/>reenrolamiento, COMPLETED e intento CONTACTED]
+    T2 --> T3[Psicooncologia y recordatorios que fallen<br/>vuelven como avisos]
+    T3 --> U[Limpiar borradores e invalidar caches]
     U --> V[Seguimiento cerrado]
     V -.->|si se agendo| W[Nuevo seguimiento SCHEDULED]
 ```
@@ -133,27 +121,15 @@ flowchart TD
 6. La nota va en una barra fija al pie. (`follow-up-actions.tsx` · `NotesDock`)
 7. "Completar" abre un diálogo con el resumen de lo que se guardará. Al confirmar corre `complete`. (`SEG/_components/follow-up-status-confirmation-dialog.tsx` · `FollowUpStatusConfirmationDialog`; `SEG/_lib/pending-summary.ts` · `pendingSummary`)
 8. `complete` valida que exista el intento Contactado y que el reenrolamiento esté completo. (`follow-up-content.tsx` · `complete`)
-9. `commitFollowUpDrafts` envía el borrador en orden estricto. Cada llamada espera a la anterior. (`SEG/_lib/commit-follow-up-drafts.ts` · `commitFollowUpDrafts`)
-   1. Detalles y datos sociales del paciente. (`patientsApi.updateDetails`)
-   2. Diagnósticos. Primero las correcciones (EDIT), luego los nuevos (REPLACE o PARALLEL). Se guarda el id real de cada diagnóstico nuevo. (`patientsApi.updateDiagnosis`, `patientsApi.createDiagnosis`)
-   3. Tratamientos. Si apuntan a un diagnóstico en borrador, usan el id recién creado. (`patientsApi.createTreatment`, `treatmentCreateInput`)
-   4. Derivaciones sociales y sus novedades, y luego notas sociales. (`SEG/_components/social-referral-drafts.ts`, `patientsApi.createSocialNote`)
-   5. Reporte de síntomas. (`patientsApi.createSymptomReport`)
-   6. Resultado de la búsqueda diagnóstica. Guarda el `eventId` en el borrador para no repetirlo. (`patientsApi.transitionDiagnosticStatus`)
-   7. Seguimiento no oncológico, crear o editar. Se omite si el resultado es cáncer confirmado. (`nonOncologicalFollowUpsApi`)
-   8. Seguro, afiliación SIS, antecedentes y direcciones (permanente y luego provisional). (`patientsApi.createInsurance`, `createSisAffiliation`, `createHealthBackgroundAssessment`, `createAddress`)
-   9. Alerta de incidencia. (`alertsApi.create`)
-   10. Cita de psicooncología. Si falla, solo se avisa con un aviso en pantalla. (`psychooncologyAppointmentsApi.create`)
-   11. Siguiente seguimiento, solo si hay agente responsable. (`followUpsApi.scheduleNext`)
-   12. Recordatorios, uno por uno. Cada fallo solo avisa en pantalla. (`followUpsApi.createReminder`)
-10. Si aplica, se registra el reenrolamiento. (`followUpsApi.createReenrollment`)
-11. Se marca el seguimiento COMPLETED con nota, fecha de cierre y, si se eligió, el interlocutor. (`followUpsApi.update`)
-12. Se envía el intento CONTACTED guardado en el borrador. (`followUpsApi.recordAttempt`)
+9. `buildCompletionPayload` arma un único payload con todo el borrador, la nota, el interlocutor, el intento CONTACTED y, si aplica, el reenrolamiento. Las validaciones del borrador (tiempos, duraciones, diagnóstico formal) fallan aquí, antes de enviar nada. (`SEG/_lib/commit-follow-up-drafts.ts` · `buildCompletionPayload`)
+10. `POST /follow-ups/{id}/complete` lo guarda en una sola transacción del backend, en este orden: detalles y datos sociales; correcciones de diagnóstico y luego diagnósticos nuevos; tratamientos (los que apuntan a un diagnóstico en borrador usan `diagnosisDraftId`); derivaciones y notas sociales; reporte de síntomas; resultado de la búsqueda diagnóstica; seguimiento no oncológico; seguro, SIS, antecedentes y direcciones; alerta; cita de psicooncología; siguiente seguimiento; recordatorios; reenrolamiento; estado COMPLETED con nota e interlocutor; intento CONTACTED. (`followUpsApi.complete`; `fpc-backend` · `FollowUpCompletionService`)
+11. Si un paso obligatorio falla, no se guarda nada y el borrador queda intacto para reintentar sin duplicar. (`fpc-backend` · `runInAmbientTransaction`)
+12. La cita de psicooncología y cada recordatorio son opcionales: si fallan se descartan solos y vuelven en `warnings`, que se muestran como avisos. (`follow-up-content.tsx` · `complete`; `fpc-backend` · `optionalStep`)
 13. Se limpia el store y se invalidan las consultas relacionadas. (`useFollowUpDraftStore` · `reset`; `follow-up-content.tsx` · `refreshAfterFollowUpUpdate`)
 
 Por qué este orden:
 
-- Las correcciones de diagnóstico van primero porque un REPLACE posterior del mismo lote retira su objetivo. (`commit-follow-up-drafts.ts` · `commitFollowUpDrafts`)
+- Las correcciones de diagnóstico van primero porque un REPLACE posterior del mismo lote retira su objetivo. (`fpc-backend` · `FollowUpCompletionService`)
 - Las correcciones envían los campos vacíos como `null`, para poder borrarlos. (`commit-follow-up-drafts.ts` · `diagnosisCorrectionInput`)
 - La edición de un seguimiento no oncológico no admite `followUpId`: el registro ya pertenece a su seguimiento.
 - El cierre con la nota va antes que el intento Contactado, porque ese intento ya no cambia el estado.
@@ -202,7 +178,7 @@ flowchart TD
 ### Agendar siguiente seguimiento y recordatorios
 
 1. Siguiente seguimiento: fecha, hora, canal, motivo, notas y, para ADMIN y FOUNDATION, agente responsable. Un AGENT usa el suyo. Al completar se crea con `scheduleNext`. (`derived-action-modals.tsx`; `follow-up-content.tsx` · `nextFollowUpAgentId`)
-2. Recordatorio: tipo cita médica o genérico. La cita médica pide especialidad. Se asigna al agente del seguimiento, no a quien lo crea. (`commit-follow-up-drafts.ts` · `commitFollowUpDrafts`)
+2. Recordatorio: tipo cita médica o genérico. La cita médica pide especialidad. Se asigna al agente del seguimiento, no a quien lo crea. (`commit-follow-up-drafts.ts` · `buildCompletionPayload`)
 
 ### Ciclo de vida de una alerta
 
@@ -210,14 +186,14 @@ flowchart TD
 stateDiagram-v2
     [*] --> REPORTED: crear (AGENT)
     REPORTED --> IN_REVIEW: Pasar a revision
-    REPORTED --> RESOLVED: Marcar resuelta (FOUNDATION, nota)
-    IN_REVIEW --> RESOLVED: Marcar resuelta (FOUNDATION, nota)
+    REPORTED --> RESOLVED: Marcar resuelta (ADMIN o FOUNDATION, nota)
+    IN_REVIEW --> RESOLVED: Marcar resuelta (ADMIN o FOUNDATION, nota)
     RESOLVED --> [*]
 ```
 
 1. Se crea desde un seguimiento o desde "Reportar incidencia" en `/alertas`. Solo el AGENT puede; la API responde 403 a los demás. (`alerts-content.tsx` · `AlertsContent`; `src/pages/alertas/_components/report-alert-modal.tsx`; `use-alerts.ts` · `useCreateAlert`)
 2. La lista trae todas las alertas y filtra en el cliente por estado, severidad y establecimiento. Los filtros viven en la URL. Por defecto se ve REPORTED. (`src/pages/alertas/_lib/alert-filters.ts` · `readAlertFilters`, `writeAlertFilters`, `matchesAlert`)
-3. En el detalle, "Pasar a revisión" cambia a IN_REVIEW. "Marcar resuelta" pide nota y solo la ve FOUNDATION. (`src/pages/alertas/_components/alert-detail-modal.tsx` · `AlertDetailModal`; `use-alerts.ts` · `useReviewAlert`, `useResolveAlert`)
+3. En el detalle, "Pasar a revisión" cambia a IN_REVIEW. "Marcar resuelta" pide nota y la ven ADMIN y FOUNDATION. (`src/pages/alertas/_components/alert-detail-modal.tsx` · `AlertDetailModal`; `use-alerts.ts` · `useReviewAlert`, `useResolveAlert`)
 4. El panel de gestión permite derivar a una entidad del catálogo `alert_derivation_entity`, vincular el reporte de otro paciente, ver y avisar a pacientes afectados, y generar un resumen con IA. Si la alerta está resuelta, no se deriva ni se vinculan reportes. (`src/pages/alertas/_components/alert-manage-panel.tsx`)
 5. El historial es una línea de tiempo. El usuario agrega comentarios con el título fijo "Avance de gestión". (`src/pages/alertas/_components/alert-history.tsx`; `use-alert-timeline.ts` · `useAddAlertEvent`)
 
@@ -276,11 +252,11 @@ Acciones derivadas
 - El siguiente seguimiento no puede tener fecha anterior a hoy. Por defecto: canal CALL, motivo FOLLOW_UP, 10:00.
 - El recordatorio exige fecha y hora futuras. Si es cita médica, la descripción por defecto es "Cita: <especialidad>".
 - Psicooncología: solo voluntarios activos y horarios AVAILABLE futuros. Recordatorio por defecto "1 día antes".
-- Si no hay agente responsable, el siguiente seguimiento no se crea. (`commit-follow-up-drafts.ts` · `commitFollowUpDrafts`)
+- Si no hay agente responsable, el siguiente seguimiento no se crea. (`commit-follow-up-drafts.ts` · `buildCompletionPayload`)
 
 Alertas
 
-- Estados: REPORTED, IN_REVIEW y RESOLVED. Resolver exige nota y solo lo hace FOUNDATION. (`alert-copy.ts` · `alertStatusChip`; `alert-detail-modal.tsx`)
+- Estados: REPORTED, IN_REVIEW y RESOLVED. Resolver exige nota y lo hacen ADMIN y FOUNDATION. (`alert-copy.ts` · `alertStatusChip`; `alert-detail-modal.tsx`)
 - Derivar exige entidad activa del catálogo y nota. (`alert-manage-panel.tsx`)
 - Avisar a pacientes por correo pide confirmación. Si el correo no está configurado, se copia el texto a mano.
 - El "Contexto del paciente" de la incidencia es solo para el equipo y no va en el correo al hospital. (`src/lib/alert-questions.ts` · `alertGroups`)
@@ -330,7 +306,8 @@ Estado
 
 | Quiero cambiar… | Archivo |
 | --- | --- |
-| El orden o contenido de lo que se envía al completar | `SEG/_lib/commit-follow-up-drafts.ts` · `commitFollowUpDrafts` |
+| El contenido de lo que se envía al completar | `SEG/_lib/commit-follow-up-drafts.ts` · `buildCompletionPayload` |
+| El orden y la transacción del cierre | `fpc-backend/src/modules/follow-ups/completion/` |
 | Qué se valida o hace al pulsar Completar, Cancelar o Guardar nota | `SEG/_components/follow-up-content.tsx` · `complete`, `discard`, `saveAndExit` |
 | Qué guarda el borrador | `SEG/_store/follow-up-draft-store.ts` |
 | Los textos del resumen antes de completar | `SEG/_lib/pending-summary.ts` · `pendingSummary` |

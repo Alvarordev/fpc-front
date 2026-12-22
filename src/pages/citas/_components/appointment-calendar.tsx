@@ -17,6 +17,8 @@ import {
 import { Button } from "@/components/ui/button";
 import type { MedicalAppointment } from "@/api/medical-appointments";
 import type { CatalogItem } from "@/api/catalogs";
+import { formatAppointmentTimeRange } from "@/lib/calendar-helpers";
+import { dateKeyOf } from "@/lib/local-date";
 import { CatalogValue } from "@/components/catalog-select";
 import { catalogLabel, useCatalog } from "@/hooks/use-catalog";
 import {
@@ -38,23 +40,6 @@ const MONTH_NAMES = [
 
 const DAY_NAMES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
-const formatTimeRange = (timeStr?: string | null) => {
-  if (!timeStr) return null;
-  const parts = timeStr.split(":");
-  const h = parseInt(parts[0], 10);
-  const m = parseInt(parts[1], 10);
-  if (isNaN(h) || isNaN(m)) return timeStr;
-
-  const startTotalMinutes = h * 60 + m;
-  const endTotalMinutes = startTotalMinutes + 30;
-  const endH = Math.floor(endTotalMinutes / 60) % 24;
-  const endM = endTotalMinutes % 60;
-
-  const fmtStart = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-  const fmtEnd = `${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`;
-  return `${fmtStart} - ${fmtEnd}`;
-};
-
 function specialtyLabel(
   items: CatalogItem[],
   code: string | null | undefined,
@@ -69,10 +54,9 @@ interface ReminderModalProps {
   appt: MedicalAppointment;
   onClose: () => void;
   onEdit?: (appt: MedicalAppointment) => void;
-  formatTimeRange: (t?: string | null) => string | null;
 }
 
-function ReminderModal({ appt, onClose, onEdit, formatTimeRange }: ReminderModalProps) {
+function ReminderModal({ appt, onClose, onEdit }: ReminderModalProps) {
   const { data: specialtyItems = [] } = useCatalog("medical_specialty")
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<"idle" | "sent" | "error">("idle");
@@ -91,7 +75,7 @@ function ReminderModal({ appt, onClose, onEdit, formatTimeRange }: ReminderModal
         id: appt.id,
         fecha: appt.appointmentDate ?? "",
         hora_inicio: appt.appointmentTime ?? "",
-        hora_rango: formatTimeRange(appt.appointmentTime) ?? "",
+        hora_rango: formatAppointmentTimeRange(appt.appointmentTime) ?? "",
         especialidad: specialtyLabel(specialtyItems, appt.specialty),
         hospital: appt.healthCenterName ?? "",
         motivo: appt.difficulties ?? "",
@@ -199,7 +183,7 @@ function ReminderModal({ appt, onClose, onEdit, formatTimeRange }: ReminderModal
                 <Clock className="size-3 text-red-600" /> Horario (30 min)
               </span>
               <div className="font-bold text-foreground mt-0.5">
-                {formatTimeRange(appt.appointmentTime) || "Hora sin asignar"}
+                {formatAppointmentTimeRange(appt.appointmentTime) || "Hora sin asignar"}
               </div>
             </div>
           </div>
@@ -274,15 +258,16 @@ export function AppointmentCalendar({
 
   const appointmentsByDate = appointments.reduce<Record<string, MedicalAppointment[]>>(
     (acc, appt) => {
-      const rawDate = appt.appointmentDate || appt.createdAt;
-      if (!rawDate) return acc;
-      const dateStr = rawDate.includes("T") ? rawDate.split("T")[0] : rawDate.substring(0, 10);
+      const dateStr = dateKeyOf(appt.appointmentDate);
+      if (!dateStr) return acc;
       if (!acc[dateStr]) acc[dateStr] = [];
       acc[dateStr].push(appt);
       return acc;
     },
     {}
   );
+
+  const unscheduledCount = appointments.filter((appt) => !dateKeyOf(appt.appointmentDate)).length;
 
   const daysArray = [];
   for (let i = 0; i < firstDayIndex; i++) {
@@ -318,6 +303,11 @@ export function AppointmentCalendar({
         </div>
 
         <div className="flex items-center gap-2">
+          {unscheduledCount > 0 && (
+            <span className="text-xs text-muted-foreground">
+              {unscheduledCount} {unscheduledCount === 1 ? "cita por confirmar" : "citas por confirmar"} (ver tabla)
+            </span>
+          )}
           <Button variant="outline" size="xs" onClick={todayMonth} className="text-xs font-semibold">
             Hoy
           </Button>
@@ -387,7 +377,7 @@ export function AppointmentCalendar({
 
                 <div className="flex-1 space-y-1 overflow-y-auto max-h-[95px] pr-0.5">
                   {dayAppts.map((appt) => {
-                    const timeRange = formatTimeRange(appt.appointmentTime);
+                    const timeRange = formatAppointmentTimeRange(appt.appointmentTime);
 
                     return (
                       <div
@@ -443,7 +433,6 @@ export function AppointmentCalendar({
           appt={selectedAppt}
           onClose={() => setSelectedAppt(null)}
           onEdit={onEditAppointment}
-          formatTimeRange={formatTimeRange}
         />
       )}
 

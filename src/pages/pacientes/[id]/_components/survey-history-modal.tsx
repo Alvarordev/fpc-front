@@ -19,6 +19,7 @@ import {
   surveyRatingLabel,
 } from "@/lib/survey-labels"
 import { cn } from "@/lib/utils"
+import { compareDateValues } from "@/lib/local-date"
 
 const dateFormat = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" })
 const dateTimeFormat = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
@@ -207,7 +208,7 @@ export function SurveyHistoryModal({
     queryFn: () => surveysApi.list({ patientId, type, includeHidden: true }),
     enabled: open,
   })
-  const surveys = (query.data ?? []).slice().sort((a, b) => b.answeredAt.localeCompare(a.answeredAt))
+  const surveys = (query.data ?? []).slice().sort((a, b) => compareDateValues(b.answeredAt, a.answeredAt))
   const visible = surveys.filter((survey) => !survey.hiddenAt).length
   const hiddenCount = surveys.length - visible
 

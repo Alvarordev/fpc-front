@@ -5,7 +5,7 @@ import { DataTable } from "@/components/ds/data-table"
 import { TextInput } from "@/components/ds/form"
 import { SearchSelect } from "@/components/ds/search-select"
 import { useCatalog } from "@/hooks/use-catalog"
-import { useTalkInterests } from "../_hooks/use-talk-interests"
+import { useAllTalkInterests, useTalkInterests } from "../_hooks/use-talk-interests"
 import { readTalkFilters, talkFiltersNarrow, writeTalkFilters } from "../_lib/talk-filters"
 import { talkInterestColumns } from "./talk-interests-columns"
 
@@ -32,10 +32,9 @@ export function TalkInterestsContent() {
   }, [searchInput, filters.search, setParams])
 
   const { data: talks = [] } = useCatalog("educational_talk")
-  const list = useTalkInterests({
+  const list = useAllTalkInterests({
     search: filters.search.trim() || undefined,
     talk: filters.talk ?? undefined,
-    limit: 100,
   })
   const everyone = useTalkInterests({ limit: 1 })
   const rows = list.data?.data ?? []

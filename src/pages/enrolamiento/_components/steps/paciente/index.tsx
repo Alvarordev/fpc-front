@@ -1,7 +1,7 @@
 import type { FormEvent } from "react"
 import { useEnrollmentDniLookup } from "../../use-enrollment-dni-lookup"
 import { StepContainer, StepNav } from "../../shared"
-import { isMinor } from "../../../_utils/patient-age"
+import { isMinor } from "@/lib/patient-age"
 import { useEnrollmentStore } from "../../../_store/enrollment-store"
 import type { IdentityDocumentType } from "@/types/identity-document"
 import { useStepGate } from "../use-step-gate"

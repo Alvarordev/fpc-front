@@ -1,6 +1,7 @@
 import type { Volunteer } from "@/api/volunteers"
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000
+const COMMITMENT_EXPIRING_WINDOW_DAYS = 30
 
 function dateAtStartOfDay(value: string) {
   const date = new Date(`${value.slice(0, 10)}T00:00:00`)
@@ -22,9 +23,22 @@ export function commitmentDaysRemaining(
 
 export function isCommitmentExpiring(
   volunteer: Pick<Volunteer, "commitmentEndAt">,
+  today = new Date(),
 ) {
-  const daysRemaining = commitmentDaysRemaining(volunteer.commitmentEndAt)
-  return daysRemaining !== null && daysRemaining <= 30
+  const daysRemaining = commitmentDaysRemaining(volunteer.commitmentEndAt, today)
+  return (
+    daysRemaining !== null &&
+    daysRemaining >= 0 &&
+    daysRemaining <= COMMITMENT_EXPIRING_WINDOW_DAYS
+  )
+}
+
+export function isCommitmentExpired(
+  volunteer: Pick<Volunteer, "commitmentEndAt">,
+  today = new Date(),
+) {
+  const daysRemaining = commitmentDaysRemaining(volunteer.commitmentEndAt, today)
+  return daysRemaining !== null && daysRemaining < 0
 }
 
 export function formatCommitmentDate(value: string | null | undefined) {

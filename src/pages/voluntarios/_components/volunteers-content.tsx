@@ -11,7 +11,7 @@ import { AvailabilityCalendar } from "./availability-calendar"
 import { CalendarHeader } from "./calendar-header"
 import { CalendarLegend } from "./calendar-legend"
 import { NeedsReassignmentPanel } from "./needs-reassignment-panel"
-import { SepaTeamTab } from "./sepa-team-tab"
+import { SepaTeamTable } from "@/components/sepa-team-table"
 import { VolunteerProfileDialog } from "./volunteer-profile-dialog"
 import { volunteerColumns } from "./volunteers-columns"
 import { VolunteersFilters } from "./volunteers-filters"
@@ -42,11 +42,12 @@ export function VolunteersContent() {
     }),
     [year, month],
   )
-  const week = useMemo(() => weekRange(), [])
-  const { data: volunteers = [] } = useVolunteers()
+  const week = weekRange()
+  const { data: volunteers = [], isLoading: loadingVolunteers } = useVolunteers()
   const monthCalendar = useVolunteerCalendar(monthRange.from, monthRange.to, true)
   const weekCalendar = useVolunteerCalendar(week.from, week.to, true)
   const visible = volunteers.filter((volunteer) => matchesVolunteer(volunteer, filters))
+  const activeVolunteers = volunteers.filter((volunteer) => volunteer.isActive)
   const profile = volunteers.find((volunteer) => volunteer.id === profileId) ?? null
   const canEdit = role === "ADMIN" || role === "FOUNDATION"
 
@@ -109,7 +110,7 @@ export function VolunteersContent() {
       </header>
 
       <NeedsReassignmentPanel />
-      <VolunteerCommitmentBanner volunteers={volunteers} />
+      <VolunteerCommitmentBanner volunteers={activeVolunteers} />
       <SlidingTabs
         label="Secciones de voluntarios"
         value={filters.tab}
@@ -144,14 +145,14 @@ export function VolunteersContent() {
         <DataTable
           data={visible}
           columns={columns}
-          isLoading={false}
+          isLoading={loadingVolunteers}
           onRowClick={(volunteer) => setProfileId(volunteer.id)}
           emptyTitle="Ningún voluntario coincide"
           emptyBody="Prueba con otro nombre o cambia el estado."
         />
       )}
 
-      {filters.tab === "sepa" && <SepaTeamTab />}
+      {filters.tab === "sepa" && <SepaTeamTable />}
 
       {profile && (
         <VolunteerProfileDialog volunteer={profile} canEdit={canEdit} onClose={() => setProfileId(null)} />

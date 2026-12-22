@@ -1,3 +1,5 @@
+import { dateKeyOf } from "@/lib/local-date"
+
 export interface SelectOption {
   value: string
   label: string
@@ -97,8 +99,7 @@ export function formatHistoricalDateTime(value: string) {
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export function toDateInputValue(value: string | null | undefined) {
-  if (!value) return ""
-  return value.slice(0, 10)
+  return dateKeyOf(value)
 }
 
 export function toIsoDateOnly(value: string | null | undefined) {
@@ -107,6 +108,3 @@ export function toIsoDateOnly(value: string | null | undefined) {
   return DATE_ONLY_PATTERN.test(dateOnly) ? dateOnly : undefined
 }
 
-export function todayInLima() {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" })
-}

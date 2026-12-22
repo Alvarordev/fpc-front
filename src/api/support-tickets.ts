@@ -1,4 +1,5 @@
 import type { components, paths } from "./schema"
+import { apiErrorFromBody } from "./api-error"
 import { api, apiFetch } from "./client"
 
 export type SupportTicket = components["schemas"]["SupportTicketResponseDto"]
@@ -61,11 +62,12 @@ export const supportTicketsApi = {
     id: string,
     input: UpdateSupportTicketInput,
   ): Promise<SupportTicket> {
-    const { data } = await api.PATCH("/support-tickets/{id}", {
+    const { data, error, response } = await api.PATCH("/support-tickets/{id}", {
       params: { path: { id } },
       body: input,
     })
-    if (!data) throw new Error("No se pudo cambiar el estado")
+    if (!data)
+      throw apiErrorFromBody(error, response.status, "No se pudo cambiar el estado")
     return data
   },
 
@@ -91,10 +93,15 @@ export const supportTicketsApi = {
   },
 
   async markSeen(id: string): Promise<SupportTicket> {
-    const { data } = await api.POST("/support-tickets/{id}/seen", {
+    const { data, error, response } = await api.POST("/support-tickets/{id}/seen", {
       params: { path: { id } },
     })
-    if (!data) throw new Error("No se pudo marcar el ticket como visto")
+    if (!data)
+      throw apiErrorFromBody(
+        error,
+        response.status,
+        "No se pudo marcar el ticket como visto",
+      )
     return data
   },
 

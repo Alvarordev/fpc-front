@@ -22,6 +22,9 @@ export function validatePaciente(
 ): string | null {
   if (lookup.state === "loading") return "Espera a que termine la búsqueda del documento"
   if (lookup.state === "blocked") return "Ya está enrolado, registra un seguimiento"
+  if (lookup.state === "deceased") {
+    return "Este documento es de un paciente fallecido. No se puede enrolar ni reenrolar."
+  }
   if (lookup.state === "prospect" && draft.patientId !== lookup.matchId) {
     return "Este documento ya tiene una ficha. Ábrela para enrolarlo."
   }
@@ -34,6 +37,8 @@ export function validatePaciente(
   const phoneRequired = selected === "PATIENT"
   const basicsMissing = !pd.fullName.trim() || !pd.birthDate || (phoneRequired && !pd.primaryPhone.trim())
   if (basicsMissing || !selected) return null
+
+  if (draft.insurance.insuranceType === "") return "Selecciona el tipo de seguro de salud."
 
   const documentError = documentNumberError(pd.documentType ?? "DNI", pd.dni)
   if (documentError) return documentError

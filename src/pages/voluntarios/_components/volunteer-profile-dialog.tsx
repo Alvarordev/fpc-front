@@ -16,7 +16,7 @@ import { boolToYes, userEditGroups, yesToBool } from "@/lib/user-questions"
 import { formatCommitmentDate } from "@/lib/volunteer-commitment"
 import { volunteerName } from "../_lib/volunteer-filters"
 import { useVolunteerCalendar } from "../_hooks/use-volunteers"
-import { toLocalDateKey } from "@/lib/local-date"
+import { compareDateValues, toLocalDateKey } from "@/lib/local-date"
 
 export function VolunteerProfileDialog({
   volunteer,
@@ -41,7 +41,7 @@ export function VolunteerProfileDialog({
   const patients = [...new Map((entry?.appointments ?? []).map((item) => [item.patientId, item.patientName])).values()]
   const upcoming = [...(entry?.appointments ?? [])]
     .filter((item) => item.status === "SCHEDULED" || item.status === "OVERDUE")
-    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
+    .sort((a, b) => compareDateValues(a.scheduledAt, b.scheduledAt))
   const slots = [...(entry?.availabilitySlots ?? [])].sort((a, b) => `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`))
 
   const update = useMutation({

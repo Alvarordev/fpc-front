@@ -100,7 +100,7 @@ export default function LibraryPage() {
     retry: false,
     onSuccess: (_, variables) => {
       if (
-        variables.action === "remove" &&
+        variables.action !== "retry" &&
         documents.data?.data.length === 1 &&
         offset > 0
       )

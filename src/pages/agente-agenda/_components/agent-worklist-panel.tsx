@@ -1,3 +1,4 @@
+import { compareDateValues } from "@/lib/local-date"
 import { useState } from "react"
 import { useQueries } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
@@ -167,7 +168,7 @@ function FollowUpList({
         body="Los seguimientos programados o vencidos que tengas asignados aparecerán aquí."
       />
     )
-  const sorted = events.slice().sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  const sorted = events.slice().sort((a, b) => compareDateValues(a.startsAt, b.startsAt))
   return (
     <div className="max-h-[28rem] space-y-2 overflow-y-auto pr-1">
       {sorted.map((event) => {
@@ -213,7 +214,7 @@ function ReminderList({
         body="Los recordatorios programados que tengas asignados aparecerán aquí para enviarlos a tus pacientes."
       />
     )
-  const sorted = events.slice().sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  const sorted = events.slice().sort((a, b) => compareDateValues(a.startsAt, b.startsAt))
   return (
     <div className="max-h-[28rem] space-y-2 overflow-y-auto pr-1">
       {sorted.map((event) => {

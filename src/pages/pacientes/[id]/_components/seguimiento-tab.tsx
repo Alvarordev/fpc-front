@@ -16,8 +16,10 @@ import { StatTile } from "@/components/ds/stat-tile"
 import type { Tone } from "@/components/ds/tone"
 import { Skeleton } from "@/components/ui/skeleton"
 import { followUpStatusLabels, formatFollowUpTitle } from "@/lib/follow-up-labels"
+import { compareDateValues } from "@/lib/local-date"
 import { useAuthStore } from "@/store/auth-store"
 import { capitalize, daysFromToday, formatDate, formatTime, relativeDay } from "../_lib/ficha-format"
+import { isPrimaryContactLink } from "../_lib/companion-groups"
 import type { ScheduleFollowUpFormValues } from "./schedule-follow-up-schema"
 import { ScheduleFollowUpsDialog } from "./schedule-follow-ups-dialog"
 import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
@@ -39,7 +41,7 @@ const dateOf = (f: FollowUp) => f.completedAt ?? f.completedOn ?? f.scheduledAt 
 const contactDateOf = (f: FollowUp) => {
   if (f.completedAt ?? f.completedOn) return (f.completedAt ?? f.completedOn)!
   if (f.status !== "NO_ANSWER") return dateOf(f)
-  const lastAttempt = f.attempts?.map((attempt) => attempt.occurredAt).sort().at(-1)
+  const lastAttempt = f.attempts?.map((attempt) => attempt.occurredAt).sort(compareDateValues).at(-1)
   return lastAttempt ?? (f.isHistorical ? (f.scheduledAt ?? f.scheduledOn ?? f.updatedAt) : f.updatedAt)
 }
 
@@ -82,13 +84,14 @@ export function SeguimientoTab({ pacienteId }: { pacienteId: string }) {
   const readsAgents = requiresAgentSelection || user?.role === "AGENT"
   const agentsQuery = useQuery({ queryKey: ["agents"], queryFn: agentsApi.list, enabled: readsAgents, staleTime: 60_000 })
   const companionsQuery = useQuery({ queryKey: ["patient-companions", pacienteId], queryFn: () => patientsApi.companions(pacienteId), staleTime: 30_000 })
-  const primaryContactId = companionsQuery.data?.find((link) => link.isPrimaryContact)?.companionId ?? pacienteId
+  const primaryContactId = companionsQuery.isPending ? undefined : (companionsQuery.data?.find(isPrimaryContactLink)?.companionId ?? pacienteId)
 
   const schedule = useMutation({
     mutationFn: async (values: ScheduleFollowUpFormValues[]) => {
       const own = agentsQuery.data?.find((agent) => agent.userId === user?.id)
       const agentId = requiresAgentSelection ? values[0]?.agentId : own?.id
       if (!agentId) throw new Error("No se encontró un agente asociado a tu cuenta")
+      if (!primaryContactId) throw new Error("Aún se están cargando los acompañantes del paciente. Intenta de nuevo en unos segundos")
       return followUpsApi.createBatch({
         followUps: values.map((value) => ({
           subjectPatientId: pacienteId,
@@ -113,12 +116,12 @@ export function SeguimientoTab({ pacienteId }: { pacienteId: string }) {
     onError: (error: Error) => toast.error("No se pudieron agendar los seguimientos", { description: error.message }),
   })
 
-  const all = useMemo(() => [...(followUpsQuery.data ?? [])].sort((a, b) => dateOf(b).localeCompare(dateOf(a))), [followUpsQuery.data])
+  const all = useMemo(() => [...(followUpsQuery.data ?? [])].sort((a, b) => compareDateValues(dateOf(b), dateOf(a))), [followUpsQuery.data])
   const pending = all.filter(isOpen)
-  const nextPending = [...pending].sort((a, b) => dateOf(a).localeCompare(dateOf(b)))[0]
+  const nextPending = [...pending].sort((a, b) => compareDateValues(dateOf(a), dateOf(b)))[0]
   const last = all
     .filter((f) => f.status === "COMPLETED" || f.status === "NO_ANSWER")
-    .sort((a, b) => contactDateOf(b).localeCompare(contactDateOf(a)))[0]
+    .sort((a, b) => compareDateValues(contactDateOf(b), contactDateOf(a)))[0]
   const list = all.filter((f) => matches(f, filter))
   const agentName = (id: string) => agentsQuery.data?.find((a) => a.id === id)?.fullName
 

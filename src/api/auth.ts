@@ -1,7 +1,7 @@
 import { readApiErrorMessage } from "./api-error"
 import type { components } from "./schema"
 import { api } from "./client"
-import { refreshAccessToken, setAccessToken } from "@/lib/auth-session"
+import { refreshSession, startSession } from "@/lib/auth-session"
 
 export type AuthUser = components["schemas"]["AuthenticatedUserResponseDto"]
 export type LoginCredentials = components["schemas"]["LoginDto"]
@@ -40,13 +40,13 @@ export const authApi = {
       )
     }
 
-    setAccessToken(data.accessToken)
+    startSession(data)
     return data.user
   },
 
   async restoreSession(): Promise<components["schemas"]["UserResponseDto"]> {
     try {
-      await refreshAccessToken()
+      await refreshSession()
     } catch {
       throw new AuthApiError(401, "La sesión no es válida")
     }

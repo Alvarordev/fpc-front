@@ -73,8 +73,8 @@ export function pacienteValues(draft: EnrollmentDraft, extra: { historical: bool
     language: details.nativeLanguage,
     translation: details.requiresTranslation === true ? "yes" : details.requiresTranslation === false ? "no" : null,
     working: yn(details.isWorking),
-    hasInsurance: insurance.insuranceType !== "NONE" ? "yes" : "no",
-    insuranceType: insurance.insuranceType !== "NONE" ? insurance.insuranceType : null,
+    hasInsurance: insurance.insuranceType === undefined ? null : insurance.insuranceType === "NONE" ? "no" : "yes",
+    insuranceType: insurance.insuranceType && insurance.insuranceType !== "NONE" ? insurance.insuranceType : null,
     eps: insurance.epsProvider,
     entry: meta.programEntryPoint,
     entrySub: meta.programEntrySubSource,
@@ -188,14 +188,15 @@ export function applyPaciente(draft: EnrollmentDraft, id: string, value: string 
       return { details: { ...details, isWorking: value == null ? null : value === "yes" } }
     case "hasInsurance":
       if (value === "no") {
-        return { insurance: { ...insurance, insuranceType: "NONE", epsProvider: undefined }, sisAffiliation: { canAffiliate: true } }
+        return { insurance: { ...insurance, insuranceType: "NONE", epsProvider: undefined, isCurrent: true }, sisAffiliation: { canAffiliate: true } }
       }
-      return { insurance: { ...insurance, insuranceType: insurance.insuranceType === "NONE" ? "SIS" : insurance.insuranceType } }
+      return { insurance: { ...insurance, insuranceType: !insurance.insuranceType || insurance.insuranceType === "NONE" ? "" : insurance.insuranceType, isCurrent: true } }
     case "insuranceType":
       return {
         insurance: {
           ...insurance,
-          insuranceType: (value || "SIS") as InsuranceType,
+          insuranceType: (value ?? "") as InsuranceType,
+          isCurrent: true,
           epsProvider: value === "EPS" ? insurance.epsProvider : undefined,
         },
       }

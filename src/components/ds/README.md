@@ -1,8 +1,7 @@
 # Sistema de diseño
 
 Componentes de la nueva UI del CRM. Nacieron del rediseño de la ficha del
-paciente (dirección "Síntesis", laboratorio en `src/pages/design-lab`, ruta de
-desarrollo `/lab/paciente`). Las pantallas se migran una a una; mientras tanto
+paciente (dirección "Síntesis"). Las pantallas se migran una a una; mientras tanto
 conviven con `src/components/ui`, que sigue siendo la base de primitivas
 accesibles (Dialog, Select, Skeleton…).
 

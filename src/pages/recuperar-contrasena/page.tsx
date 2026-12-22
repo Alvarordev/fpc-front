@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, MailCheck } from "lucide-react";
+import { MailCheck } from "lucide-react";
 import { authApi } from "@/api/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AuthShell } from "@/pages/login/_components/auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { BackToLogin } from "@/components/auth/back-to-login";
 
 const schema = z.object({
   email: z.string().trim().email("Ingresa un correo válido"),
@@ -108,17 +108,5 @@ export function ForgotPasswordPage() {
         </div>
       )}
     </AuthShell>
-  );
-}
-
-export function BackToLogin() {
-  return (
-    <Link
-      to="/login"
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-    >
-      <ArrowLeft className="size-4" />
-      Volver a iniciar sesión
-    </Link>
   );
 }

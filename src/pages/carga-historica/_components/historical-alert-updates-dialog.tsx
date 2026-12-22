@@ -20,13 +20,13 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { dateKeyOf, toLocalDateKey } from "@/lib/local-date"
 import { eventMeta } from "@/pages/alertas/_lib/alert-copy"
 import { Field, SelectField } from "./historical-form-fields"
 import {
   ALERT_STATUS_OPTIONS,
   formatHistoricalDate,
   optionLabel,
-  todayInLima,
   type SelectOption,
 } from "./historical-record-options"
 
@@ -52,12 +52,6 @@ const NOTES_COPY: Record<
     label: "Procedimiento de resolución *",
     placeholder: "Qué se hizo para resolverla",
   },
-}
-
-function limaDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-CA", {
-    timeZone: "America/Lima",
-  })
 }
 
 export function HistoricalAlertUpdatesDialog({
@@ -88,7 +82,7 @@ export function HistoricalAlertUpdatesDialog({
     [eventsQuery.data],
   )
   const lastEvent = events.at(-1)
-  const minDate = lastEvent ? limaDate(lastEvent.createdAt) : limaDate(alert.createdAt)
+  const minDate = lastEvent ? dateKeyOf(lastEvent.createdAt) : dateKeyOf(alert.createdAt)
 
   const [action, setAction] = useState<Action>("COMMENT")
   const [occurredOn, setOccurredOn] = useState("")
@@ -112,7 +106,7 @@ export function HistoricalAlertUpdatesDialog({
         throw new Error(
           `La fecha no puede ser anterior al último avance (${formatHistoricalDate(minDate)})`,
         )
-      if (date > todayInLima())
+      if (date > toLocalDateKey())
         throw new Error("La fecha no puede ser futura")
       if (currentAction !== "REVIEW" && !notes.trim())
         throw new Error("Completa el texto del avance")
@@ -235,7 +229,7 @@ export function HistoricalAlertUpdatesDialog({
                     type="date"
                     value={date}
                     min={minDate}
-                    max={todayInLima()}
+                    max={toLocalDateKey()}
                     onChange={(event) => setOccurredOn(event.target.value)}
                     className="bg-card border"
                   />

@@ -1,4 +1,5 @@
 import type { PatientHealthBackgroundAssessment } from "@/api/patients"
+import { compareDateValues } from "@/lib/local-date"
 
 export type ActiveComorbidity =
   PatientHealthBackgroundAssessment["activeComorbidities"][number]
@@ -7,7 +8,7 @@ export function collectActiveComorbidities(
   assessments: PatientHealthBackgroundAssessment[],
 ): ActiveComorbidity[] {
   const latestFirst = [...assessments].sort((a, b) =>
-    b.createdAt.localeCompare(a.createdAt),
+    compareDateValues(b.createdAt, a.createdAt),
   )
   const byCondition = new Map<string, ActiveComorbidity>()
   for (const assessment of latestFirst) {

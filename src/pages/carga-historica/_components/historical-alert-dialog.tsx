@@ -18,11 +18,11 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { dateKeyOf, toLocalDateKey } from "@/lib/local-date"
 import { Field, SelectField } from "./historical-form-fields"
 import {
   ALERT_SEVERITY_OPTIONS,
   toDateInputValue,
-  todayInLima,
   type SelectOption,
 } from "./historical-record-options"
 
@@ -91,7 +91,7 @@ function HistoricalAlertForm({
 }) {
   const queryClient = useQueryClient()
   const [reportedOn, setReportedOn] = useState(() =>
-    toDateInputValue(alert?.createdAt ? limaDate(alert.createdAt) : ""),
+    toDateInputValue(alert?.createdAt ? dateKeyOf(alert.createdAt) : ""),
   )
   const [agentId, setAgentId] = useState(() => alert?.createdById ?? "")
   const [healthCenterId, setHealthCenterId] = useState(
@@ -184,7 +184,7 @@ function HistoricalAlertForm({
             <Input
               type="date"
               value={reportedOn}
-              max={todayInLima()}
+              max={toLocalDateKey()}
               onChange={(event) => setReportedOn(event.target.value)}
               className="bg-card border"
             />
@@ -299,10 +299,4 @@ function HistoricalAlertForm({
       </DialogFooter>
     </>
   )
-}
-
-function limaDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-CA", {
-    timeZone: "America/Lima",
-  })
 }

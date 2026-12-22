@@ -35,7 +35,7 @@ import { UNKNOWN_BIRTH_DEPARTMENT } from "@/types"
 import {
   genderLabels,
 } from "@/pages/pacientes/[id]/_lib/clinical-labels"
-import { DEPARTMENTS } from "@/pages/hospitales/_utils/departments"
+import { DEPARTMENTS } from "@/lib/peru-departments"
 import { SectionHeader, StepContainer, StepHeader, StepNav } from "../shared"
 import {
   type CompanionDraft,

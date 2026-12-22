@@ -1,6 +1,6 @@
-import { useEffect, useCallback, useState } from "react"
+import { useEffect, useCallback } from "react"
 import { useForm, Controller } from "react-hook-form"
-import { ExternalLink, FlaskConical } from "lucide-react"
+import { ExternalLink } from "lucide-react"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
@@ -25,7 +25,6 @@ import { patientTabUrl } from "@/pages/pacientes/[id]/_lib/patient-tabs"
 import { toast } from "sonner"
 import type { PsychooncologyAppointment } from "@/api/psychooncology-appointments"
 import type { ReferralType } from "@/types"
-import { DistressThermometer } from "./distress-thermometer"
 import { formatLocalTime } from "@/lib/local-date"
 
 const STORAGE_PREFIX = "agenda-session-form-"
@@ -44,7 +43,6 @@ interface FormValues {
   additionalObservations: string
   recommendations: string
   referral: ReferralType | ""
-  showTest: boolean
 }
 
 interface AgendaSessionResultDialogProps {
@@ -53,7 +51,6 @@ interface AgendaSessionResultDialogProps {
   appointment: PsychooncologyAppointment | null
   patientName: string
   patientId: string
-  volunteerId: string | undefined
 }
 
 export function AgendaSessionResultDialog({
@@ -65,9 +62,6 @@ export function AgendaSessionResultDialog({
 }: AgendaSessionResultDialogProps) {
   const queryClient = useQueryClient()
   const storageKey = appointment ? `${STORAGE_PREFIX}${appointment.id}` : ""
-  const [wizardStep, setWizardStep] = useState<"session" | "test">("session")
-  const [savedSessionValues, setSavedSessionValues] =
-    useState<FormValues | null>(null)
 
   const loadDraft = useCallback((): FormValues => {
     if (!appointment) return getDefaults()
@@ -151,7 +145,6 @@ export function AgendaSessionResultDialog({
     if (!nextOpen) {
       reset(getDefaults())
       clearDraft()
-      setWizardStep("session")
     }
     onOpenChange(nextOpen)
   }
@@ -159,29 +152,13 @@ export function AgendaSessionResultDialog({
   async function onSubmit(values: FormValues) {
     if (!appointment) return
 
-    if (values.showTest) {
-      setSavedSessionValues(values)
-      setWizardStep("test")
+    try {
+      await completeMutation.mutateAsync({
+        id: appointment.id,
+        data: values,
+      })
+    } catch {
       return
-    }
-
-    await completeMutation.mutateAsync({
-      id: appointment.id,
-      data: values,
-    })
-    handleOpenChange(false)
-  }
-
-  async function finishTest() {
-    if (savedSessionValues && appointment) {
-      try {
-        await completeMutation.mutateAsync({
-          id: appointment.id,
-          data: savedSessionValues,
-        })
-      } catch {
-        return
-      }
     }
     handleOpenChange(false)
   }
@@ -194,171 +171,113 @@ export function AgendaSessionResultDialog({
 
   const isPending = completeMutation.isPending || cancelMutation.isPending
   const timeDisplay = formatLocalTime(appointment?.scheduledAt)
-  const showTest = watch("showTest")
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-2xl">
-        {wizardStep === "session" ? (
-          <>
-            <DialogHeader>
-              <DialogTitle>Registrar sesión</DialogTitle>
-              <DialogDescription className="mt-1 flex items-center gap-2">
-                <span>
-                  {patientName} · {timeDisplay}
-                </span>
-                <a
-                  href={patientTabUrl(patientId, "psicooncologia")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary inline-flex shrink-0 items-center gap-1 text-xs hover:underline"
-                >
-                  Ver ficha
-                  <ExternalLink className="size-3" />
-                </a>
-              </DialogDescription>
-            </DialogHeader>
-
-            <form
-              onSubmit={handleSubmit(onSubmit)}
-              className="flex min-h-0 flex-1 flex-col"
+        <DialogHeader>
+          <DialogTitle>Registrar sesión</DialogTitle>
+          <DialogDescription className="mt-1 flex items-center gap-2">
+            <span>
+              {patientName} · {timeDisplay}
+            </span>
+            <a
+              href={patientTabUrl(patientId, "psicooncologia")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary inline-flex shrink-0 items-center gap-1 text-xs hover:underline"
             >
-              <div className="flex min-h-0 flex-1 gap-6">
-                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto py-2">
-                  <div className="space-y-2">
-                    <Label>Tema abordado</Label>
-                    <Textarea
-                      {...register("topicAddressed")}
-                      placeholder="Ej: Ansiedad por diagnóstico oncológico, manejo del duelo..."
-                      className="min-h-20 resize-none"
-                    />
-                  </div>
+              Ver ficha
+              <ExternalLink className="size-3" />
+            </a>
+          </DialogDescription>
+        </DialogHeader>
 
-                  <div className="space-y-2">
-                    <Label>Detalles de la sesión</Label>
-                    <Textarea
-                      {...register("sessionDetails")}
-                      placeholder="Describe lo trabajado durante la sesión..."
-                      className="min-h-24 resize-none"
-                    />
-                  </div>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto py-2">
+            <div className="space-y-2">
+              <Label>Tema abordado</Label>
+              <Textarea
+                {...register("topicAddressed")}
+                placeholder="Ej: Ansiedad por diagnóstico oncológico, manejo del duelo..."
+                className="min-h-20 resize-none"
+              />
+            </div>
 
-                  <div className="space-y-2">
-                    <Label>Observaciones adicionales</Label>
-                    <Textarea
-                      {...register("additionalObservations")}
-                      placeholder="Actitud del paciente, nivel de participación..."
-                      className="min-h-20 resize-none"
-                    />
-                  </div>
+            <div className="space-y-2">
+              <Label>Detalles de la sesión</Label>
+              <Textarea
+                {...register("sessionDetails")}
+                placeholder="Describe lo trabajado durante la sesión..."
+                className="min-h-24 resize-none"
+              />
+            </div>
 
-                  <div className="space-y-2">
-                    <Label>Recomendaciones</Label>
-                    <Textarea
-                      {...register("recommendations")}
-                      placeholder="Ejercicios para casa, lecturas sugeridas..."
-                      className="min-h-20 resize-none"
-                    />
-                  </div>
+            <div className="space-y-2">
+              <Label>Observaciones adicionales</Label>
+              <Textarea
+                {...register("additionalObservations")}
+                placeholder="Actitud del paciente, nivel de participación..."
+                className="min-h-20 resize-none"
+              />
+            </div>
 
-                  <div className="space-y-2">
-                    <Label>Derivación</Label>
-                    <Controller
-                      name="referral"
-                      control={control}
-                      render={({ field }) => (
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        >
-                          <SelectTrigger>
-                            {field.value ? (
-                              referralLabels[field.value as ReferralType]
-                            ) : (
-                              <SelectValue placeholder="Seleccionar derivación (opcional)" />
-                            )}
-                          </SelectTrigger>
-                          <SelectContent>
-                            {Object.entries(referralLabels).map(([k, v]) => (
-                              <SelectItem key={k} value={k}>
-                                {v}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      )}
-                    />
-                  </div>
-                </div>
+            <div className="space-y-2">
+              <Label>Recomendaciones</Label>
+              <Textarea
+                {...register("recommendations")}
+                placeholder="Ejercicios para casa, lecturas sugeridas..."
+                className="min-h-20 resize-none"
+              />
+            </div>
 
-                <aside className="border-border/60 w-48 shrink-0 border-l pl-4">
-                  <Controller
-                    name="showTest"
-                    control={control}
-                    render={({ field }) => (
-                      <label className="border-border/60 bg-muted/20 flex cursor-pointer items-start gap-3 rounded-xl border p-4">
-                        <input
-                          type="checkbox"
-                          checked={field.value}
-                          onChange={(e) => field.onChange(e.target.checked)}
-                          className="accent-primary mt-0.5 size-4 shrink-0 cursor-pointer rounded"
-                        />
-                        <div className="min-w-0 space-y-1.5">
-                          <div className="flex items-center gap-1.5">
-                            <FlaskConical className="text-muted-foreground size-3 shrink-0" />
-                            <span className="text-xs leading-tight font-medium">
-                              Termómetro de Distrés
-                            </span>
-                          </div>
-                          <p className="text-muted-foreground text-[11px] leading-relaxed">
-                            Test NCCN para evaluar malestar en la última semana.
-                          </p>
-                        </div>
-                      </label>
-                    )}
-                  />
-                </aside>
-              </div>
+            <div className="space-y-2">
+              <Label>Derivación</Label>
+              <Controller
+                name="referral"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    items={referralLabels}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleccionar derivación (opcional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(referralLabels).map(([k, v]) => (
+                        <SelectItem key={k} value={k}>
+                          {v}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+          </div>
 
-              <DialogFooter className="shrink-0 gap-2 sm:gap-0">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleCancelSession}
-                  disabled={isPending}
-                >
-                  Cancelar sesión
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isPending || isSubmitting || !appointment}
-                >
-                  {isPending
-                    ? "Guardando..."
-                    : showTest
-                      ? "Siguiente"
-                      : "Completar sesión"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </>
-        ) : (
-          <>
-            <DialogHeader>
-              <DialogTitle>Termómetro de Distrés</DialogTitle>
-              <DialogDescription className="mt-1">
-                <span className="text-muted-foreground text-xs">
-                  {patientName}
-                </span>
-              </DialogDescription>
-            </DialogHeader>
-
-            <DistressThermometer
-              onSubmit={finishTest}
-              onCancel={finishTest}
-            />
-          </>
-        )}
+          <DialogFooter className="shrink-0 gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleCancelSession}
+              disabled={isPending}
+            >
+              Cancelar sesión
+            </Button>
+            <Button
+              type="submit"
+              disabled={isPending || isSubmitting || !appointment}
+            >
+              {isPending ? "Guardando..." : "Completar sesión"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )
@@ -371,6 +290,5 @@ function getDefaults(): FormValues {
     additionalObservations: "",
     recommendations: "",
     referral: "",
-    showTest: false,
   }
 }

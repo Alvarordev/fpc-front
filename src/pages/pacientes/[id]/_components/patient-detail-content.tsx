@@ -12,7 +12,7 @@ import { SlidingTabs } from "@/components/ds/sliding-tabs"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatIdentityDocument } from "@/types/identity-document"
 import { useEnrollmentStore } from "@/pages/enrolamiento/_store/enrollment-store"
-import { getAge } from "@/pages/enrolamiento/_utils/patient-age"
+import { getAge } from "@/lib/patient-age"
 import { useAuthStore } from "@/store/auth-store"
 import { usePatient } from "../_hooks/use-patient"
 import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
@@ -67,7 +67,7 @@ export function PatientDetailContent() {
     )
   }
 
-  const tabs = (Object.keys(TAB_LABELS) as PatientTab[]).filter((t) => t !== "documentos" || canEdit)
+  const tabs = (Object.keys(TAB_LABELS) as PatientTab[]).filter((t) => t !== "documentos" || user?.role !== "VOLUNTEER")
   const requested = getPatientTab(searchParams.get("tab"))
   const tab = tabs.includes(requested) ? requested : "resumen"
   const age = getAge(patient.birthDate)

@@ -3,29 +3,31 @@ import { ChevronRight } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { SupportButton } from "@/components/support-button"
-import { pathTitles } from "@/lib/navigation"
+import { menuTitleFor, pageTitle } from "@/lib/navigation"
+import { useAuthStore } from "@/store/auth-store"
 import { patientsApi } from "@/api/patients"
 import { patientTabUrl } from "@/pages/pacientes/[id]/_lib/patient-tabs"
 import { AssistantTrigger } from "@/components/assistant/assistant-trigger"
 
 function PatientBreadcrumbs({ patientId }: { patientId: string }) {
-  const { data: patient } = useQuery({
+  const { data: patient, isError } = useQuery({
     queryKey: ["patients", patientId],
     queryFn: () => patientsApi.getById(patientId),
     enabled: Boolean(patientId),
     staleTime: 30 * 1000,
   })
 
-  const patientName = patient?.fullName ?? "…"
+  const patientName = patient?.fullName ?? (isError ? "Paciente" : "…")
 
   return <span className="text-sm font-medium">{patientName}</span>
 }
 
 export function AppTopbar() {
   const { pathname, search } = useLocation()
+  const role = useAuthStore((s) => s.user?.role)
 
   const segments = pathname.split("/").filter(Boolean)
-  const baseSegment = "/" + (segments[0] ?? "")
+  const patientsLabel = menuTitleFor(role, "/pacientes") ?? "Pacientes"
 
   const isPatientDetail = segments[0] === "pacientes" && segments.length >= 2
   const isFollowUpPage =
@@ -42,7 +44,7 @@ export function AppTopbar() {
             to="/pacientes"
             className="hover:text-foreground shrink-0 transition-colors"
           >
-            Pacientes
+            {patientsLabel}
           </Link>
           <ChevronRight className="size-3.5 shrink-0" />
           <Link
@@ -71,7 +73,7 @@ export function AppTopbar() {
     )
   }
 
-  const title = pathTitles[baseSegment] ?? "Dashboard"
+  const title = pageTitle(pathname, role)
 
   return (
     <header className="border-border/60 bg-background/95 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b px-4 backdrop-blur-sm">

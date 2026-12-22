@@ -165,7 +165,7 @@ function Composer({ ticket, isReporter }: { ticket: SupportTicket; isReporter: b
               value={body}
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send()
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !addMessage.isPending) void send()
               }}
               rows={3}
               className="min-h-20"

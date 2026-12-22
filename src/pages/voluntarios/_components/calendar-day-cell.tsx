@@ -1,14 +1,10 @@
 import { cn } from "@/lib/utils"
 import type { AvailabilitySlot, Volunteer } from "@/types"
 import { formatTimeRange } from "@/lib/calendar-helpers"
-
-const TODAY = new Date()
-TODAY.setHours(0, 0, 0, 0)
+import { toLocalDateKey } from "@/lib/local-date"
 
 function isToday(date: Date) {
-  const day = new Date(date)
-  day.setHours(0, 0, 0, 0)
-  return day.getTime() === TODAY.getTime()
+  return toLocalDateKey(date) === toLocalDateKey()
 }
 
 export function CalendarDayCell({

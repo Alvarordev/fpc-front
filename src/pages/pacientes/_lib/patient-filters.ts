@@ -1,12 +1,10 @@
 import type {
   PatientActivityStatus,
+  PatientFacetsFilters,
+  PatientListFilters,
   PatientHealthPhase,
-  PatientListItem,
 } from "@/api/patients"
-import { daysFromToday } from "@/pages/pacientes/[id]/_lib/ficha-format"
 import { patientHealthSubcategoryPhase } from "@/lib/patient-health-subcategory"
-import { followUpInstant } from "./follow-up-moment"
-
 
 type FollowUpFilter = "overdue" | "stale" | "none" | "scheduled"
 type AgeFilter = "under18" | "18-39" | "40-59" | "60plus"
@@ -81,6 +79,7 @@ export function writePatientFilters(current: URLSearchParams, filters: PatientFi
   put(next, "seguimiento", filters.followUp)
   put(next, "edad", filters.age)
   put(next, "acompanante", filters.companion)
+  next.delete("page")
   return next
 }
 
@@ -107,66 +106,44 @@ export function hasPatientFilters(filters: PatientFilterState) {
   return Boolean(filters.search) || Boolean(filters.activityStatus) || panelFilterCount(filters) > 0
 }
 
-type ClientFilters = Pick<
-  PatientFilterState,
-  "activityStatus" | "diagnosis" | "hospital" | "department" | "followUp" | "age" | "companion"
->
-
-export function filterPatients(
-  patients: PatientListItem[],
-  filters: ClientFilters,
-  today = new Date(),
-) {
-  return patients.filter((patient) => matchesPatient(patient, filters, today))
+const AGE_RANGES: Record<AgeFilter, { minAge?: number; maxAge?: number }> = {
+  under18: { maxAge: 17 },
+  "18-39": { minAge: 18, maxAge: 39 },
+  "40-59": { minAge: 40, maxAge: 59 },
+  "60plus": { minAge: 60 },
 }
 
-export function countActivity(patients: PatientListItem[]) {
-  const counts = { ALL: patients.length, ACTIVE: 0, INACTIVE: 0, REACTIVE: 0 }
-  for (const patient of patients) counts[patient.activityStatus] += 1
-  return counts
+export function toFacetFilters(filters: PatientFilterState): PatientFacetsFilters {
+  return {
+    segment: "CARE",
+    role: "PATIENT",
+    ...(filters.search ? { search: filters.search } : {}),
+    ...(filters.healthPhase ? { healthPhase: filters.healthPhase } : {}),
+    ...(filters.healthSubcategory ? { healthSubcategory: filters.healthSubcategory } : {}),
+    ...(filters.diagnosis ? { diagnosis: filters.diagnosis } : {}),
+    ...(filters.hospital ? { healthCenterId: filters.hospital } : {}),
+    ...(filters.department ? { department: filters.department } : {}),
+    ...(filters.followUp ? { followUp: filters.followUp } : {}),
+    ...(filters.age ? AGE_RANGES[filters.age] : {}),
+    ...(filters.companion ? { hasCompanion: filters.companion === "with" } : {}),
+  }
 }
 
-function matchesPatient(patient: PatientListItem, filters: ClientFilters, today: Date) {
-  if (filters.activityStatus && patient.activityStatus !== filters.activityStatus) return false
-  if (filters.diagnosis && patient.currentDiagnosis?.diagnosis !== filters.diagnosis) return false
-  if (filters.hospital && patient.currentDiagnosis?.healthCenterName !== filters.hospital) return false
-  if (filters.department && patient.currentDepartment !== filters.department) return false
-  if (filters.followUp && !matchesFollowUp(patient, filters.followUp)) return false
-  if (filters.age && !matchesAge(patient.birthDate, filters.age, today)) return false
-  if (filters.companion && hasCompanion(patient) !== (filters.companion === "with")) return false
-  return true
+export function toListFilters(filters: PatientFilterState): Omit<PatientListFilters, "limit" | "offset"> {
+  return {
+    ...toFacetFilters(filters),
+    ...(filters.activityStatus ? { activityStatus: filters.activityStatus } : {}),
+  }
 }
 
-function hasCompanion(patient: PatientListItem) {
-  return Boolean(patient.primaryCompanionName?.trim())
+export function readPage(params: URLSearchParams) {
+  const page = Number(params.get("page"))
+  return Number.isInteger(page) && page > 1 ? page : 1
 }
 
-function matchesFollowUp(patient: PatientListItem, filter: FollowUpFilter) {
-  const followUp = patient.latestFollowUp
-  if (filter === "none") return !followUp
-  if (!followUp) return false
-  if (filter === "overdue") return followUp.status === "OVERDUE"
-  if (filter === "scheduled") return followUp.status === "SCHEDULED"
-  if (followUp.status === "SCHEDULED") return false
-  const instant = followUpInstant(followUp)
-  return instant ? daysFromToday(instant) <= -30 : false
-}
-
-function ageYears(birthDate: string, today: Date) {
-  const [year, month, day] = birthDate.slice(0, 10).split("-").map(Number)
-  if (!year || !month || !day) return null
-  let age = today.getFullYear() - year
-  const nowMonth = today.getMonth() + 1
-  if (nowMonth < month || (nowMonth === month && today.getDate() < day)) age -= 1
-  return age
-}
-
-function matchesAge(birthDate: string | null, filter: AgeFilter, today: Date) {
-  if (!birthDate) return false
-  const age = ageYears(birthDate, today)
-  if (age === null || age < 0) return false
-  if (filter === "under18") return age < 18
-  if (filter === "18-39") return age >= 18 && age <= 39
-  if (filter === "40-59") return age >= 40 && age <= 59
-  return age >= 60
+export function writePage(current: URLSearchParams, page: number) {
+  const next = new URLSearchParams(current)
+  if (page > 1) next.set("page", String(page))
+  else next.delete("page")
+  return next
 }

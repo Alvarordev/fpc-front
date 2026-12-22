@@ -20,14 +20,25 @@ class PsychooncologyAppointmentsApiError extends Error {
   }
 }
 
+const PSYCHOONCOLOGY_PAGE_SIZE = 100
+
 export const psychooncologyAppointmentsApi = {
-  async list(filters: PsychooncologyAppointmentFilters = {}): Promise<PsychooncologyAppointment[]> {
+  async list(filters: PsychooncologyAppointmentFilters = {}): Promise<{ data: PsychooncologyAppointment[]; total: number }> {
     const { data, error, response } = await api.GET("/psychooncology-appointments", {
       params: { query: filters },
     })
 
     if (!data) throw new PsychooncologyAppointmentsApiError(response.status, error)
     return data
+  },
+
+  async listAll(filters: Omit<PsychooncologyAppointmentFilters, "limit" | "offset"> = {}): Promise<PsychooncologyAppointment[]> {
+    const rows: PsychooncologyAppointment[] = []
+    for (let offset = 0; ; offset += PSYCHOONCOLOGY_PAGE_SIZE) {
+      const page = await psychooncologyAppointmentsApi.list({ ...filters, limit: PSYCHOONCOLOGY_PAGE_SIZE, offset })
+      rows.push(...page.data)
+      if (page.data.length === 0 || rows.length >= page.total) return rows
+    }
   },
 
   async create(input: CreatePsychooncologyAppointmentInput): Promise<PsychooncologyAppointment> {

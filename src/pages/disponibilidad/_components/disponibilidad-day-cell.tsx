@@ -24,10 +24,11 @@ const STATUS_CHIP_STYLES: Record<
 
 interface SlotChipProps {
   slot: AvailabilitySlot;
+  isPast: boolean;
   onDelete: (slotId: string) => void;
 }
 
-function SlotChip({ slot, onDelete }: SlotChipProps) {
+function SlotChip({ slot, isPast, onDelete }: SlotChipProps) {
   const [confirming, setConfirming] = useState(false);
 
   if (slot.status === "RESERVED") {
@@ -46,7 +47,7 @@ function SlotChip({ slot, onDelete }: SlotChipProps) {
     );
   }
 
-  if (confirming) {
+  if (confirming && !isPast) {
     return (
       <div className="flex items-center gap-0.5 rounded border border-red-200 bg-red-50 px-1 py-0.5 text-[10px] dark:border-red-800 dark:bg-red-950">
         <span className="text-red-700 shrink-0 dark:text-red-300">
@@ -85,15 +86,19 @@ function SlotChip({ slot, onDelete }: SlotChipProps) {
       <span className="truncate">
         {formatTimeRange(slot.startTime, slot.endTime)}
       </span>
-      <button
-        className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity hover:text-red-600"
-        onClick={(e) => {
-          e.stopPropagation();
-          setConfirming(true);
-        }}
-      >
-        <X className="size-2.5" />
-      </button>
+      {!isPast && (
+        <button
+          type="button"
+          aria-label={`Eliminar disponibilidad de ${formatTimeRange(slot.startTime, slot.endTime)}`}
+          className="shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:text-red-600"
+          onClick={(e) => {
+            e.stopPropagation();
+            setConfirming(true);
+          }}
+        >
+          <X className="size-2.5" />
+        </button>
+      )}
     </div>
   );
 }
@@ -153,7 +158,7 @@ export function DisponibilidadDayCell({
       )}
 
       {slots.map((slot) => (
-        <SlotChip key={slot.id} slot={slot} onDelete={onSlotDelete} />
+        <SlotChip key={slot.id} slot={slot} isPast={isPast} onDelete={onSlotDelete} />
       ))}
     </div>
   );

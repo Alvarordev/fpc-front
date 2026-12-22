@@ -14,7 +14,7 @@ Este dominio agrupa las pantallas con las que la fundación gestiona su propia o
 | `/callcenter` | ADMIN, FOUNDATION | Carga por agente, reasignación de seguimientos y prospectos pendientes (`pages/callcenter/page.tsx` · `CallcenterPage`). |
 | `/biblioteca` | ADMIN, FOUNDATION | Documentos que respaldan al asistente: subir, publicar, retirar, reintentar, eliminar y descargar (`pages/biblioteca/page.tsx` · `LibraryPage`). |
 
-Los roles salen de `router.tsx` · `RoleGuard`. El menú lateral sale de `lib/navigation.ts`.
+Los roles salen de `lib/permissions.ts` · `ACCESS` (los aplica `router.tsx` · `RoleGuard`). El menú lateral sale de `lib/navigation.ts`.
 
 - ADMIN ve Usuarios y Biblioteca en "Gestión". Ve Call center, Hospitales, Catálogos y Tickets en "Operaciones".
 - FOUNDATION ve Dashboard, Biblioteca, Call center, Catálogos y "Mis tickets". Puede entrar a `/hospitales`, pero su menú no lo enlaza.
@@ -153,12 +153,13 @@ Este dominio solo aporta la capa de datos y las etiquetas. La pantalla vive en l
 - AGENT guarda un solo nombre completo. Al editar se separa en nombre y apellido por el primer espacio. (`user-form-modal.tsx` · `UserFormModal`)
 - Las filas ADMIN no tienen menú de acciones: no se restablecen ni se desactivan desde la UI. (`users-columns.tsx`)
 - Desactivar no borra. La persona deja de poder entrar y sus registros se conservan. Reactivar le permite entrar con el mismo correo. (`users-content.tsx` · `UsersContent`)
+- La lista pide `GET /users` por páginas de 100 hasta cubrir el `total` (`usersApi.listAll`), porque la búsqueda por nombre se hace en el cliente con los perfiles; la tabla pagina de 25 en 25. No hay tope de 100 usuarios. (`api/users.ts`, `use-users.ts`)
 - El filtro por defecto muestra solo activos. Los filtros viven en la URL (`q`, `rol`, `estado`). La búsqueda ignora tildes y mayúsculas y mira correo y nombre. (`pages/usuarios/_lib/user-filters.ts` · `readUserFilters`, `matchesUser`)
 - El nombre mostrado sale del perfil (agente, voluntario o fundación). Sin perfil se muestra el correo. (`users-content.tsx` · `UsersContent`, `user-profile.ts`)
 - La pantalla muestra un aviso de actas de voluntariado por vencer. (`users-content.tsx` · `UsersContent`)
 
 ### Hospitales
-- Los departamentos son una lista fija de 25: 24 departamentos y el Callao. (`pages/hospitales/_utils/departments.ts`)
+- Los departamentos son una lista fija de 25: 24 departamentos y el Callao. (`lib/peru-departments.ts` · `DEPARTMENTS`)
 - Categorías de atención válidas: I-1, I-2, I-3, I-4, II-1, II-2, II-E, III-1, III-2 y III-E. Los niveles son I, II y III. (`lib/health-center-labels.ts` · `CARE_CATEGORIES`, `CARE_LEVELS`)
 - Instituciones: MINSA, EsSalud, FFAA / PNP, Privado, Gobierno regional y Otro. (`lib/health-center-labels.ts` · `HEALTH_CENTER_INSTITUTIONS`)
 - El texto libre de institución solo se guarda con "Otro". Se pide en mayúsculas, con máximo 120 caracteres. Con otra institución se envía vacío, y el backend lo limpia si la institución cambia. (`lib/health-center-questions.ts` · `hospitalGroups`, `hospital-form-modal.tsx`)
@@ -270,10 +271,10 @@ Este dominio solo aporta la capa de datos y las etiquetas. La pantalla vive en l
 | Quiero cambiar… | Archivo |
 | --- | --- |
 | Campos o validación del alta de usuario | `lib/user-questions.ts`, `pages/usuarios/_components/user-form-modal.tsx` |
-| Qué roles ven una pantalla | `router.tsx` (`RoleGuard`), `lib/navigation.ts` |
+| Qué roles ven una pantalla | `lib/permissions.ts` (`ACCESS`), `lib/navigation.ts` |
 | Filtros de usuarios | `pages/usuarios/_lib/user-filters.ts` |
 | Campos del formulario de hospital | `lib/health-center-questions.ts`, `lib/health-center-labels.ts` |
-| Lista de departamentos | `pages/hospitales/_utils/departments.ts`, `lib/peru-departments.ts` |
+| Lista de departamentos | `lib/peru-departments.ts` (única fuente: código para el mapa y nombre para formularios) |
 | Qué catálogos ve o amplía cada rol | `api/catalogs.ts` (`OPEN_CATALOG_KINDS`), `components/app-catalog-source.tsx` (`canAdd`) |
 | Etiquetas de los catálogos | `api/catalogs.ts` (`CATALOG_KIND_LABELS`) |
 | Orden, filtro de activos o alias de un catálogo | `hooks/use-catalog.ts` |

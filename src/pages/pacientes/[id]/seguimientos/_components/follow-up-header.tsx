@@ -15,6 +15,7 @@ import { followUpPurposeLabels, followUpStatusLabels, followUpTypeLabels } from 
 import { formatIdentityDocument } from "@/types/identity-document"
 import { usePatientAlerts } from "../../_hooks/use-patient-alerts"
 import { capitalize, formatDate, formatTime, relativeDay } from "../../_lib/ficha-format"
+import { compareDateValues } from "@/lib/local-date"
 
 
 const STATUS_TONES: Record<FollowUp["status"], Tone> = { SCHEDULED: "blue", OVERDUE: "red", COMPLETED: "green", NO_ANSWER: "amber", CANCELLED: "gray" }
@@ -46,7 +47,7 @@ export function FollowUpHeader({
   const summary = useQuery({ queryKey: ["patient-summary", followUp.subjectPatientId], queryFn: () => patientsApi.getSummary(followUp.subjectPatientId), staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: false }).data?.summary
   const previous = timeline
     ?.filter((e): e is FollowUpEvent => e.kind === "FOLLOW_UP" && e.followUpId !== followUp.id && e.status === "COMPLETED" && Boolean(e.notes))
-    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))[0]
+    .sort((a, b) => compareDateValues(b.occurredAt, a.occurredAt))[0]
   const firstName = patient?.fullName.split(" ")[0]
   const diagnosis = patient?.diagnoses.find((d) => d.isCurrent)
 

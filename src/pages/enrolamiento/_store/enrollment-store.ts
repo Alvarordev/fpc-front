@@ -83,7 +83,7 @@ export interface EnrollmentDraft {
   historicalEnrollmentDate: string
   patientData: CreatePatientRequest
   details: EnrollPatientDetailsRequest
-  insurance: AddInsuranceRequest
+  insurance: Partial<AddInsuranceRequest>
   symptomReport: EnrollmentSymptomReportDraft
   diagnoses: EnrollmentDiagnosisDraft[]
   treatments: EnrollmentTreatmentDraft[]
@@ -177,7 +177,7 @@ export const DEFAULT_DRAFT: EnrollmentDraft = {
   historicalEnrollmentDate: "",
   patientData: { fullName: "", primaryPhone: "" },
   details: {},
-  insurance: { insuranceType: "SIS", isCurrent: true },
+  insurance: {},
   symptomReport: {},
   diagnoses: [createEnrollmentDiagnosisDraft()],
   treatments: [],
@@ -529,9 +529,7 @@ interface EnrollmentState {
   rejectionReason: RejectionReason | null
   categoriaClinica: CategoriaClinica
   isComplete: boolean
-  isSubmitting: boolean
   historicalPatientId: string | null
-  historicalFollowUpId: string | null
 
   goToStep: (step: number) => void
   nextStep: () => void
@@ -542,8 +540,7 @@ interface EnrollmentState {
   setCategoria: (cat: CategoriaClinica) => void
   completeEnrollment: () => void
   resetEnrollment: () => void
-  setSubmitting: (v: boolean) => void
-  setHistoricalResult: (patientId: string, followUpId: string) => void
+  setHistoricalResult: (patientId: string) => void
   setEnrollmentMode: (mode: EnrollmentMode) => void
 }
 
@@ -556,9 +553,7 @@ export const useEnrollmentStore = create<EnrollmentState>()(
       rejectionReason: null,
       categoriaClinica: null,
       isComplete: false,
-      isSubmitting: false,
       historicalPatientId: null,
-      historicalFollowUpId: null,
 
       goToStep: (step) =>
         set({ currentStep: Math.max(1, Math.min(step, TOTAL_STEPS)) }),
@@ -595,16 +590,9 @@ export const useEnrollmentStore = create<EnrollmentState>()(
           rejectionReason: null,
           categoriaClinica: null,
           isComplete: false,
-          isSubmitting: false,
           historicalPatientId: null,
-          historicalFollowUpId: null,
         }),
-      setSubmitting: (v) => set({ isSubmitting: v }),
-      setHistoricalResult: (patientId, followUpId) =>
-        set({
-          historicalPatientId: patientId,
-          historicalFollowUpId: followUpId,
-        }),
+      setHistoricalResult: (patientId) => set({ historicalPatientId: patientId }),
       setEnrollmentMode: (mode) =>
         set((state) =>
           state.enrollmentMode === mode
@@ -616,17 +604,23 @@ export const useEnrollmentStore = create<EnrollmentState>()(
                 rejectionReason: null,
                 categoriaClinica: null,
                 isComplete: false,
-                isSubmitting: false,
                 historicalPatientId: null,
-                historicalFollowUpId: null,
               },
         ),
     }),
     {
       name: "fpc-enrollment-draft",
-      version: 6,
+      version: 7,
       migrate: (persistedState) => {
-        const persisted = persistedState as Partial<EnrollmentState> | undefined
+        const {
+          isSubmitting: _isSubmitting,
+          historicalFollowUpId: _historicalFollowUpId,
+          ...persisted
+        } = (persistedState ?? {}) as Partial<EnrollmentState> & {
+          isSubmitting?: boolean
+          historicalFollowUpId?: string | null
+        }
+        void [_isSubmitting, _historicalFollowUpId]
         return {
           ...persisted,
           enrollmentMode: persisted?.enrollmentMode ?? "OPERATIONAL",

@@ -35,7 +35,7 @@ flowchart TD
     P4["4 Consentimiento: texto fijo y respuesta"] -->|"No acepto"| R2(["Rechazo q8_no: Consentimiento no aceptado"])
     P4 -->|"sin respuesta"| B4(["Bloquea"])
     P4 --> P5
-    P5["5 Paciente: identidad, contactos, residencia, seguro, ingreso"] -->|"DNI ya enrolado, ficha de prospecto sin abrir, inactivo sin Reenrolar, búsqueda en curso, contacto principal inválido, URL inválida"| B5(["Bloquea"])
+    P5["5 Paciente: identidad, contactos, residencia, seguro, ingreso"] -->|"DNI ya enrolado, ficha de prospecto sin abrir, inactivo sin Reenrolar, paciente fallecido, búsqueda en curso, contacto principal inválido, URL inválida"| B5(["Bloquea"])
     P5 --> P6
     P6["6 Categorización: signos y síntomas o diagnóstico"] -->|"sin categoría"| B6(["Bloquea"])
     P6 --> P7
@@ -84,6 +84,14 @@ flowchart TD
 1. En el paso 5, un documento DNI de 8 dígitos dispara la búsqueda. (`pages/enrolamiento/_components/use-enrollment-dni-lookup.ts` · `useEnrollmentDniLookup`)
 2. Si el paciente está `INACTIVE` o con `CANCER_RULED_OUT`, el estado es `reenroll`. El botón "Reenrolar" fija `draft.patientId`. (`pages/enrolamiento/_components/enrollment-dni-lookup.tsx`)
 
+Un paciente fallecido nunca se enrola ni se reenrola: el estado `deceased` no muestra el botón "Reenrolar" y bloquea el paso 5. (`pages/enrolamiento/_components/steps/paciente/validate.ts` · `validatePaciente`, `pages/enrolamiento/_components/enrollment-dni-lookup.tsx`)
+
+### Seguro de salud en el paso 5
+
+- La pregunta "¿Cuenta con un seguro de salud?" nace sin respuesta; el borrador ya no asume SIS. (`pages/enrolamiento/_store/enrollment-store.ts` · `DEFAULT_DRAFT`)
+- Responder "Sí" exige elegir el tipo de seguro antes de continuar. (`pages/enrolamiento/_components/steps/paciente/validate.ts` · `validatePaciente`, `pages/enrolamiento/_components/steps/paciente/adapter.ts` · `applyPaciente`)
+- Sin tipo de seguro el payload no envía `insurance`. (`pages/enrolamiento/_components/steps/step-8-payload.ts` · `buildEnrollmentPayload`)
+
 ### Alta histórica de un paciente nuevo
 
 ```mermaid
@@ -119,9 +127,9 @@ flowchart LR
 - En histórico la fecha real del enrolamiento es obligatoria. La fecha de carga se registra aparte. (`pages/enrolamiento/_components/steps/inicio/config.ts`)
 - Con afiliación de tercero, quien llama necesita nombre, parentesco y teléfono principal. (`pages/enrolamiento/_components/steps/identificacion/config.ts` · `validateIdentificacion`)
 - El teléfono del paciente es obligatorio sólo si él es el contacto principal. (`pages/enrolamiento/_components/steps/paciente/validate.ts` · `validatePaciente`)
-- Búsqueda de documento: corre sólo con tipo DNI y 8 dígitos. Estados: ya enrolado (bloquea), ya tiene ficha de prospecto (bloquea hasta abrirla), inactivo o cáncer descartado (bloquea hasta Reenrolar) y fallecido (aviso). (`pages/enrolamiento/_components/use-enrollment-dni-lookup.ts`, `pages/enrolamiento/_components/enrollment-dni-lookup.tsx`)
+- Búsqueda de documento: corre sólo con tipo DNI y 8 dígitos. Estados: ya enrolado (bloquea), ya tiene ficha de prospecto (bloquea hasta abrirla), inactivo o cáncer descartado (bloquea hasta Reenrolar) y fallecido (bloquea siempre, sin opción de Reenrolar). (`pages/enrolamiento/_components/use-enrollment-dni-lookup.ts`, `pages/enrolamiento/_components/enrollment-dni-lookup.tsx`)
 - Cambiar tipo o número de documento anula el `patientId` del borrador. (`pages/enrolamiento/_components/steps/paciente/index.tsx`)
-- Un menor de 18 años no puede ser su propio contacto principal. Hace falta un acompañante o tutor. (`pages/enrolamiento/_utils/patient-age.ts`, `pages/enrolamiento/_utils/contacts.ts`)
+- Un menor de 18 años no puede ser su propio contacto principal. Hace falta un acompañante o tutor. (`lib/patient-age.ts`, `pages/enrolamiento/_utils/contacts.ts`)
 - El contacto principal es el paciente, quien llamó o un acompañante. Quien pasa a principal deja de ser secundario. (`pages/enrolamiento/_utils/contacts.ts`)
 - Con contactos secundarios activados debe haber al menos uno marcado. Cada acompañante requiere nombre, parentesco y teléfono. (`pages/enrolamiento/_utils/contacts.ts`)
 - Sólo hay un cuidador: marcar a uno desmarca a los demás. (`pages/enrolamiento/_utils/contacts.ts`)
@@ -156,7 +164,7 @@ flowchart LR
 - Registrar comunicación: es sólo entrante si el prospecto es "no llamar" o la gestión está `NOT_ENROLLED`. "Orientación" exige orientación brindada. "Volver a llamar" exige fecha de próxima llamada. (`pages/prospectos/_components/management-dialog.tsx`)
 - Las fechas de agenda se capturan en hora de Lima y se muestran en `America/Lima`. La fecha de una comunicación no puede ser futura. (`pages/prospectos/_components/labels.ts`, `pages/prospectos/_components/labels.test.ts`)
 - Cada escritura envía `version` del prospecto como control de concurrencia. Si otro usuario lo cambió, el backend rechaza y el diálogo muestra el error. (`pages/prospectos/_components/management-dialog.tsx`)
-- Listado: páginas de 30. Se resalta la próxima llamada vencida. Los filtros de estado no incluyen "Ya enrolado". (`pages/prospectos/_components/prospects-content.tsx`)
+- Listado: páginas de 30 (`limit` y `offset` en `GET /prospects`; el backend acepta hasta 100). Se resalta la próxima llamada vencida. Los filtros de estado no incluyen "Ya enrolado". (`pages/prospectos/_components/prospects-content.tsx`)
 - Alta: nombre (255) y celular (25) obligatorios. El punto de ingreso es texto libre con sugerencias. (`pages/prospectos/_components/prospects-content.tsx`, `pages/prospectos/_components/fields.tsx`)
 
 ### Carga histórica
@@ -169,7 +177,9 @@ flowchart LR
 - Nunca se corrigen diagnósticos activos en el lugar. (`pages/carga-historica/_components/build-historical-clinical-payload.ts`)
 - Recordatorio: fecha prevista o de realización, agente y descripción. La cita médica exige especialidad. (`pages/carga-historica/_components/historical-reminder-dialog.tsx`)
 - Sesión de psicooncología: fecha programada y número de sesión positivo. El voluntario no identificado se envía como anónimo. El beneficiario es el paciente o `companion:<id>`. (`pages/carga-historica/_components/historical-psychooncology-dialog.tsx`)
-- Alerta: fecha del reporte (no futura, día calendario de Lima), agente, establecimiento, categoría, título y descripción. Cada avance es del mismo día o posterior al anterior. (`pages/carga-historica/_components/historical-alert-dialog.tsx`, `pages/carga-historica/_components/historical-alert-updates-dialog.tsx`, `pages/carga-historica/_components/historical-record-options.ts` · `todayInLima`)
+- Alerta: fecha del reporte (no futura, día local), agente, establecimiento, categoría, título y descripción. Cada avance es del mismo día o posterior al anterior. (`pages/carga-historica/_components/historical-alert-dialog.tsx`, `pages/carga-historica/_components/historical-alert-updates-dialog.tsx`, `pages/carga-historica/_components/historical-record-options.ts` · `toDateInputValue`; "hoy" es `toLocalDateKey` de `lib/local-date.ts`)
+- Seguimiento, recordatorio y sesión de psicooncología históricos: su fecha no puede ser futura (`max` en el campo y validación al guardar, "La fecha no puede ser futura"). (`historical-follow-up-dialog.tsx`, `historical-reminder-dialog.tsx`, `historical-psychooncology-dialog.tsx`)
+- Al terminar una carga histórica nueva se navega a la ficha y se reinicia el borrador, para que `/carga-historica/nuevo` vuelva a empezar vacío. (`steps/cierre/index.tsx`)
 - El buscador pide al menos 2 caracteres y trae hasta 10 pacientes. (`pages/carga-historica/_components/historical-patient-picker.tsx`)
 
 ## Datos y estado

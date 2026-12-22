@@ -1,5 +1,5 @@
 import { yes, type Group, type Option } from "@/components/ds/questions"
-import { DEPARTMENTS } from "@/pages/hospitales/_utils/departments"
+import { DEPARTMENTS } from "@/lib/peru-departments"
 import { UNKNOWN_BIRTH_DEPARTMENT } from "@/types"
 import {
   CATALOG_OTHER_CODE,

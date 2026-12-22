@@ -37,7 +37,7 @@ flowchart TD
 
 | Capa | Dónde | Regla |
 | --- | --- | --- |
-| Rutas y guards | `src/router.tsx`, `src/components/{auth-guard,role-guard}.tsx` | Cada ruta declara sus roles con `RoleGuard`. El menú por rol está aparte, en `src/lib/navigation.ts`: si se agrega una ruta hay que tocar los dos. |
+| Rutas y guards | `src/router.tsx`, `src/components/{auth-guard,role-guard}.tsx`, `src/lib/permissions.ts` | Los roles de cada área viven en un solo mapa, `ACCESS`. Cada ruta lo usa con `<RoleGuard area="…">`; el menú (`src/lib/navigation.ts`) se valida contra el mismo mapa en `navigation.test.ts`. |
 | Pantalla | `src/pages/<ruta>/page.tsx` | El nombre de la carpeta es la URL, en español. `[id]` es un parámetro. |
 | Privado de la pantalla | `_components/`, `_hooks/`, `_lib/`, `_utils/`, `_store/` | El prefijo `_` indica que sólo lo usa esa ruta. Si otra pantalla lo necesita, se sube a `src/components`, `src/lib` o `src/hooks`. |
 | Design system | `src/components/ds/` | Componentes de la UI nueva ("Síntesis"). Tokens y catálogo en `src/components/ds/README.md`. Una pantalla migrada lleva `font-ds` en su raíz. |
@@ -66,11 +66,11 @@ sequenceDiagram
     participant Session as auth-session.ts
     participant BE as Backend
     UI->>Client: petición
-    Client->>BE: Authorization: Bearer <access token>
+    Client->>BE: petición con cookie de acceso (credentials include)
     BE-->>Client: 401
-    Client->>Session: refreshAccessToken()
+    Client->>Session: refreshSession()
     Session->>BE: POST /auth/refresh (cookie)
-    BE-->>Session: token nuevo
+    BE-->>Session: cookies nuevas + usuario + vencimiento
     Client->>BE: reintento con X-Auth-Retry: 1
     alt vuelve 401 o falla el refresh
         Client->>Session: expireAuthSession()
@@ -78,10 +78,10 @@ sequenceDiagram
     end
 ```
 
-- El access token vive en memoria y en `localStorage` (`fpc-access-token`); el
-  refresh token es una cookie del backend.
+- El access token y el refresh token son cookies httpOnly del backend; el front
+  sólo guarda en memoria el usuario, el rol y el vencimiento.
 - Los refresh concurrentes comparten una sola promesa.
-- Tras cada refresh, si el `sub` o el `role` del JWT cambió (otra pestaña, o un
+- Tras cada refresh, si el usuario o el rol que devuelve el backend cambió (otra pestaña, o un
   admin cambió el rol), se recarga `GET /users/me` para que los guards
   reaccionen.
 - Las rutas `/auth/*` nunca disparan refresh ni reintento.
@@ -103,9 +103,6 @@ nueva desde el propio formulario en los catálogos abiertos
 | `VITE_API_URL` | URL del backend. Se fija en el build (`Dockerfile`, workflows). Vacío o `/` = mismo origen. |
 | `VITE_API_PROXY_TARGET` | Sólo `pnpm dev`: destino del proxy de Vite. |
 | `VITE_HISTORICAL_UI` | `legacy` (por defecto, el que usa el equipo hoy) monta la carga histórica de `src/legacy/`; `new` monta la del design system. Al pasar a `new` se borran `src/legacy/`, el flag y `src/pages/carga-historica/_lib/historical-ui.ts`. |
-
-`import.meta.env.DEV` monta además `/lab/paciente` y `/lab/seguimiento`
-(`src/pages/design-lab/`), laboratorio de diseño con datos mock, sin sesión.
 
 ## Guardas de legado
 

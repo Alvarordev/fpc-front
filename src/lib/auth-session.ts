@@ -1,14 +1,27 @@
-import { ACCESS_TOKEN_KEY, API_URL } from "@/lib/constants"
+import { API_URL, LEGACY_ACCESS_TOKEN_KEY } from "@/lib/constants"
 
-const storage = typeof localStorage === "undefined" ? null : localStorage
+if (typeof localStorage !== "undefined") {
+  localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY)
+}
 
-let accessToken: string | null = storage?.getItem(ACCESS_TOKEN_KEY) ?? null
+export type SessionInfo = {
+  userId: string
+  role: string
+  expiresAt: number
+}
+
+export type SessionPayload = {
+  user: { id: string; role: string }
+  accessTokenExpiresAt: string
+}
+
+let session: SessionInfo | null = null
 let authExpiredHandler: (() => void) | null = null
-let refreshPromise: Promise<string> | null = null
-let tokenRefreshedHandler: ((token: string) => void) | null = null
+let refreshPromise: Promise<SessionInfo> | null = null
+let sessionRefreshedHandler: ((session: SessionInfo) => void) | null = null
 
-export function getAccessToken(): string | null {
-  return accessToken
+export function getSession(): SessionInfo | null {
+  return session
 }
 
 export function registerAuthExpiredHandler(handler: () => void): () => void {
@@ -21,68 +34,53 @@ export function registerAuthExpiredHandler(handler: () => void): () => void {
   }
 }
 
-export function registerTokenRefreshedHandler(
-  handler: (token: string) => void,
+export function registerSessionRefreshedHandler(
+  handler: (session: SessionInfo) => void,
 ): () => void {
-  tokenRefreshedHandler = handler
+  sessionRefreshedHandler = handler
 
   return () => {
-    if (tokenRefreshedHandler === handler) {
-      tokenRefreshedHandler = null
+    if (sessionRefreshedHandler === handler) {
+      sessionRefreshedHandler = null
     }
   }
 }
 
-export function setAccessToken(access: string): void {
-  accessToken = access
-  storage?.setItem(ACCESS_TOKEN_KEY, access)
-}
-
-export function clearAccessToken(): void {
-  accessToken = null
-  storage?.removeItem(ACCESS_TOKEN_KEY)
-}
-
-export function isAccessTokenExpired(
-  token: string | null = accessToken,
-): boolean {
-  if (!token) return true
-
-  const exp = decodeAccessToken(token)?.exp
-  if (typeof exp !== "number") return false
-
-  return exp * 1000 <= Date.now()
-}
-
-export function decodeAccessToken(
-  token: string | null = accessToken,
-): Record<string, unknown> | null {
-  if (!token) return null
-
-  try {
-    const [, payload] = token.split(".")
-    if (!payload) return null
-
-    const normalizedPayload = payload.replace(/-/g, "+").replace(/_/g, "/")
-    const paddedPayload = normalizedPayload.padEnd(
-      normalizedPayload.length + ((4 - (normalizedPayload.length % 4)) % 4),
-      "=",
-    )
-    const decoded = JSON.parse(atob(paddedPayload)) as unknown
-    return decoded && typeof decoded === "object"
-      ? (decoded as Record<string, unknown>)
-      : null
-  } catch {
-    return null
+export function startSession(payload: SessionPayload): SessionInfo {
+  const expiresAt = Date.parse(payload.accessTokenExpiresAt)
+  session = {
+    userId: payload.user.id,
+    role: payload.user.role,
+    expiresAt: Number.isFinite(expiresAt) ? expiresAt : 0,
   }
+  return session
+}
+
+export function clearSessionInfo(): void {
+  session = null
+}
+
+export function isSessionExpired(current: SessionInfo | null = session): boolean {
+  if (!current) return true
+  return current.expiresAt <= Date.now()
 }
 
 export function expireAuthSession(): void {
-  clearAccessToken()
+  clearSessionInfo()
   authExpiredHandler?.()
 }
 
-export function refreshAccessToken(): Promise<string> {
+function isSessionPayload(value: unknown): value is SessionPayload {
+  if (!value || typeof value !== "object") return false
+  const candidate = value as Partial<SessionPayload>
+  return (
+    typeof candidate.accessTokenExpiresAt === "string" &&
+    typeof candidate.user?.id === "string" &&
+    typeof candidate.user?.role === "string"
+  )
+}
+
+export function refreshSession(): Promise<SessionInfo> {
   if (refreshPromise) {
     return refreshPromise
   }
@@ -98,15 +96,14 @@ export function refreshAccessToken(): Promise<string> {
       throw new Error("La sesión no es válida")
     }
 
-    const data = (await response.json()) as { accessToken?: unknown }
-
-    if (typeof data.accessToken !== "string" || data.accessToken.length === 0) {
+    const data: unknown = await response.json()
+    if (!isSessionPayload(data)) {
       throw new Error("La sesión no es válida")
     }
 
-    setAccessToken(data.accessToken)
-    tokenRefreshedHandler?.(data.accessToken)
-    return data.accessToken
+    const next = startSession(data)
+    sessionRefreshedHandler?.(next)
+    return next
   })().finally(() => {
     refreshPromise = null
   })
