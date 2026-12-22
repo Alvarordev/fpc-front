@@ -11,7 +11,6 @@ import { useMySlots, useDeleteSlot } from "../_hooks/use-disponibilidad"
 import { AddAvailabilitySheet } from "./add-availability-sheet"
 import { DisponibilidadCalendar } from "./disponibilidad-calendar"
 import { DisponibilidadConsentNotice } from "./disponibilidad-consent-notice"
-import { RecurringAvailabilitySheet } from "./recurring-availability-sheet"
 import { toLocalDateKey } from "@/lib/local-date"
 
 export function DisponibilidadContent() {
@@ -24,7 +23,6 @@ export function DisponibilidadContent() {
   const [year, setYear] = useState(() => new Date().getFullYear())
   const [month, setMonth] = useState(() => new Date().getMonth())
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [recurringOpen, setRecurringOpen] = useState(false)
   const [pendingRecurrenceId, setPendingRecurrenceId] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const [selectedDate, setSelectedDate] = useState<string | undefined>(
@@ -132,14 +130,6 @@ export function DisponibilidadContent() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            className="shrink-0"
-            onClick={() => setRecurringOpen(true)}
-          >
-            Recurrente
-          </Button>
           <Button size="sm" className="shrink-0 gap-1.5" onClick={handleAddClick}>
             <Plus className="size-4" />
             Agregar
@@ -226,11 +216,6 @@ export function DisponibilidadContent() {
         volunteerId={volunteerId}
         defaultDate={selectedDate}
         selectedWeekday={selectedWeekday}
-      />
-      <RecurringAvailabilitySheet
-        open={recurringOpen}
-        onOpenChange={setRecurringOpen}
-        volunteerId={volunteerId}
       />
     </div>
   )

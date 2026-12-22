@@ -28,12 +28,12 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { splitIntoHourSlots } from "@/lib/calendar-helpers";
-import { toast } from "sonner";
 import {
-  useCreateSlot,
   useCreateBulkSlots,
+  useCreateRecurringSlots,
   type BulkSlotPayload,
 } from "../_hooks/use-disponibilidad";
+import { recurringBlockError, recurringRequest } from "../_lib/recurring-request";
 import { SlotPreviewList } from "./slot-preview-list";
 import { compareDateValues, toLocalDateKey } from "@/lib/local-date";
 import { WEEKDAYS } from "../_lib/weekdays";
@@ -67,9 +67,9 @@ const recurringSchema = z
         "Indica al menos 1 semana",
       ),
   })
-  .refine((d) => !d.startTime || !d.endTime || d.endTime > d.startTime, {
-    message: "La hora de fin debe ser posterior al inicio",
-    path: ["endTime"],
+  .superRefine((d, context) => {
+    const error = recurringBlockError(d.startTime, d.endTime);
+    if (error) context.addIssue({ code: "custom", message: error, path: ["endTime"] });
   });
 
 type RecurringForm = z.infer<typeof recurringSchema>;
@@ -129,8 +129,8 @@ function SheetForm({
   const [selectedDays, setSelectedDays] = useState<number[]>(
     typeof selectedWeekday === "number" ? [selectedWeekday] : [],
   );
-  const createSlot = useCreateSlot(volunteerId);
   const createBulk = useCreateBulkSlots(volunteerId);
+  const createRecurring = useCreateRecurringSlots(volunteerId);
 
   const singleForm = useForm<SingleForm>({
     resolver: zodResolver(singleSchema),
@@ -151,7 +151,7 @@ function SheetForm({
     selectedDays.length > 0 &&
     recurringValues.startTime &&
     recurringValues.endTime &&
-    recurringValues.endTime > recurringValues.startTime &&
+    recurringBlockError(recurringValues.startTime, recurringValues.endTime) === null &&
     Number.isInteger(Number(recurringValues.weeks)) &&
     Number(recurringValues.weeks) >= 1
       ? computeRecurringSlots(
@@ -170,35 +170,20 @@ function SheetForm({
     );
   }
 
-  async function onSingleSubmit(values: SingleForm) {
-    const hourSlots = splitIntoHourSlots(
-      values.startTime,
-      values.endTime,
+  function onSingleSubmit(values: SingleForm) {
+    const slots = splitIntoHourSlots(values.startTime, values.endTime).map(
+      (slot) => ({ date: values.date, ...slot }),
     );
-
-    for (const slot of hourSlots) {
-      await createSlot.mutateAsync({
-        date: values.date,
-        startTime: slot.startTime,
-        endTime: slot.endTime,
-      });
-    }
-
-    if (hourSlots.length === 1) {
-      toast.success("Disponibilidad agregada");
-    } else {
-      toast.success(
-        `${hourSlots.length} slots de disponibilidad creados`,
-      );
-    }
-
-    onClose();
+    if (slots.length === 0) return;
+    createBulk.mutate(slots, { onSuccess: onClose });
   }
 
-  async function onRecurringSubmit() {
+  function onRecurringSubmit(values: RecurringForm) {
     if (previewSlots.length === 0) return;
-    await createBulk.mutateAsync(previewSlots);
-    onClose();
+    createRecurring.mutate(
+      recurringRequest(selectedDays, values.startTime, values.endTime, Number(values.weeks)),
+      { onSuccess: onClose },
+    );
   }
 
   return (
@@ -266,7 +251,7 @@ function SheetForm({
                   singleForm.watch("startTime"),
                   singleForm.watch("endTime"),
                 ).length}{" "}
-                slot(s) de 1 hora
+                horario(s) de 1 hora. Si alguno se cruza con otro, no se guarda ninguno.
               </p>
             )}
 
@@ -282,9 +267,9 @@ function SheetForm({
             <Button
               className="flex-1"
               onClick={singleForm.handleSubmit(onSingleSubmit)}
-              disabled={createSlot.isPending}
+              disabled={createBulk.isPending}
             >
-              {createSlot.isPending ? "Guardando..." : "Guardar"}
+              {createBulk.isPending ? "Guardando..." : "Guardar"}
             </Button>
           </div>
         </TabsContent>
@@ -337,9 +322,9 @@ function SheetForm({
                 {...recurringForm.register("endTime")}
                 className="h-9 text-sm"
               />
-              {recurringForm.formState.errors.endTime && (
+              {(recurringForm.formState.errors.endTime?.message ?? recurringBlockError(recurringValues.startTime, recurringValues.endTime)) && (
                 <p className="text-xs text-destructive">
-                  {recurringForm.formState.errors.endTime.message}
+                  {recurringForm.formState.errors.endTime?.message ?? recurringBlockError(recurringValues.startTime, recurringValues.endTime)}
                 </p>
               )}
             </div>
@@ -374,6 +359,10 @@ function SheetForm({
             )}
           </div>
 
+          <p className="text-xs text-muted-foreground">
+            Se crea una serie que puedes quitar entera desde "Recurrencias". Los horarios que ya tengas se omiten.
+          </p>
+
           {previewSlots.length > 0 && (
             <div className="space-y-2">
               <Label className="text-xs">
@@ -399,16 +388,16 @@ function SheetForm({
                 onRecurringSubmit,
               )}
               disabled={
-                createBulk.isPending ||
+                createRecurring.isPending ||
                 previewSlots.length === 0 ||
                 selectedDays.length === 0
               }
             >
-              {createBulk.isPending
+              {createRecurring.isPending
                 ? "Guardando..."
                 : previewSlots.length === 0
                   ? "Selecciona días y horario"
-                  : `Crear ${previewSlots.length} slot${previewSlots.length !== 1 ? "s" : ""}`}
+                  : `Crear ${previewSlots.length} horario${previewSlots.length !== 1 ? "s" : ""}`}
             </Button>
           </div>
         </TabsContent>

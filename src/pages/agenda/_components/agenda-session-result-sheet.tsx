@@ -1,3 +1,4 @@
+import { useCancelSession, useMarkNoShow } from "../_hooks/use-close-session"
 import { useEffect, useCallback } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { ExternalLink } from "lucide-react"
@@ -37,7 +38,19 @@ const referralLabels: Record<ReferralType, string> = {
   NONE: "Ninguna",
 }
 
-type Outcome = "COMPLETED" | "CANCELLED"
+type Outcome = "COMPLETED" | "NO_SHOW" | "CANCELLED"
+
+const OUTCOME_LABELS: Record<Outcome, string> = {
+  COMPLETED: "Sí, asistió",
+  NO_SHOW: "No se presentó",
+  CANCELLED: "Cancelar la sesión",
+}
+
+const SUBMIT_LABELS: Record<Outcome, string> = {
+  COMPLETED: "Completar sesión",
+  NO_SHOW: "Registrar inasistencia",
+  CANCELLED: "Cancelar sesión",
+}
 
 interface FormValues {
   outcome: Outcome
@@ -127,21 +140,8 @@ export function AgendaSessionResultSheet({
     },
   })
 
-  const cancelMutation = useMutation({
-    mutationFn: (id: string) => psychooncologyAppointmentsApi.cancel(id),
-    onSuccess: () => {
-      toast.success("Sesión cancelada")
-      queryClient.invalidateQueries({ queryKey: ["agenda"] })
-      queryClient.invalidateQueries({
-        queryKey: ["psychooncology-appointments"],
-      })
-      queryClient.invalidateQueries({ queryKey: ["patient-timeline"] })
-      clearDraft()
-    },
-    onError: () => {
-      toast.error("Error al cancelar la sesión")
-    },
-  })
+  const cancelMutation = useCancelSession(clearDraft)
+  const noShowMutation = useMarkNoShow(clearDraft)
 
   function clearDraft() {
     if (storageKey) sessionStorage.removeItem(storageKey)
@@ -158,8 +158,13 @@ export function AgendaSessionResultSheet({
   async function onSubmit(values: FormValues) {
     if (!appointment) return
 
-    if (values.outcome === "CANCELLED") {
-      await cancelMutation.mutateAsync(appointment.id)
+    if (values.outcome !== "COMPLETED") {
+      const mutation = values.outcome === "NO_SHOW" ? noShowMutation : cancelMutation
+      try {
+        await mutation.mutateAsync(appointment.id)
+      } catch {
+        return
+      }
       handleOpenChange(false)
       return
     }
@@ -175,7 +180,7 @@ export function AgendaSessionResultSheet({
     handleOpenChange(false)
   }
 
-  const isPending = completeMutation.isPending || cancelMutation.isPending
+  const isPending = completeMutation.isPending || cancelMutation.isPending || noShowMutation.isPending
   const timeDisplay = formatLocalTime(appointment?.scheduledAt)
 
   return (
@@ -216,10 +221,7 @@ export function AgendaSessionResultSheet({
                 control={control}
                 render={({ field }) => (
                   <Select
-                    items={{
-                      COMPLETED: "Sí, asistió",
-                      CANCELLED: "No asistió / cancelar",
-                    }}
+                    items={OUTCOME_LABELS}
                     value={field.value}
                     onValueChange={field.onChange}
                   >
@@ -227,10 +229,11 @@ export function AgendaSessionResultSheet({
                       <SelectValue placeholder="Seleccionar..." />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="COMPLETED">Sí, asistió</SelectItem>
-                      <SelectItem value="CANCELLED">
-                        No asistió / cancelar
-                      </SelectItem>
+                      {(Object.keys(OUTCOME_LABELS) as Outcome[]).map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {OUTCOME_LABELS[value]}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 )}
@@ -316,7 +319,7 @@ export function AgendaSessionResultSheet({
               type="submit"
               disabled={isPending || isSubmitting || !appointment}
             >
-              {isPending ? "Guardando..." : "Completar sesión"}
+              {isPending ? "Guardando..." : SUBMIT_LABELS[outcome]}
             </Button>
           </SheetFooter>
         </form>

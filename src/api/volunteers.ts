@@ -116,6 +116,22 @@ export const volunteersApi = {
     return data
   },
 
+  async createAvailabilityBatch(
+    volunteerId: string,
+    slots: CreateAvailabilityInput[],
+  ): Promise<VolunteerAvailability[]> {
+    const { data, error, response } = await api.POST(
+      "/volunteers/{volunteerId}/availability/batch",
+      { params: { path: { volunteerId } }, body: { slots } },
+    )
+    if (!data) throw new VolunteersApiError(
+      response.status,
+      error,
+      "No se pudo crear la disponibilidad",
+    )
+    return data
+  },
+
   async deleteAvailability(volunteerId: string, id: string): Promise<void> {
     const { error, response } = await api.DELETE(
       "/volunteers/{volunteerId}/availability/{id}",
