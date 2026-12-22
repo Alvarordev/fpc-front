@@ -11,7 +11,7 @@ import {
   patientHealthPhaseLabels,
   patientHealthSubcategoryLabels,
 } from "@/lib/patient-health-subcategory"
-import { DEPARTMENT_LABELS } from "@/pages/hospitales/_utils/departments"
+import { DEPARTMENT_LABELS } from "@/lib/peru-departments"
 import { formatIdentityDocument } from "@/types/identity-document"
 import { followUpInstant } from "../_lib/follow-up-moment"
 

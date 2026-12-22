@@ -173,7 +173,7 @@ export default function AgentAgendaPage() {
       queryClient.invalidateQueries({ queryKey: ["reminders"] }),
       queryClient.invalidateQueries({ queryKey: ["medical-appointments"] }),
       queryClient.invalidateQueries({ queryKey: ["patient-timeline"] }),
-      queryClient.invalidateQueries({ queryKey: ["patient"] }),
+      queryClient.invalidateQueries({ queryKey: ["patient-profile"] }),
     ])
   }
 

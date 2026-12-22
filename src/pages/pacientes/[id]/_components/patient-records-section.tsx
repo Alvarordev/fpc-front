@@ -12,7 +12,7 @@ import {
 } from "@/api/patients"
 import { usePatientAddresses } from "../_hooks/use-patient-records"
 import { PatientAddressDialog } from "./patient-address-dialog"
-import { DEPARTMENT_LABELS } from "@/pages/hospitales/_utils/departments"
+import { DEPARTMENT_LABELS } from "@/lib/peru-departments"
 import { CatalogValue } from "@/components/catalog-select"
 import { formatLodgingCost } from "@/pages/enrolamiento/_utils/address-housing"
 import { capitalize } from "../_lib/ficha-format"

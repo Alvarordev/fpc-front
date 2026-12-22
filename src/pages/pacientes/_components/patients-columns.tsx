@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table"
 import type { PatientListItem } from "@/api/patients"
-import { DEPARTMENT_LABELS } from "@/pages/hospitales/_utils/departments"
+import { DEPARTMENT_LABELS } from "@/lib/peru-departments"
 import { followUpSortTime } from "../_lib/follow-up-moment"
 import {
   ActivityCell,

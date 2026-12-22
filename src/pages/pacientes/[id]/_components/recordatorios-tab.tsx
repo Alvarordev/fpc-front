@@ -12,6 +12,7 @@ import {
   resolveSpecialtyLabel,
 } from "@/components/medical-appointment-fields-utils"
 import { useCatalog } from "@/hooks/use-catalog"
+import { compareDateValues } from "@/lib/local-date"
 import { reminderScheduleInput } from "@/lib/reminder-labels"
 import { AddButton } from "@/components/ds/button"
 import { Card } from "@/components/ds/card"
@@ -58,7 +59,7 @@ export function RecordatoriosTab({ pacienteId }: RecordatoriosTabProps) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["reminders"] }),
       queryClient.invalidateQueries({ queryKey: ["medical-appointments"] }),
-      queryClient.invalidateQueries({ queryKey: ["patient", pacienteId] }),
+      queryClient.invalidateQueries({ queryKey: ["patient-profile", pacienteId] }),
       queryClient.invalidateQueries({
         queryKey: ["patient-timeline", pacienteId],
       }),
@@ -125,8 +126,8 @@ export function RecordatoriosTab({ pacienteId }: RecordatoriosTabProps) {
       }),
   })
 
-  const reminders = (remindersQuery.data ?? []).sort((a, b) =>
-    (a.dueOn ?? a.dueAt ?? "").localeCompare(b.dueOn ?? b.dueAt ?? ""),
+  const reminders = [...(remindersQuery.data ?? [])].sort((a, b) =>
+    compareDateValues(a.dueOn ?? a.dueAt, b.dueOn ?? b.dueAt),
   )
   const pendientes = reminders.filter(
     (reminder) => reminder.status === "PENDING",

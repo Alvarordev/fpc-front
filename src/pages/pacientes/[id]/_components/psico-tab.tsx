@@ -4,6 +4,7 @@ import { Clock3, MessageSquareText, PhoneOff, XCircle } from "lucide-react"
 import { toast } from "sonner"
 import { psychooncologyAppointmentsApi, type PsychooncologyAppointment } from "@/api/psychooncology-appointments"
 import { volunteersApi } from "@/api/volunteers"
+import { compareDateValues } from "@/lib/local-date"
 import { Chip } from "@/components/ds/badge"
 import { AddButton, Button } from "@/components/ds/button"
 import { Card, Item, Panel } from "@/components/ds/card"
@@ -250,8 +251,9 @@ export function PsicoTab({ pacienteId, patientName }: PsicoTabProps) {
         : true,
     )
     .sort((a, b) => {
-    const scheduledDifference = (b.scheduledOn ?? b.scheduledAt ?? "").localeCompare(
-      a.scheduledOn ?? a.scheduledAt ?? "",
+    const scheduledDifference = compareDateValues(
+      b.scheduledOn ?? b.scheduledAt,
+      a.scheduledOn ?? a.scheduledAt,
     )
     return scheduledDifference || b.id.localeCompare(a.id)
   })

@@ -15,8 +15,9 @@ import {
   surveyAnswerTone,
   surveyRatingLabel,
 } from "@/lib/survey-labels"
-import { useAuthStore } from "@/store/auth-store"
+import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 import { SurveyHistoryModal } from "./survey-history-modal"
+import { compareDateValues } from "@/lib/local-date"
 
 const SURVEY_ORDER: SurveyType[] = ["ENROLLMENT", "THREE_MONTHS", "SEPA_NAVIGATION", "PSYCHOONCOLOGY", "TALK"]
 
@@ -29,13 +30,9 @@ export function PatientSurveysSection({
   patientId: string
   enabled?: boolean
 }) {
-  const user = useAuthStore((state) => state.user)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [historyType, setHistoryType] = useState<SurveyType | null>(null)
-  const canManage =
-    user?.role === "ADMIN" ||
-    user?.role === "FOUNDATION" ||
-    user?.role === "AGENT"
+  const canManage = useCanEditPatient(patientId)
   const surveysQuery = useQuery({
     queryKey: ["surveys", patientId],
     queryFn: () => surveysApi.list({ patientId }),
@@ -61,7 +58,7 @@ export function PatientSurveysSection({
   const byType = new Map<SurveyType, Survey[]>()
   for (const survey of surveys) byType.set(survey.type, [...(byType.get(survey.type) ?? []), survey])
   const rows = SURVEY_ORDER.map((type) => {
-    const answers = (byType.get(type) ?? []).slice().sort((a, b) => b.answeredAt.localeCompare(a.answeredAt))
+    const answers = (byType.get(type) ?? []).slice().sort((a, b) => compareDateValues(b.answeredAt, a.answeredAt))
     return { type, latest: answers[0], count: answers.length, due: pending.find((item) => item.type === type) }
   }).filter((row) => row.latest || row.due)
 

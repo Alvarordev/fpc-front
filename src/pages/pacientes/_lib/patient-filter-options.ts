@@ -3,7 +3,7 @@ import {
   patientHealthSubcategoryLabels,
   patientHealthSubcategoriesByPhase,
 } from "@/lib/patient-health-subcategory"
-import { DEPARTMENT_LABELS } from "@/pages/hospitales/_utils/departments"
+import { DEPARTMENT_LABELS } from "@/lib/peru-departments"
 import type { CompanionFilter, PatientFilterState } from "./patient-filters"
 
 export const ALL_FILTER = "ALL"
@@ -50,6 +50,15 @@ export function subcategoryChoices(phase: PatientFilterState["healthPhase"]) {
   ]
 }
 
+export function withSelectedOption(
+  options: { value: string; label: string }[],
+  selected: string | null,
+  label: string,
+) {
+  if (!selected || options.some((option) => option.value === selected)) return options
+  return [{ value: selected, label }, ...options]
+}
+
 export function filterChips(
   filters: PatientFilterState,
   diagnoses: { value: string; label: string }[],
@@ -67,7 +76,7 @@ export function filterChips(
     chips.push({ id: "healthSubcategory", text: `Subcategoría: ${label}` })
   }
   if (filters.diagnosis) {
-    const label = diagnoses.find((option) => option.value === filters.diagnosis)?.label ?? filters.diagnosis
+    const label = diagnoses.find((option) => option.value === filters.diagnosis)?.label ?? "Seleccionado"
     chips.push({ id: "diagnosis", text: `Diagnóstico: ${label}` })
   }
   if (filters.hospital) {

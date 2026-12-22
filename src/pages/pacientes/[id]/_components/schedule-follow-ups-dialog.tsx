@@ -7,7 +7,8 @@ import { Modal } from "@/components/ds/modal"
 import { QuestionForm } from "@/components/ds/question-form"
 import type { Group, Values } from "@/components/ds/questions"
 import { followUpPurposeLabels, followUpTypeLabels } from "@/lib/follow-up-labels"
-import { getLocalDateValue, type ScheduleFollowUpFormValues } from "./schedule-follow-up-schema"
+import { validateScheduleFollowUp, type ScheduleFollowUpFormValues } from "./schedule-follow-up-schema"
+import { toLocalDateKey } from "@/lib/local-date"
 
 
 interface ScheduleFollowUpsDialogProps {
@@ -37,7 +38,7 @@ const rowGroups: Group[] = [
 type Row = { key: number; values: Values }
 
 let nextKey = 0
-const emptyRow = (values: Values = { type: "CALL", purpose: "FOLLOW_UP", date: getLocalDateValue() }): Row => ({ key: nextKey++, values })
+const emptyRow = (values: Values = { type: "CALL", purpose: "FOLLOW_UP", date: toLocalDateKey() }): Row => ({ key: nextKey++, values })
 
 function rowLabel(values: Values) {
   if (!values.date) return "Sin fecha"
@@ -45,15 +46,6 @@ function rowLabel(values: Values) {
   if (Number.isNaN(date.valueOf())) return "Sin fecha"
   const label = date.toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" })
   return `${label.charAt(0).toUpperCase()}${label.slice(1)}${values.time ? `, ${values.time}` : ""}`
-}
-
-function rowError(values: Values) {
-  if (!values.date) return "Elige la fecha"
-  if (!values.time) return "Elige la hora"
-  if (!values.type || !values.purpose) return "Elige el canal y el motivo"
-  const at = new Date(`${values.date}T${values.time}:00`)
-  if (Number.isNaN(at.valueOf()) || at <= new Date()) return "La fecha y hora deben ser futuras"
-  return undefined
 }
 
 export function ScheduleFollowUpsDialog({ open, onOpenChange, onSubmit, isPending, agents = [], requiresAgentSelection = false }: ScheduleFollowUpsDialogProps) {
@@ -72,7 +64,7 @@ function PlanModal({
   const [agentId, setAgentId] = useState<string | null>(null)
   const [tried, setTried] = useState(false)
 
-  const errors = rows.map((r) => rowError(r.values))
+  const errors = rows.map((r) => validateScheduleFollowUp(r.values))
   const agentMissing = requiresAgentSelection && !agentId
   const invalid = errors.filter(Boolean).length + (agentMissing ? 1 : 0)
 

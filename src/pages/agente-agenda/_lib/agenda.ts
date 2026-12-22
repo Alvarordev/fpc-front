@@ -1,4 +1,4 @@
-import { toLocalDateKey } from "@/lib/local-date"
+import { toLocalDateKey, compareDateValues } from "@/lib/local-date"
 import type { FollowUp } from "@/api/follow-ups"
 import type { Reminder } from "@/api/reminders"
 import type { PatientHealthSubcategory } from "@/api/patients"
@@ -88,7 +88,7 @@ export function isOverdue(value: string) {
 }
 
 function sortByStart(a: AgendaEvent, b: AgendaEvent) {
-  return a.startsAt.localeCompare(b.startsAt)
+  return compareDateValues(a.startsAt, b.startsAt)
 }
 
 export function buildAgendaEvents(

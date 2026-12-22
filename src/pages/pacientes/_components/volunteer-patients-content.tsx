@@ -1,4 +1,4 @@
-import { formatLocalTime, toLocalDateKey } from "@/lib/local-date";
+import { formatLocalTime, toLocalDateKey, compareDateValues } from "@/lib/local-date";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Phone, Video, CalendarDays } from "lucide-react";
@@ -123,7 +123,7 @@ export function VolunteerPatientsContent() {
         toLocalDateKey(new Date(a.scheduledAt)) >= today &&
         (a.status === "SCHEDULED" || a.status === "OVERDUE"),
     )
-    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+    .sort((a, b) => compareDateValues(a.scheduledAt, b.scheduledAt));
 
   const isLoading =
     loadingProfile || loadingAppointments || loadingPatients;
@@ -249,7 +249,7 @@ export function VolunteerPatientsContent() {
                     (a.status === "SCHEDULED" || a.status === "OVERDUE"),
                 )
                 .sort((a, b) =>
-                  a.scheduledAt.localeCompare(b.scheduledAt),
+                  compareDateValues(a.scheduledAt, b.scheduledAt),
                 )[0];
 
               const initials = getInitials(patient.fullName);
