@@ -36,6 +36,19 @@ export function formatTimeRange(inicio: string, fin: string): string {
   return `${inicio.slice(0, 5)}–${fin.slice(0, 5)}`
 }
 
+export function formatAppointmentTimeRange(timeStr?: string | null): string | null {
+  if (!timeStr) return null
+  const [hours, minutes] = timeStr.split(":")
+  const h = parseInt(hours, 10)
+  const m = parseInt(minutes, 10)
+  if (isNaN(h) || isNaN(m)) return timeStr
+  const endTotalMinutes = h * 60 + m + 30
+  const endH = Math.floor(endTotalMinutes / 60) % 24
+  const endM = endTotalMinutes % 60
+  const pad = (value: number) => String(value).padStart(2, "0")
+  return `${pad(h)}:${pad(m)} - ${pad(endH)}:${pad(endM)}`
+}
+
 const VOLUNTEER_SLOT_UTC_OFFSET = "-05:00"
 
 export function isAvailabilitySlotInFuture(

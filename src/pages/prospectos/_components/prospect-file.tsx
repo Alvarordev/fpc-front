@@ -21,6 +21,7 @@ import {
 } from "./labels"
 import { Status, Choice } from "./fields"
 import { ManagementDialog, type Operation } from "./management-dialog"
+import { canAccess } from "@/lib/permissions"
 
 const panel =
   "min-w-0 space-y-4 rounded-2xl border border-zinc-200 bg-white p-5"
@@ -64,7 +65,7 @@ function FileContent({ p }: { p: Prospect }) {
   }>()
   const navigate = useNavigate()
   const role = useAuthStore((s) => s.user?.role)
-  const canEnroll = role === "ADMIN" || role === "AGENT"
+  const canEnroll = canAccess(role, "enrolamiento")
   const r =
     p.referrals.find((x) => x.id === selected) ??
     p.referrals.find(

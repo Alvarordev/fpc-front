@@ -110,7 +110,7 @@ export function UsersContent() {
         <AddButton onClick={() => setCreating(true)}>Nuevo usuario</AddButton>
       </header>
 
-      <VolunteerCommitmentBanner volunteers={volunteers} />
+      <VolunteerCommitmentBanner volunteers={volunteers.filter((volunteer) => volunteer.isActive)} />
       <UsersFilters users={users} names={names} />
 
       <DataTable
@@ -118,6 +118,7 @@ export function UsersContent() {
         columns={columns}
         isLoading={isLoading}
         onRowClick={setEditing}
+        isRowClickable={(user) => user.role !== "ADMIN"}
         emptyTitle={empty ? "Todavía no hay usuarios" : "Ningún usuario coincide"}
         emptyBody={empty ? "Crea el primero para dar acceso al equipo." : "Prueba con otro nombre, rol o estado."}
         emptyAction={empty ? "Nuevo usuario" : undefined}

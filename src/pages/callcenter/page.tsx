@@ -83,6 +83,7 @@ export default function CallcenterPage() {
       }),
     onSuccess: async (result) => {
       setSelectedIds([])
+      setTargetAgentId("")
       setConfirming(false)
       await queryClient.invalidateQueries({ queryKey: ["callcenter-workload"] })
       toast.success(
@@ -155,11 +156,22 @@ export default function CallcenterPage() {
       group.id !== "unassigned" &&
       (group.followUps.length || group.reminders.length),
   ).length
-  const agentItems = agents.map((agent) => ({
-    value: agent.id,
-    label: agent.fullName,
-  }))
-  const targetAgent = agents.find((agent) => agent.id === targetAgentId)
+  const selectedOriginIds = new Set(
+    scheduledFollowUps
+      .filter((followUp) => selectedIds.includes(followUp.id))
+      .map((followUp) => followUp.agentId),
+  )
+  const singleOriginId =
+    selectedOriginIds.size === 1 ? [...selectedOriginIds][0] : undefined
+  const agentItems = agents
+    .filter((agent) => agent.id !== singleOriginId)
+    .map((agent) => ({
+      value: agent.id,
+      label: agent.fullName,
+    }))
+  const targetAgent = agentItems.some((item) => item.value === targetAgentId)
+    ? agents.find((agent) => agent.id === targetAgentId)
+    : undefined
 
   function toggleFollowUp(id: string) {
     setConfirming(false)
@@ -212,6 +224,14 @@ export default function CallcenterPage() {
                 ))}
               </SelectContent>
             </Select>
+            {singleOriginId && (
+              <p className="text-muted-foreground text-xs">
+                Los seguimientos elegidos ya son de{" "}
+                {agents.find((agent) => agent.id === singleOriginId)?.fullName ??
+                  "ese agente"}
+                ; elige a otro agente.
+              </p>
+            )}
             {confirming && targetAgent && (
               <p className="bg-muted/40 rounded-md border px-3 py-2 text-sm">
                 Vas a pasar {selectedIds.length} seguimiento
@@ -234,7 +254,7 @@ export default function CallcenterPage() {
                   <Button
                     type="button"
                     onClick={() => reassignMutation.mutate()}
-                    disabled={reassignMutation.isPending || !targetAgentId}
+                    disabled={reassignMutation.isPending || !targetAgent}
                   >
                     {reassignMutation.isPending
                       ? "Reasignando..."
@@ -245,7 +265,7 @@ export default function CallcenterPage() {
                 <Button
                   type="button"
                   onClick={() => setConfirming(true)}
-                  disabled={!targetAgentId}
+                  disabled={!targetAgent}
                 >
                   Reasignar
                 </Button>

@@ -96,7 +96,7 @@ export function AlertManagePanel({ alert }: { alert: Alert }) {
           </div>
         )}
         <Button disabled={summary.isPending} onClick={() => summary.mutate()}>
-          {summary.isPending ? "Guardando…" : alert.aiSummary ? "Actualizar resumen" : "Generar resumen"}
+          {summary.isPending ? "Generando resumen…" : alert.aiSummary ? "Actualizar resumen" : "Generar resumen"}
         </Button>
 
         {!closed && (
@@ -124,7 +124,7 @@ export function AlertManagePanel({ alert }: { alert: Alert }) {
               )}
             </Field>
             <Button variant="dark" disabled={!entityCode || !notes.trim() || derive.isPending} onClick={() => derive.mutate()}>
-              {derive.isPending ? "Guardando…" : "Derivar"}
+              {derive.isPending ? "Derivando…" : "Derivar"}
             </Button>
             {alert.derivedToLabel && (
               <p className="text-[13px] text-zinc-500">
@@ -170,7 +170,7 @@ export function AlertManagePanel({ alert }: { alert: Alert }) {
                 )}
               </Field>
               <Button disabled={!followUpId.trim() || linkReport.isPending} onClick={() => linkReport.mutate()}>
-                {linkReport.isPending ? "Guardando…" : "Vincular reporte"}
+                {linkReport.isPending ? "Vinculando…" : "Vincular reporte"}
               </Button>
             </div>
           )}
@@ -209,7 +209,7 @@ export function AlertManagePanel({ alert }: { alert: Alert }) {
                     Cancelar
                   </Button>
                   <Button variant="dark" disabled={notify.isPending} onClick={() => notify.mutate()}>
-                    {notify.isPending ? "Guardando…" : "Enviar avisos"}
+                    {notify.isPending ? "Enviando avisos…" : "Enviar avisos"}
                   </Button>
                 </div>
               </div>

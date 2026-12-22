@@ -9,8 +9,8 @@ export function DashboardKpis({
   sessions,
 }: {
   enrollmentEvents: number
-  populationCount: number
-  enrolledBeforePeriod: number
+  populationCount?: number
+  enrolledBeforePeriod?: number
   sessions: number
 }) {
   return (
@@ -24,13 +24,13 @@ export function DashboardKpis({
       <StatTile
         icon={Users}
         label="Pacientes en vista"
-        value={number.format(populationCount)}
+        value={populationCount === undefined ? "—" : number.format(populationCount)}
         hint="Según la población elegida"
       />
       <StatTile
         icon={History}
         label="Enrolados antes"
-        value={number.format(enrolledBeforePeriod)}
+        value={enrolledBeforePeriod === undefined ? "—" : number.format(enrolledBeforePeriod)}
         hint="Siguen en la vista desde antes"
       />
       <StatTile

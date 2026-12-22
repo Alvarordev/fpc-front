@@ -1,13 +1,14 @@
-import { Navigate } from "react-router-dom";
-import { useAuthStore } from "@/store/auth-store";
-import { DashboardPage } from "@/pages/dashboard/page";
-import AgentAgendaPage from "@/pages/agente-agenda/page";
+import { Navigate } from "react-router-dom"
+import { useAuthStore } from "@/store/auth-store"
+import { canAccess, homePathFor } from "@/lib/permissions"
+import { DashboardPage } from "@/pages/dashboard/page"
+import AgentAgendaPage from "@/pages/agente-agenda/page"
 
 export function HomePage() {
-  const user = useAuthStore((s) => s.user);
+  const role = useAuthStore((s) => s.user?.role)
 
-  if (user?.role === "ADMIN" || user?.role === "FOUNDATION") return <DashboardPage />;
-  if (user?.role === "AGENT") return <AgentAgendaPage />;
+  if (canAccess(role, "dashboard")) return <DashboardPage />
+  if (canAccess(role, "agentAgenda")) return <AgentAgendaPage />
 
-  return <Navigate to="/agenda" replace />;
+  return <Navigate to={role ? homePathFor(role) : "/login"} replace />
 }

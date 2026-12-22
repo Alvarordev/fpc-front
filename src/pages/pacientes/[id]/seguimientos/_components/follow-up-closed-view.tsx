@@ -12,6 +12,7 @@ import { FollowUpOutcomes } from "../../_components/follow-up-outcomes"
 import { capitalize, formatDate } from "../../_lib/ficha-format"
 import { FollowUpAttemptsPanel } from "./follow-up-attempts-panel"
 import { CatalogValue } from "@/components/catalog-select"
+import { compareDateValues } from "@/lib/local-date"
 
 
 export type ClosedStatus = "COMPLETED" | "NO_ANSWER" | "CANCELLED"
@@ -91,8 +92,8 @@ function GlanceCard({ patient, timeline }: { patient: PatientDetailsResponse; ti
   const insurance = patient.insurance.find((i) => i.isCurrent)
   const now = new Date().toISOString()
   const upcoming = (timeline ?? [])
-    .filter((e) => e.occurredAt > now)
-    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))
+    .filter((e) => compareDateValues(e.occurredAt, now) > 0)
+    .sort((a, b) => compareDateValues(a.occurredAt, b.occurredAt))
     .slice(0, 4)
     .map((e) => ({ id: e.id, date: e.occurredAt, text: e.kind === "FOLLOW_UP" ? (followUpPurposeLabels[e.purpose] ?? "Seguimiento") : (UPCOMING_LABELS[e.kind] ?? "Pendiente") }))
 

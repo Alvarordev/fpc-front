@@ -3,7 +3,7 @@ import { toast } from "sonner"
 import type { CreatePatientAddressInput, PatientAddress } from "@/api/patients"
 import { FormModal } from "@/components/ds/form-modal"
 import { is, type Group } from "@/components/ds/questions"
-import { DEPARTMENTS } from "@/pages/hospitales/_utils/departments"
+import { DEPARTMENTS } from "@/lib/peru-departments"
 import { compact, fromBool, text } from "../seguimientos/_components/ficha/answers"
 
 type AddressFormValues = Omit<CreatePatientAddressInput, "followUpId">

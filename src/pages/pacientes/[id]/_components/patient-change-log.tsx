@@ -8,6 +8,7 @@ import {
   isVisibleChangeLogEntry,
 } from "@/lib/change-log-labels"
 import { useAuthStore } from "@/store/auth-store"
+import { compareDateValues } from "@/lib/local-date"
 
 function canSeeChangeLog(role: string | undefined) {
   return role === "ADMIN" || role === "FOUNDATION" || role === "AGENT"
@@ -21,7 +22,7 @@ function groupChanges(items: ChangeLogEntry[]) {
     groups.set(item.changeSetId, current)
   }
   return [...groups.values()].sort((a, b) =>
-    b[0].changedAt.localeCompare(a[0].changedAt),
+    compareDateValues(b[0].changedAt, a[0].changedAt),
   )
 }
 

@@ -12,7 +12,7 @@ import {
   careLevelLabel,
   institutionLabel,
 } from "@/lib/health-center-labels"
-import { DEPARTMENT_LABELS, DEPARTMENTS } from "../_utils/departments"
+import { DEPARTMENT_LABELS, DEPARTMENTS } from "@/lib/peru-departments"
 import {
   DEFAULT_HOSPITAL_FILTERS,
   countByStatus,

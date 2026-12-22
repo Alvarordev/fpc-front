@@ -16,8 +16,8 @@ Este repositorio es sólo el frontend: una SPA en React que consume la API de
 
 ## Roles y pantallas
 
-Cuatro roles. Cada uno tiene su menú (`src/lib/navigation.ts`) y cada ruta
-declara qué roles admite (`src/router.tsx`).
+Cuatro roles. Qué roles entran a cada pantalla está en un único mapa
+(`src/lib/permissions.ts`); cada rol tiene además su menú (`src/lib/navigation.ts`).
 
 ```mermaid
 flowchart LR

@@ -33,7 +33,12 @@ export function CatalogsContent() {
   const filters = readCatalogFilters(params)
   const { data: items = [], isLoading } = useCatalog(kind, true)
   const parentKind = CATALOG_PARENT_KIND[kind]
-  const { data: parents = [] } = useCatalog(parentKind ?? "entry_source", false)
+  const { data: parents = [] } = useQuery({
+    queryKey: [...catalogQueryKey(parentKind ?? "entry_source"), true],
+    queryFn: () => catalogsApi.list({ kind: parentKind!, includeInactive: true }),
+    enabled: Boolean(parentKind),
+    staleTime: 5 * 60_000,
+  })
   const canMerge = role === "ADMIN"
   const canSeeMerges = role === "ADMIN" || role === "FOUNDATION"
   const mergesQuery = useQuery({
@@ -50,8 +55,13 @@ export function CatalogsContent() {
   const visible = useMemo(() => items.filter((item) => matchesCatalogItem(item, filters)), [items, filters])
   const narrowed = catalogFiltersNarrow(filters)
   const parentOptions = useMemo(
-    () => (parentKind ? parents.map((item) => ({ value: item.code, label: item.label })) : undefined),
-    [parentKind, parents],
+    () =>
+      parentKind
+        ? parents
+            .filter((item) => item.isActive || item.code === editing?.parentCode)
+            .map((item) => ({ value: item.code, label: item.isActive ? item.label : `${item.label} (inactivo)` }))
+        : undefined,
+    [parentKind, parents, editing],
   )
   const reactivate = useCallback(
     async (item: CatalogItem) => {

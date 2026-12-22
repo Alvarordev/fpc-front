@@ -1,4 +1,4 @@
-import { AuthShell } from "./_components/auth-shell";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "./_components/login-form";
 
 export function LoginPage() {

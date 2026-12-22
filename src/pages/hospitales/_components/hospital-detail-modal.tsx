@@ -8,7 +8,7 @@ import { Panel } from "@/components/ds/card"
 import { FieldGrid } from "@/components/ds/data"
 import { Modal } from "@/components/ds/modal"
 import { careLevelLabel, institutionLabel } from "@/lib/health-center-labels"
-import { DEPARTMENT_LABELS } from "../_utils/departments"
+import { DEPARTMENT_LABELS } from "@/lib/peru-departments"
 import { useDeleteHealthCenter, useReactivateHealthCenter } from "../_hooks/use-health-centers"
 
 export function HospitalDetailModal({

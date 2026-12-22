@@ -27,6 +27,7 @@ import { patientDocumentTitle } from "../_lib/patient-document-title"
 import { usePatientDocuments } from "../_hooks/use-patient-documents"
 import { PatientDocumentPreviewDialog } from "./patient-document-preview-dialog"
 import { PatientDocumentUploadDialog } from "./patient-document-upload-dialog"
+import { useAuthStore } from "@/store/auth-store"
 import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
 
 const DOCUMENT_TYPE_LABELS: Record<PatientDocumentType, string> = {
@@ -67,11 +68,13 @@ export function PatientDocumentsTab({
 
   const { data: cancerDiagnoses = [] } = useCatalog("cancer_diagnosis")
   const { data: treatmentTypes = [] } = useCatalog("treatment_type", true)
+  const role = useAuthStore((state) => state.user?.role)
   const canManage = useCanEditPatient(patientId)
+  const canView = role !== undefined && role !== "VOLUNTEER"
   const documentsQuery = usePatientDocuments(
     patientId,
     { includeArchived: showArchived },
-    canManage,
+    canView,
   )
   const uploadMutation = useMutation({
     mutationFn: (input: Parameters<typeof patientDocumentsApi.create>[1]) =>
@@ -131,7 +134,7 @@ export function PatientDocumentsTab({
     setUploadOpen(true)
   }
 
-  if (!canManage) return null
+  if (!canView) return null
 
   return (
     <div className="space-y-4">
@@ -143,7 +146,7 @@ export function PatientDocumentsTab({
             <DsButton icon={RotateCcw} onClick={() => setShowArchived((v) => !v)}>
               {showArchived ? "Ocultar archivados" : "Ver archivados"}
             </DsButton>
-            <AddButton onClick={openUpload}>Subir documento</AddButton>
+            {canManage && <AddButton onClick={openUpload}>Subir documento</AddButton>}
           </div>
         }
       >
@@ -160,9 +163,9 @@ export function PatientDocumentsTab({
         ) : documents.length === 0 ? (
           <EmptyState
             title={showArchived ? "Sin documentos archivados" : "Aún no hay documentos"}
-            body={showArchived ? "Los archivos archivados aparecen aquí para auditoría." : "Sube informes médicos, recetas u otros archivos relevantes para la atención."}
-            action={showArchived ? undefined : "Subir documento"}
-            onAction={openUpload}
+            body={showArchived ? "Los archivos archivados aparecen aquí para auditoría." : canManage ? "Sube informes médicos, recetas u otros archivos relevantes para la atención." : "Cuando el responsable del paciente suba archivos, aparecerán aquí."}
+            action={showArchived || !canManage ? undefined : "Subir documento"}
+            onAction={canManage ? openUpload : undefined}
           />
         ) : (
           <div className="grid gap-2 lg:grid-cols-2">
@@ -174,7 +177,7 @@ export function PatientDocumentsTab({
                 isDownloading={downloadingId === document.id}
                 onPreview={setPreviewDocument}
                 onDownload={downloadDocument}
-                onArchive={setArchiveDocument}
+                onArchive={canManage ? setArchiveDocument : undefined}
               />
             ))}
           </div>
@@ -223,7 +226,7 @@ function PatientDocumentRow({
   isDownloading: boolean
   onPreview: (document: PatientDocument) => void
   onDownload: (document: PatientDocument) => void
-  onArchive: (document: PatientDocument) => void
+  onArchive?: (document: PatientDocument) => void
 }) {
   const isPreviewable =
     document.mediaType === "application/pdf" ||
@@ -249,7 +252,7 @@ function PatientDocumentRow({
           <>
             {isPreviewable && <IconButton icon={Eye} label="Previsualizar documento" onClick={() => onPreview(document)} />}
             <IconButton icon={isDownloading ? Loader2 : Download} label="Descargar documento" disabled={isDownloading} onClick={() => onDownload(document)} />
-            <IconButton icon={Archive} label="Archivar documento" onClick={() => onArchive(document)} />
+            {onArchive && <IconButton icon={Archive} label="Archivar documento" onClick={() => onArchive(document)} />}
           </>
         )
       }

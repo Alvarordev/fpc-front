@@ -2,6 +2,8 @@ import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { volunteersApi } from "@/api/volunteers"
+import { toLocalDateKey } from "@/lib/local-date"
+import { WEEKDAYS } from "../_lib/weekdays"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -14,22 +16,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 
-const WEEKDAYS = [
-  { value: 1, label: "Lunes" },
-  { value: 2, label: "Martes" },
-  { value: 3, label: "Miércoles" },
-  { value: 4, label: "Jueves" },
-  { value: 5, label: "Viernes" },
-  { value: 6, label: "Sábado" },
-  { value: 0, label: "Domingo" },
-]
-
 function endOfMonth() {
   const now = new Date()
-  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-  const month = String(last.getMonth() + 1).padStart(2, "0")
-  const day = String(last.getDate()).padStart(2, "0")
-  return `${last.getFullYear()}-${month}-${day}`
+  return toLocalDateKey(new Date(now.getFullYear(), now.getMonth() + 1, 0))
 }
 
 export function RecurringAvailabilitySheet({
@@ -46,6 +35,7 @@ export function RecurringAvailabilitySheet({
   const [startTime, setStartTime] = useState("15:00")
   const [hours, setHours] = useState(2)
   const [endDate, setEndDate] = useState(endOfMonth)
+  const endDateInPast = Boolean(endDate) && endDate < toLocalDateKey()
   const createRecurring = useMutation({
     mutationFn: () =>
       volunteersApi.createRecurringAvailability(volunteerId, {
@@ -56,6 +46,7 @@ export function RecurringAvailabilitySheet({
       }),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ["myAvailability", volunteerId] })
+      await queryClient.invalidateQueries({ queryKey: ["allSlots"] })
       toast.success(
         `${result.created.length} bloque${result.created.length === 1 ? "" : "s"} de 1 hora creado${result.created.length === 1 ? "" : "s"}` +
           (result.skipped ? `. ${result.skipped} se omitieron porque ya existían.` : "."),
@@ -100,7 +91,7 @@ export function RecurringAvailabilitySheet({
                         : "rounded-full border px-3 py-1 text-xs text-muted-foreground"
                     }
                   >
-                    {day.label}
+                    {day.title}
                   </button>
                 )
               })}
@@ -133,15 +124,21 @@ export function RecurringAvailabilitySheet({
             <Input
               id="recurring-end"
               type="date"
+              min={toLocalDateKey()}
               value={endDate}
               onChange={(event) => setEndDate(event.target.value)}
             />
+            {endDateInPast && (
+              <p className="text-xs text-destructive">
+                La fecha fin no puede ser anterior a hoy.
+              </p>
+            )}
           </div>
         </div>
         <SheetFooter>
           <Button
             type="button"
-            disabled={days.length === 0 || !startTime || hours < 1 || !endDate || createRecurring.isPending}
+            disabled={days.length === 0 || !startTime || hours < 1 || !endDate || endDateInPast || createRecurring.isPending}
             onClick={() => createRecurring.mutate()}
           >
             {createRecurring.isPending ? "Creando..." : "Crear bloques"}

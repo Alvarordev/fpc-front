@@ -12,14 +12,16 @@ export const api = createClient<paths>({
     }),
 })
 
-function isAuthPath(pathOrUrl: string): boolean {
-  try {
-    return new URL(pathOrUrl, "http://local.invalid").pathname.includes(
-      "/auth/",
-    )
-  } catch {
-    return pathOrUrl.includes("/auth/")
-  }
+const LOCAL_ORIGIN = "http://local.invalid"
+
+function apiBasePath(): string {
+  return new URL(import.meta.env.VITE_API_URL || "/", LOCAL_ORIGIN).pathname.replace(/\/+$/, "")
+}
+
+export function isAuthPath(url: string, basePath = apiBasePath()): boolean {
+  const pathname = new URL(url, LOCAL_ORIGIN).pathname
+  const apiPath = basePath && pathname.startsWith(basePath) ? pathname.slice(basePath.length) : pathname
+  return apiPath.startsWith("/auth/")
 }
 
 async function recoverFromUnauthorized(

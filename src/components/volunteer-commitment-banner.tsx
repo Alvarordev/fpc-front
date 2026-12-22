@@ -5,6 +5,7 @@ import { InlineAlert } from "@/components/ds/inline-alert"
 import {
   commitmentDaysRemaining,
   formatCommitmentDate,
+  isCommitmentExpired,
   isCommitmentExpiring,
 } from "@/lib/volunteer-commitment"
 
@@ -24,7 +25,9 @@ export function VolunteerCommitmentBanner({
   volunteers: Volunteer[]
   title?: string
 }) {
-  const expiring = volunteers.filter(isCommitmentExpiring)
+  const expiring = volunteers.filter(
+    (volunteer) => isCommitmentExpiring(volunteer) || isCommitmentExpired(volunteer),
+  )
   const [currentIndex, setCurrentIndex] = useState(0)
   if (expiring.length === 0) return null
 
@@ -63,7 +66,7 @@ export function VolunteerCommitmentBanner({
         ) : undefined
       }
     >
-      {title}: {volunteer.firstName} {volunteer.lastName}. {expirationMessage(daysRemaining ?? 0)} Vence el{" "}
+      {overdue ? "Acta de voluntariado vencida" : title}: {volunteer.firstName} {volunteer.lastName}. {expirationMessage(daysRemaining ?? 0)} Vence el{" "}
       {formatCommitmentDate(volunteer.commitmentEndAt)}.
     </InlineAlert>
   )

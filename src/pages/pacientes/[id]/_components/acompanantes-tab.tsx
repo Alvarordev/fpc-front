@@ -20,12 +20,13 @@ import { Modal } from "@/components/ds/modal"
 import type { Group, Values } from "@/components/ds/questions"
 import { RemoveButton } from "@/components/ds/record-section"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getAge } from "@/pages/enrolamiento/_utils/patient-age"
-import { formatIdentityDocument } from "@/types/identity-document"
+import { getAge } from "@/lib/patient-age"
+import { documentNumberError, formatIdentityDocument, IDENTITY_DOCUMENT_OPTIONS, sanitizeDocumentNumber, type IdentityDocumentType } from "@/types/identity-document"
 import { genderLabels } from "../_lib/clinical-labels"
 import { hasPrimaryContact, isPrimaryContactLink } from "../_lib/companion-groups"
 import { formatDate, yesNo } from "../_lib/ficha-format"
 import { useCanEditPatient } from "../_hooks/use-can-edit-patient"
+import { emailError, phoneError } from "../../_lib/contact-validation"
 
 
 function companionName(link: CompanionPatient) {
@@ -49,13 +50,14 @@ function companionGroups(primaryTaken: boolean): Group[] {
       description: "Estos datos se comparten con los demás pacientes que acompaña.",
       questions: [
         { id: "fullName", label: "Nombre completo", type: "text", required: true, wide: true },
-        { id: "dni", label: "DNI", type: "text", placeholder: "8 dígitos" },
+        { id: "documentType", label: "Tipo de documento", type: "choice", options: IDENTITY_DOCUMENT_OPTIONS },
+        { id: "dni", label: "Número de documento", type: "text", placeholder: "Solo dígitos" },
         { id: "birthDate", label: "Fecha de nacimiento", type: "date" },
         { id: "gender", label: "Género", type: "choice", options: Object.entries(genderLabels).map(([value, label]) => ({ value, label })), wide: true },
-        { id: "primaryPhone", label: "Celular principal", type: "text", required: true, placeholder: "9 dígitos" },
-        { id: "secondaryPhone", label: "Celular auxiliar", type: "text" },
+        { id: "primaryPhone", label: "Celular principal", type: "text", required: true, placeholder: "Ej. 987 654 321" },
+        { id: "secondaryPhone", label: "Celular auxiliar", type: "text", placeholder: "Opcional" },
         { id: "hasWhatsapp", label: "¿Tiene WhatsApp?", type: "yesno" },
-        { id: "email", label: "Correo", type: "text" },
+        { id: "email", label: "Correo", type: "text", placeholder: "nombre@correo.com" },
       ],
     },
     {
@@ -80,6 +82,7 @@ function valuesFrom(link: CompanionPatient): Values {
   const p = link.companion
   return {
     fullName: p?.fullName ?? link.companionDisplayName ?? "",
+    documentType: p?.documentType ?? "DNI",
     dni: p?.dni ?? null,
     birthDate: p?.birthDate ?? null,
     gender: p?.gender ?? null,
@@ -96,12 +99,23 @@ function valuesFrom(link: CompanionPatient): Values {
 
 const text = (v: string | null | undefined) => v?.trim() || undefined
 
+const PERSON_FIELDS = ["fullName", "documentType", "dni", "birthDate", "gender", "primaryPhone", "secondaryPhone", "hasWhatsapp", "email"]
+const LINK_FIELDS = ["relationship", "contactRole", "isPrimaryInformant", "isCaregiver"]
+
+function changedIn(fields: string[], next: Values, previous: Values) {
+  return fields.some((field) => (next[field] ?? "").trim() !== (previous[field] ?? "").trim())
+}
+
+class CompanionLinkUpdateError extends Error {}
+
 function personInput(v: Values) {
+  const dni = text(v.dni)
   return {
     fullName: v.fullName!.trim(),
     primaryPhone: v.primaryPhone!.trim(),
     secondaryPhone: text(v.secondaryPhone),
-    dni: text(v.dni),
+    ...(dni ? { documentType: (v.documentType ?? "DNI") as IdentityDocumentType } : {}),
+    dni,
     birthDate: text(v.birthDate),
     gender: text(v.gender),
     hasWhatsapp: v.hasWhatsapp === "yes",
@@ -138,8 +152,17 @@ export function AcompanantesTab({ patientId, birthDate }: { patientId: string; b
   const save = useMutation({
     mutationFn: async ({ target, v }: { target: CompanionPatient | "new"; v: Values }) => {
       if (target === "new") return patientsApi.createCompanion(patientId, { ...personInput(v), ...linkInput(v) } as CreateCompanionInput)
-      await patientsApi.updateCompanionPerson(patientId, target.companionId, personInput(v))
-      return patientsApi.updateCompanionLink(patientId, target.id, linkInput(v))
+      const previous = valuesFrom(target)
+      if (changedIn(PERSON_FIELDS, v, previous)) {
+        await patientsApi.updateCompanionPerson(patientId, target.companionId, personInput(v))
+      }
+      if (changedIn(LINK_FIELDS, v, previous)) {
+        try {
+          await patientsApi.updateCompanionLink(patientId, target.id, linkInput(v))
+        } catch (error) {
+          throw new CompanionLinkUpdateError(error instanceof Error ? error.message : "Error inesperado")
+        }
+      }
     },
     onSuccess: async (_, { target }) => {
       await refresh()
@@ -147,8 +170,28 @@ export function AcompanantesTab({ patientId, birthDate }: { patientId: string; b
       setEditing(null)
       setViewing(null)
     },
-    onError: (error: Error) => toast.error("No se pudo guardar el acompañante", { description: error.message }),
+    onError: async (error: Error) => {
+      if (error instanceof CompanionLinkUpdateError) {
+        toast.error(`Se guardaron los datos de la persona, pero no la relación con el paciente: ${error.message}`)
+        await refresh()
+        setEditing(null)
+        setViewing(null)
+        return
+      }
+      toast.error("No se pudo guardar el acompañante", { description: error.message })
+    },
   })
+
+  function submitCompanion(target: CompanionPatient | "new", v: Values) {
+    const documentError = documentNumberError((v.documentType ?? "DNI") as IdentityDocumentType, v.dni)
+    const message =
+      documentError ??
+      phoneError(v.primaryPhone, "El celular principal") ??
+      phoneError(v.secondaryPhone, "El celular auxiliar") ??
+      emailError(v.email)
+    if (message) return toast.error(message)
+    save.mutate({ target, v })
+  }
 
   if (companions.isLoading) {
     return (
@@ -209,7 +252,12 @@ export function AcompanantesTab({ patientId, birthDate }: { patientId: string; b
           submitLabel={save.isPending ? "Guardando..." : editing === "new" ? "Agregar acompañante" : "Guardar cambios"}
           footnote="Se guarda al confirmar"
           onClose={() => !save.isPending && setEditing(null)}
-          onSubmit={(v) => save.mutate({ target: editing, v })}
+          derive={(id, next) =>
+            id === "dni" || id === "documentType"
+              ? { ...next, dni: next.dni ? sanitizeDocumentNumber((next.documentType ?? "DNI") as IdentityDocumentType, next.dni) : null }
+              : next
+          }
+          onSubmit={(v) => submitCompanion(editing, v)}
         />
       )}
     </Card>

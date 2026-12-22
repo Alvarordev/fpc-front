@@ -8,7 +8,8 @@ import {
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { statuses, limaNow } from "./labels"
+import { toLocalDateKey } from "@/lib/local-date"
+import { statuses } from "./labels"
 
 export function Choice({
   label,
@@ -123,7 +124,7 @@ export function OriginFields({ blocked = false }: { blocked?: boolean }) {
           label="Fecha de ingreso"
           type="date"
           required
-          defaultValue={limaNow().slice(0, 10)}
+          defaultValue={toLocalDateKey()}
         />
         <Field
           name="source"

@@ -74,7 +74,7 @@ El backend permite al voluntario gestionar su propia disponibilidad. Los endpoin
 Endpoints: `GET/POST /volunteers/{volunteerId}/availability`, `DELETE /volunteers/{volunteerId}/availability/{id}`, `POST /volunteers/{volunteerId}/availability/recurring`, `DELETE /volunteers/{volunteerId}/availability/recurrences/{recurrenceId}` (todos en `src/api/volunteers.ts` · `volunteersApi`).
 
 ### Agenda del agente (home)
-Limitación: las sesiones de psicooncología de la agenda salen de `GET /psychooncology-appointments`, que en el backend no acepta `limit`/`offset` ni devuelve `total`; no se pagina.
+Paginación: `GET /psychooncology-appointments` devuelve `{ data, total }` en páginas de hasta 100 (`limit`/`offset`). La agenda del agente pide solo las 6 próximas desde ahora (`from`, ordenadas de la más cercana) y muestra "Próximas N de T citas" si hay más; la agenda del voluntario, "Mis Pacientes", la ficha y la carga histórica cargan todas las páginas (`psychooncologyAppointmentsApi.listAll`). Cada sesión trae `patientFullName`, que el resumen usa si el paciente no está entre los cargados.
 
 1. El agente se resuelve buscando en `GET /agents` el que tiene su `userId`. Sin agente se muestra un error explicando que falta el perfil. (`src/pages/agente-agenda/page.tsx` · `AgentAgendaPage`)
 2. Carga seguimientos `SCHEDULED` y `OVERDUE`, recordatorios `PENDING` asignados a él, sesiones `SCHEDULED`, voluntarios y pacientes en etapa de cuidado.
@@ -112,7 +112,7 @@ Limitación: las sesiones de psicooncología de la agenda salen de `GET /psychoo
 - Solo se borran bloques libres. Los reservados se ven como "Reservado". (`disponibilidad-day-cell.tsx` · `SlotChip`)
 - No se navega a meses pasados y los días pasados no se pueden elegir. (`disponibilidad-content.tsx` · `DisponibilidadContent`)
 - La API descarta bloques sin hora de inicio o fin. (`src/api/volunteers.ts` · `listAvailability`)
-- Acta de compromiso: está "por vencer" si faltan 30 días o menos, incluidas las vencidas. Tono de peligro si ya venció, de aviso si no. Mensajes: "vence hoy", "vence en N días", "venció hace N días". (`src/lib/volunteer-commitment.ts` · `isCommitmentExpiring`, `commitmentDaysRemaining`)
+- Acta de compromiso: está "por vencer" si vence dentro de los próximos 30 días, y "vencida" si ya pasó la fecha. El banner muestra ambos casos ("Acta de voluntariado vencida" para las vencidas) y solo de voluntarios activos. (`src/lib/volunteer-commitment.ts` · `isCommitmentExpiring`, `isCommitmentExpired`; `src/components/volunteer-commitment-banner.tsx`)
 - El voluntario ve solo su propia acta. La gestión ve las de todos y navega entre ellas. (`src/components/volunteer-commitment-banner.tsx` · `VolunteerCommitmentBanner`)
 - Perfil de voluntario: nombre y apellido de al menos 2 caracteres, teléfono de al menos 9, especialidad de al menos 2. El fin del acta no puede ser anterior al inicio. (`volunteer-profile-dialog.tsx` · `VolunteerProfileDialog`)
 - Solo ADMIN y FOUNDATION editan voluntarios. (`volunteers-content.tsx` · `VolunteersContent`)

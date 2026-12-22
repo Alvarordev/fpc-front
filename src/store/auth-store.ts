@@ -7,6 +7,7 @@ import {
   refreshSession,
   registerAuthExpiredHandler,
   registerSessionRefreshedHandler,
+  expireAuthSession,
 } from "@/lib/auth-session"
 import type { LoginRequest, User } from "@/types"
 
@@ -99,10 +100,14 @@ registerSessionRefreshedHandler((session) => {
   api
     .GET("/users/me")
     .then(({ data }) => {
-      if (data && useAuthStore.getState().user)
+      if (!useAuthStore.getState().user) return
+      if (data && data.id === session.userId && data.role === session.role) {
         useAuthStore.getState().setUser(data as User)
+        return
+      }
+      expireAuthSession()
     })
-    .catch(() => undefined)
+    .catch(() => expireAuthSession())
     .finally(() => {
       syncingUser = false
     })

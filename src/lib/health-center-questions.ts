@@ -1,6 +1,6 @@
 import { is, type Group } from "@/components/ds/questions"
 import { CARE_CATEGORIES, HEALTH_CENTER_INSTITUTIONS, HEALTH_CENTER_INSTITUTION_LABELS } from "@/lib/health-center-labels"
-import { DEPARTMENTS } from "@/pages/hospitales/_utils/departments"
+import { DEPARTMENTS } from "@/lib/peru-departments"
 
 export const hospitalGroups: Group[] = [
   {

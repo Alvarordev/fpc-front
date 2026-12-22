@@ -22,6 +22,7 @@ interface DataTableProps<TData> {
   columns: ColumnDef<TData, unknown>[]
   isLoading?: boolean
   onRowClick?: (row: TData) => void
+  isRowClickable?: (row: TData) => boolean
   emptyTitle?: string
   emptyBody?: string
   emptyAction?: string
@@ -43,6 +44,7 @@ export function DataTable<TData>({
   columns,
   isLoading,
   onRowClick,
+  isRowClickable = () => true,
   emptyTitle = "Sin resultados",
   emptyBody = "No hay registros con estos criterios.",
   emptyAction,
@@ -107,23 +109,25 @@ export function DataTable<TData>({
                 </td>
               </tr>
             ) : (
-              rows.map((row) => (
+              rows.map((row) => {
+                const rowClick = onRowClick && isRowClickable(row.original) ? onRowClick : undefined
+                return (
                 <tr
                   key={row.id}
-                  tabIndex={onRowClick ? 0 : undefined}
+                  tabIndex={rowClick ? 0 : undefined}
                   className={cn(
                     "border-b border-zinc-100 transition-colors last:border-0 motion-reduce:transition-none",
-                    onRowClick && "cursor-pointer hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-zinc-900",
+                    rowClick && "cursor-pointer hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-zinc-900",
                   )}
                   onClick={(event) => {
-                    if (!onRowClick || isRowAction(event.target)) return
-                    onRowClick(row.original)
+                    if (!rowClick || isRowAction(event.target)) return
+                    rowClick(row.original)
                   }}
                   onKeyDown={(event) => {
-                    if (!onRowClick || event.target !== event.currentTarget) return
+                    if (!rowClick || event.target !== event.currentTarget) return
                     if (event.key !== "Enter" && event.key !== " ") return
                     event.preventDefault()
-                    onRowClick(row.original)
+                    rowClick(row.original)
                   }}
                 >
                   {row.getVisibleCells().map((cell) => (
@@ -132,7 +136,8 @@ export function DataTable<TData>({
                     </td>
                   ))}
                 </tr>
-              ))
+                )
+              })
             )}
           </tbody>
         </table>

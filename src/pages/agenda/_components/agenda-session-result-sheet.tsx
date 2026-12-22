@@ -54,7 +54,6 @@ interface AgendaSessionResultSheetProps {
   appointment: PsychooncologyAppointment | null
   patientName: string
   patientId: string
-  volunteerId: string | undefined
 }
 
 export function AgendaSessionResultSheet({
@@ -283,15 +282,12 @@ export function AgendaSessionResultSheet({
                     control={control}
                     render={({ field }) => (
                       <Select
+                        items={referralLabels}
                         value={field.value}
                         onValueChange={field.onChange}
                       >
                         <SelectTrigger className="w-full">
-                          {field.value ? (
-                            referralLabels[field.value as ReferralType]
-                          ) : (
-                            <SelectValue placeholder="Seleccionar derivación (opcional)" />
-                          )}
+                          <SelectValue placeholder="Seleccionar derivación (opcional)" />
                         </SelectTrigger>
                         <SelectContent>
                           {Object.entries(referralLabels).map(([k, v]) => (

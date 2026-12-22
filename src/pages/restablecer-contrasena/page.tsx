@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { useAuthStore } from "@/store/auth-store";
-import { AuthShell } from "@/pages/login/_components/auth-shell";
-import { BackToLogin } from "@/pages/recuperar-contrasena/page";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { BackToLogin } from "@/components/auth/back-to-login";
 
 const schema = z
   .object({

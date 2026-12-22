@@ -165,7 +165,8 @@ Endpoints en `src/api/referrals.ts` · `referralsApi`.
 ### Ficha: permisos y cabecera
 - Solo ADMIN, FOUNDATION y AGENT con `canEdit` modifican un paciente. (`[id]/_hooks/use-can-edit-patient.ts` · `useCanEditPatient`)
 - Si un AGENT no puede editar, la cabecera avisa quién sí puede hacer cambios. (`[id]/_components/patient-detail-content.tsx` · `PatientDetailContent`)
-- La pestaña "Documentos" existe solo para ADMIN, FOUNDATION y AGENT con `canEdit`. En otro caso `?tab=documentos` cae a "resumen". (`patient-detail-content.tsx` · `PatientDetailContent`)
+- La pestaña "Documentos" la ven ADMIN, FOUNDATION y AGENT; VOLUNTEER no, y para él `?tab=documentos` cae a "resumen". Quien no tiene `canEdit` (un AGENT que no es el responsable) la ve en solo lectura: lista, previsualiza y descarga, sin subir ni archivar. (`patient-detail-content.tsx` · `PatientDetailContent`, `patient-documents-tab.tsx`)
+- Registrar una encuesta exige `canEdit`: un AGENT que no es el responsable no la registra. (`patient-surveys-section.tsx`)
 - Una pestaña desconocida en `?tab=` se trata como "resumen". (`[id]/_lib/patient-tabs.ts` · `getPatientTab`)
 - Un paciente que no está ENROLLED se marca "Prospecto". Si además es UNENROLLED y se puede editar, se ofrece "Enrolar" en lugar de "Agendar seguimiento".
 - La encuesta del Resumen solo se consulta para pacientes enrolados. (`[id]/_components/ficha/resumen-tab.tsx` · `ResumenTab`)
@@ -183,9 +184,12 @@ Endpoints en `src/api/referrals.ts` · `referralsApi`.
 - Baja y reenrolamiento aplican solo a `role === "PATIENT"`.
 
 ### Datos del paciente
-- La edad usa la fecha local. Una fecha futura o inválida da `null`. (`src/pages/enrolamiento/_utils/patient-age.ts` · `getAge`)
+- La edad usa la fecha local. Una fecha futura o inválida da `null`. (`src/lib/patient-age.ts` · `getAge`)
 - "Cáncer infantil" es Sí si la edad es menor de 18. (`ficha/resumen-data-cards.tsx`)
 - Un menor sin acompañante de contacto principal muestra una advertencia. (`[id]/_components/acompanantes-tab.tsx`)
+- Acompañante: el documento se valida por tipo como el del paciente; los teléfonos aceptan dígitos, espacios, `+`, `-` y paréntesis con 6 a 15 dígitos; el correo es opcional pero, si viene, debe tener formato válido. (`_lib/contact-validation.ts`)
+- Editar un acompañante solo llama a lo que cambió (persona y/o vínculo). Si la persona se guarda y el vínculo falla, se avisa que la relación no se guardó y se refresca la ficha. (`acompanantes-tab.tsx`)
+- El interlocutor por defecto al planificar es el acompañante principal (`contactRole` PRIMARY o `isPrimaryContact`); mientras cargan los acompañantes no se envía. (`seguimiento-tab.tsx`, `_lib/companion-groups.ts` · `isPrimaryContactLink`)
 - El contacto de seguimiento es el acompañante con rol PRIMARY o `isPrimaryContact`. Sin él se habla con el paciente. (`[id]/_lib/companion-groups.ts`)
 - Cuidador: el acompañante con `isCaregiver`. Si no hay, se usa el contacto de emergencia de los detalles.
 - Solo hay un contacto principal por paciente. Si ya existe, la opción desaparece y el alta nueva arranca como SECONDARY. (`acompanantes-tab.tsx`)
@@ -239,7 +243,7 @@ Endpoints en `src/api/referrals.ts` · `referralsApi`.
 - Derivación: estados Solicitada, Emitida, Atendida, Rechazada, Vencida. Tipos Formal o Por cuenta propia. Una hoja nueva reemplaza la anterior. (`patient-referrals-section.tsx`)
 
 ### Resumen y encuestas
-- El resumen del caso lo genera la IA. A los 10 s se ofrece reintentar y se muestra el guardado como respaldo. (`ficha/resumen-activity.tsx`)
+- El resumen del caso lo genera la IA. A los 10 s se ofrece reintentar y se muestra el guardado como respaldo. Mientras el estado es `PENDING` o `PROCESSING` se muestra "Generando el resumen…" y se vuelve a consultar cada 4 s; solo `FAILED` es un fallo. (`ficha/resumen-activity.tsx`)
 - La actividad reciente trae los últimos 50 eventos y oculta los futuros, salvo las notas sociales.
 - La calificación 0 significa que el paciente no calificó. No cuenta en promedios. (`src/lib/survey-labels.ts`)
 - Solo la encuesta de enrolamiento admite "No indica". (`[id]/_components/enrollment-rating-options.ts`)

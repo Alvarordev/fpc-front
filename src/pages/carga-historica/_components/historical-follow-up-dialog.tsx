@@ -26,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { isLegacyHistoricalUi } from "@/lib/feature-flags"
+import { dateKeyOf, toLocalDateKey } from "@/lib/local-date"
 import { saveSocialReferralDrafts } from "@/pages/pacientes/[id]/seguimientos/_components/social-referral-drafts"
 import type { ClinicalDrafts } from "@/pages/pacientes/[id]/seguimientos/_components/clinical-drafts"
 import { usePatient } from "@/pages/pacientes/[id]/_hooks/use-patient"
@@ -191,6 +192,8 @@ function HistoricalFollowUpForm({
       if (!agentId) throw new Error("Selecciona el agente responsable")
       if (!scheduledOn && !completedOn)
         throw new Error("Indica la fecha programada o la fecha de realización")
+      if (scheduledOn > toLocalDateKey() || completedOn > toLocalDateKey())
+        throw new Error("La fecha no puede ser futura")
 
       const occurredOn = completedOn || scheduledOn
       const pendingStatus = drafts.diagnosticStatus
@@ -205,7 +208,7 @@ function HistoricalFollowUpForm({
             "patient-diagnostic-status-current",
             patientId,
           ])
-        if (current?.occurredAt && occurredOn < current.occurredAt.slice(0, 10))
+        if (current?.occurredAt && occurredOn < dateKeyOf(current.occurredAt))
           throw new Error(
             `El resultado de la búsqueda no puede ser anterior al ${formatHistoricalDate(current.occurredAt)}, fecha del último estado de la búsqueda`,
           )
@@ -252,7 +255,7 @@ function HistoricalFollowUpForm({
       const dropoutOn = dropout
         ? dropout.occurredOn || completedOn || scheduledOn
         : ""
-      if (dropoutOn && dropoutOn > new Date().toLocaleDateString("en-CA"))
+      if (dropoutOn && dropoutOn > toLocalDateKey())
         throw new Error("La fecha de abandono del programa no puede ser futura")
 
       const recordDropout = async (id: string) => {
@@ -388,6 +391,7 @@ function HistoricalFollowUpForm({
             <Input
               type="date"
               value={scheduledOn}
+              max={toLocalDateKey()}
               onChange={(event) => setScheduledOn(event.target.value)}
               className="bg-card border"
             />
@@ -399,6 +403,7 @@ function HistoricalFollowUpForm({
             <Input
               type="date"
               value={completedOn}
+              max={toLocalDateKey()}
               onChange={(event) => setCompletedOn(event.target.value)}
               className="bg-card border"
             />

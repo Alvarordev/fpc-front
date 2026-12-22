@@ -7,13 +7,12 @@ import type { MedicalAppointmentFieldsValue } from "@/components/medical-appoint
 import type { Agent } from "@/api/agents"
 import type { Reminder, ReminderChannel, ReminderKind, ReminderLead } from "@/api/reminders"
 import { REMINDER_CHANNEL_ITEMS, REMINDER_LEAD_ITEMS } from "@/lib/reminder-labels"
+import { toLocalDateTimeInput } from "@/lib/local-date"
 import { compact, fromBool } from "../seguimientos/_components/ficha/answers"
 
 function toLocalDateTime(date: string | null) {
   if (!date) return ""
-  const value = new Date(date)
-  const timezoneOffset = value.getTimezoneOffset() * 60_000
-  return new Date(value.getTime() - timezoneOffset).toISOString().slice(0, 16)
+  return toLocalDateTimeInput(new Date(date))
 }
 
 export interface ReminderFormValues {

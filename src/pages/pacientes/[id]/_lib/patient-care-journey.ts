@@ -1,3 +1,4 @@
+import { compareDateValues } from "@/lib/local-date"
 import type { HealthCenter } from "@/api/health-centers"
 import type {
   PatientDetailsResponse,
@@ -269,9 +270,9 @@ function compareJourneyEvents(
   left: PatientCareJourneyEvent,
   right: PatientCareJourneyEvent,
 ) {
-  const dateCompare = left.date.localeCompare(right.date)
+  const dateCompare = compareDateValues(left.date, right.date)
   if (dateCompare !== 0) return dateCompare
-  const createdCompare = left.createdAt.localeCompare(right.createdAt)
+  const createdCompare = compareDateValues(left.createdAt, right.createdAt)
   if (createdCompare !== 0) return createdCompare
   const roleCompare = treatmentRoleRank(left) - treatmentRoleRank(right)
   if (roleCompare !== 0) return roleCompare

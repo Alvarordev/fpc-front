@@ -1,4 +1,4 @@
-import { SepaTeamTab } from "@/pages/voluntarios/_components/sepa-team-tab"
+import { SepaTeamTable } from "@/components/sepa-team-table"
 
 export default function EquipoSepaPage() {
   return (
@@ -11,7 +11,7 @@ export default function EquipoSepaPage() {
           Perfiles de tipo Fundación vinculados a FPC.
         </p>
       </div>
-      <SepaTeamTab />
+      <SepaTeamTable />
     </div>
   )
 }

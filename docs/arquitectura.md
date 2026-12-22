@@ -37,7 +37,7 @@ flowchart TD
 
 | Capa | Dónde | Regla |
 | --- | --- | --- |
-| Rutas y guards | `src/router.tsx`, `src/components/{auth-guard,role-guard}.tsx` | Cada ruta declara sus roles con `RoleGuard`. El menú por rol está aparte, en `src/lib/navigation.ts`: si se agrega una ruta hay que tocar los dos. |
+| Rutas y guards | `src/router.tsx`, `src/components/{auth-guard,role-guard}.tsx`, `src/lib/permissions.ts` | Los roles de cada área viven en un solo mapa, `ACCESS`. Cada ruta lo usa con `<RoleGuard area="…">`; el menú (`src/lib/navigation.ts`) se valida contra el mismo mapa en `navigation.test.ts`. |
 | Pantalla | `src/pages/<ruta>/page.tsx` | El nombre de la carpeta es la URL, en español. `[id]` es un parámetro. |
 | Privado de la pantalla | `_components/`, `_hooks/`, `_lib/`, `_utils/`, `_store/` | El prefijo `_` indica que sólo lo usa esa ruta. Si otra pantalla lo necesita, se sube a `src/components`, `src/lib` o `src/hooks`. |
 | Design system | `src/components/ds/` | Componentes de la UI nueva ("Síntesis"). Tokens y catálogo en `src/components/ds/README.md`. Una pantalla migrada lleva `font-ds` en su raíz. |

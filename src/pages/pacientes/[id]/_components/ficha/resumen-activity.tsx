@@ -4,6 +4,7 @@ import { BellRing, CheckCircle2, HeartHandshake, Loader2, PhoneMissed, RefreshCw
 import { Link } from "react-router-dom"
 import { patientTimelineApi, type PatientTimelineEvent } from "@/api/patient-timeline"
 import { patientsApi } from "@/api/patients"
+import { compareDateValues } from "@/lib/local-date"
 import { Chip } from "@/components/ds/badge"
 import { Button } from "@/components/ds/button"
 import { Card } from "@/components/ds/card"
@@ -74,7 +75,7 @@ export function ActivityCard({ patientId }: { patientId: string }) {
   const rows = (data?.data ?? [])
     .filter((e) => new Date(e.occurredAt).getTime() <= now || e.kind === "SOCIAL_NOTE")
     .map((e) => toRow(patientId, e))
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .sort((a, b) => compareDateValues(b.date, a.date))
 
   return (
     <Card title="Actividad reciente" description="Lo que ya pasó con el paciente, del más reciente al más antiguo">
@@ -139,14 +140,17 @@ export function CaseSummaryCard({ patientId, fallback }: { patientId: string; fa
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: false,
+    refetchInterval: (query) =>
+      query.state.data?.status === "PENDING" || query.state.data?.status === "PROCESSING" ? 4000 : false,
   })
   const refresh = useMutation({
     mutationFn: () => patientsApi.refreshSummary(patientId),
     onSuccess: (result) => queryClient.setQueryData(queryKey, result),
   })
-  const busy = isLoading || refresh.isPending
-  const failed = isError || data?.status === "FAILED" || data?.status === "PENDING" || data?.status === "PROCESSING"
   const summary = data?.summary ?? fallback
+  const generating = data?.status === "PENDING" || data?.status === "PROCESSING"
+  const busy = isLoading || refresh.isPending || (generating && !summary)
+  const failed = isError || data?.status === "FAILED"
   return (
     <Card
       title="Resumen del caso"

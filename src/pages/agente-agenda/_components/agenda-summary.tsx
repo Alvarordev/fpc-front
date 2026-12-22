@@ -20,6 +20,7 @@ export function AgendaSummary({
   followUpEvents,
   reminderEvents,
   sessions,
+  upcomingSessionsTotal,
   patientInfo,
   volunteers,
   onSelectEvent,
@@ -28,6 +29,7 @@ export function AgendaSummary({
   followUpEvents: AgendaEvent[]
   reminderEvents: AgendaEvent[]
   sessions: PsychooncologyAppointment[]
+  upcomingSessionsTotal: number
   patientInfo: Map<string, AgendaPatientInfo>
   volunteers: Map<string, { firstName: string; lastName: string }>
   onSelectEvent: (event: AgendaEvent) => void
@@ -52,7 +54,14 @@ export function AgendaSummary({
           emptyBody="Los recordatorios que crees en la ficha del paciente aparecerán aquí."
           onSelectEvent={onSelectEvent}
         />
-        <Card title="Psicooncología" description="Citas próximas del programa">
+        <Card
+          title="Psicooncología"
+          description={
+            upcomingSessionsTotal > sessions.length
+              ? `Próximas ${sessions.length} de ${upcomingSessionsTotal} citas del programa`
+              : "Citas próximas del programa"
+          }
+        >
           {sessions.length === 0 ? (
             <EmptyState
               title="Sin citas próximas"
@@ -60,7 +69,7 @@ export function AgendaSummary({
             />
           ) : (
             <div className="space-y-2">
-              {sessions.slice(0, 6).map((session) => {
+              {sessions.map((session) => {
                 const volunteer = volunteers.get(session.volunteerId)
                 const patient = patientInfo.get(session.patientId)
                 return (
@@ -70,7 +79,7 @@ export function AgendaSummary({
                     title={
                       <span className="inline-flex items-center gap-1.5">
                         <PatientHealthSubcategoryDot subcategory={patient?.healthSubcategory} />
-                        {patient?.name ?? "Paciente desconocido"}
+                        {patient?.name ?? session.patientFullName ?? "Paciente desconocido"}
                       </span>
                     }
                     meta={[

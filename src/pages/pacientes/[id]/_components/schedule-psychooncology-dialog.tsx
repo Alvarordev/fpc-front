@@ -15,6 +15,7 @@ import { Modal } from "@/components/ds/modal"
 import { QuestionForm } from "@/components/ds/question-form"
 import { is, progress, type Group, type Values } from "@/components/ds/questions"
 import { isAvailabilitySlotInFuture } from "@/lib/calendar-helpers"
+import { toLocalDateTimeInput } from "@/lib/local-date"
 import { compact } from "../seguimientos/_components/ficha/answers"
 import { ENROLLMENT_RATING_OPTIONS } from "./enrollment-rating-options"
 
@@ -51,9 +52,7 @@ function slotLabel(slot: { date: string; startTime: string; endTime: string }) {
 }
 
 function toDateTimeLocal(iso: string) {
-  const date = new Date(iso)
-  const offset = date.getTimezoneOffset() * 60_000
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16)
+  return toLocalDateTimeInput(new Date(iso))
 }
 
 export function SchedulePsychooncologyDialog(props: SchedulePsychooncologyDialogProps) {

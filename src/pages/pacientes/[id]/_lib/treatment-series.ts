@@ -1,4 +1,5 @@
 import type { PatientTreatment } from "@/api/patients"
+import { compareDateValues } from "@/lib/local-date"
 
 const CLOSED_TREATMENT_SITUATIONS = new Set([
   "CULMINADO",
@@ -15,7 +16,7 @@ export type TreatmentSeries = {
 }
 
 function byNewest(a: PatientTreatment, b: PatientTreatment) {
-  return b.createdAt.localeCompare(a.createdAt)
+  return compareDateValues(b.createdAt, a.createdAt)
 }
 
 export function groupTreatmentSeries(

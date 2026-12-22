@@ -1,3 +1,4 @@
+import { compareDateValues } from "@/lib/local-date"
 import type { ReactNode } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Button, IconButton } from "@/components/ds/button"
@@ -58,7 +59,7 @@ export function MonthCalendar({
   const todayKey = toDateKey(new Date())
   const monthPrefix = `${year}-${String(monthIndex + 1).padStart(2, "0")}-`
   const byDate = new Map<string, CalendarEntry[]>()
-  for (const entry of [...entries].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+  for (const entry of [...entries].sort((a, b) => compareDateValues(a.startsAt, b.startsAt))) {
     const key = toDateKey(entry.startsAt)
     if (!key) continue
     byDate.set(key, [...(byDate.get(key) ?? []), entry])

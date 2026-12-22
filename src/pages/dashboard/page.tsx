@@ -51,6 +51,11 @@ export function DashboardPage() {
     ? (PERU_DEPARTMENTS.find((item) => item.value === filters.department)
         ?.label ?? filters.department)
     : null
+  const programProfileFailed =
+    indicators.productivity.isError ||
+    indicators.adherence.isError ||
+    indicators.abandonment.isError ||
+    indicators.management.isError
   const customRange = hasCustomRange(filters)
   const title = customRange
     ? `Del ${formatDay(filters.from)} al ${formatDay(filters.to)}`
@@ -113,12 +118,8 @@ export function DashboardPage() {
         <>
           <DashboardKpis
             enrollmentEvents={data.summary.enrollmentEvents}
-            populationCount={
-              indicators.demographics.data?.meta.populationCount ?? 0
-            }
-            enrolledBeforePeriod={
-              indicators.demographics.data?.meta.enrolledBeforePeriod ?? 0
-            }
+            populationCount={demographics?.meta.populationCount}
+            enrolledBeforePeriod={demographics?.meta.enrolledBeforePeriod}
             sessions={data.summary.sessions}
           />
           {indicators.programStatus.isError && (
@@ -222,6 +223,9 @@ export function DashboardPage() {
           </section>
         </>
       )}
+      {filters.department && indicators.demographics.isError && (
+        <IndicatorError message="No se pudo cargar el perfil demográfico." />
+      )}
       {demographics && (
         <ProfileDemographic
           data={demographics}
@@ -229,8 +233,8 @@ export function DashboardPage() {
         />
       )}
 
-      {indicators.management.isError && (
-        <IndicatorError message="No se pudieron cargar los indicadores de gestión." />
+      {programProfileFailed && (
+        <IndicatorError message="No se pudo cargar el perfil del programa." />
       )}
       {indicators.productivity.data &&
         indicators.adherence.data &&

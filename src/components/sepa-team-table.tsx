@@ -39,7 +39,7 @@ const columns: ColumnDef<Foundation, unknown>[] = [
   },
 ]
 
-export function SepaTeamTab() {
+export function SepaTeamTable() {
   const teamQuery = useQuery({
     queryKey: ["foundations"],
     queryFn: foundationsApi.list,

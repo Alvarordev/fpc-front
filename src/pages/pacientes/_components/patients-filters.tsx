@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
+import { useQuery } from "@tanstack/react-query"
 import { Search, SlidersHorizontal, X } from "lucide-react"
+import { healthCentersApi } from "@/api/health-centers"
 import type { PatientFacets } from "@/api/patients"
 import { Button } from "@/components/ds/button"
 import { FilterToggles } from "@/components/ds/filter-toggles"
 import { ChoiceGroup, Field, SelectField, TextInput } from "@/components/ds/form"
 import { SearchSelect } from "@/components/ds/search-select"
-import { DEPARTMENT_LABELS } from "@/pages/hospitales/_utils/departments"
+import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
+import { DEPARTMENT_LABELS } from "@/lib/peru-departments"
 import {
   ALL_FILTER,
   ageOptions,
@@ -15,6 +18,7 @@ import {
   followUpOptions,
   phaseChoices,
   subcategoryChoices,
+  withSelectedOption,
 } from "../_lib/patient-filter-options"
 import {
   EMPTY_PATIENT_FILTERS,
@@ -24,6 +28,12 @@ import {
   writePatientFilters,
   type PatientFilterState,
 } from "../_lib/patient-filters"
+
+function resolvedDiagnosisLabel(catalog: Parameters<typeof catalogLabel>[0], code: string | null) {
+  if (!code) return ""
+  const label = catalogLabel(catalog, code)
+  return label === code ? "Diagnóstico seleccionado" : label
+}
 
 export function PatientsFilters({ facets }: { facets: PatientFacets | undefined }) {
   const [params, setParams] = useSearchParams()
@@ -59,7 +69,9 @@ export function PatientsFilters({ facets }: { facets: PatientFacets | undefined 
   const counts = facets?.activity
   const panelCount = panelFilterCount(filters)
 
-  const diagnosisOptions = useMemo(
+  const { data: diagnosisCatalog = [] } = useCatalog("cancer_diagnosis", true)
+
+  const facetDiagnosisOptions = useMemo(
     () =>
       (facets?.diagnoses ?? [])
         .map((item) => ({ value: item.value, label: item.label }))
@@ -67,12 +79,32 @@ export function PatientsFilters({ facets }: { facets: PatientFacets | undefined 
     [facets?.diagnoses],
   )
 
-  const hospitalOptions = useMemo(
+  const facetHospitalOptions = useMemo(
     () =>
       (facets?.healthCenters ?? [])
         .map((item) => ({ value: item.id, label: item.name }))
         .sort((a, b) => a.label.localeCompare(b.label, "es")),
     [facets?.healthCenters],
+  )
+
+  const missingHospitalId =
+    filters.hospital && !facetHospitalOptions.some((option) => option.value === filters.hospital) ? filters.hospital : null
+  const missingHospital = useQuery({
+    queryKey: ["health-center", missingHospitalId],
+    queryFn: () => healthCentersApi.getById(missingHospitalId!),
+    enabled: Boolean(missingHospitalId),
+    staleTime: 5 * 60_000,
+  })
+
+  const diagnosisOptions = withSelectedOption(
+    facetDiagnosisOptions,
+    filters.diagnosis,
+    resolvedDiagnosisLabel(diagnosisCatalog, filters.diagnosis),
+  )
+  const hospitalOptions = withSelectedOption(
+    facetHospitalOptions,
+    filters.hospital,
+    missingHospital.data?.name ?? "Hospital seleccionado",
   )
 
   const departmentOptions = useMemo(
@@ -221,7 +253,7 @@ export function PatientsFilters({ facets }: { facets: PatientFacets | undefined 
             <button
               key={chip.id}
               type="button"
-              onClick={() => commit({ [chip.id]: chip.id === "search" ? "" : null })}
+              onClick={() => commit({ [chip.id]: null })}
               className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-zinc-700 ring-1 ring-zinc-200"
             >
               {chip.text}
