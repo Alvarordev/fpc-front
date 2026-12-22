@@ -1,4 +1,4 @@
-import { useCancelSession, useMarkNoShow } from "../_hooks/use-close-session"
+import { useMarkNoShow } from "../_hooks/use-close-session"
 import { useEffect, useCallback } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { ExternalLink } from "lucide-react"
@@ -38,18 +38,16 @@ const referralLabels: Record<ReferralType, string> = {
   NONE: "Ninguna",
 }
 
-type Outcome = "COMPLETED" | "NO_SHOW" | "CANCELLED"
+type Outcome = "COMPLETED" | "NO_SHOW"
 
 const OUTCOME_LABELS: Record<Outcome, string> = {
   COMPLETED: "Sí, asistió",
   NO_SHOW: "No se presentó",
-  CANCELLED: "Cancelar la sesión",
 }
 
 const SUBMIT_LABELS: Record<Outcome, string> = {
   COMPLETED: "Completar sesión",
   NO_SHOW: "Registrar inasistencia",
-  CANCELLED: "Cancelar sesión",
 }
 
 interface FormValues {
@@ -83,7 +81,10 @@ export function AgendaSessionResultSheet({
     if (!appointment) return getDefaults()
     try {
       const raw = sessionStorage.getItem(storageKey)
-      if (raw) return JSON.parse(raw) as FormValues
+      if (raw) {
+        const { outcome, ...draft } = JSON.parse(raw) as Omit<FormValues, "outcome"> & { outcome?: string }
+        return { ...draft, outcome: outcome === "NO_SHOW" ? "NO_SHOW" : "COMPLETED" }
+      }
     } catch {
       return getDefaults()
     }
@@ -140,7 +141,6 @@ export function AgendaSessionResultSheet({
     },
   })
 
-  const cancelMutation = useCancelSession(clearDraft)
   const noShowMutation = useMarkNoShow(clearDraft)
 
   function clearDraft() {
@@ -158,10 +158,9 @@ export function AgendaSessionResultSheet({
   async function onSubmit(values: FormValues) {
     if (!appointment) return
 
-    if (values.outcome !== "COMPLETED") {
-      const mutation = values.outcome === "NO_SHOW" ? noShowMutation : cancelMutation
+    if (values.outcome === "NO_SHOW") {
       try {
-        await mutation.mutateAsync(appointment.id)
+        await noShowMutation.mutateAsync(appointment.id)
       } catch {
         return
       }
@@ -180,7 +179,7 @@ export function AgendaSessionResultSheet({
     handleOpenChange(false)
   }
 
-  const isPending = completeMutation.isPending || cancelMutation.isPending || noShowMutation.isPending
+  const isPending = completeMutation.isPending || noShowMutation.isPending
   const timeDisplay = formatLocalTime(appointment?.scheduledAt)
 
   return (

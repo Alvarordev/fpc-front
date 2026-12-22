@@ -3731,6 +3731,8 @@ export interface components {
             createdAt: string;
         };
         UpdateAgentDto: {
+            /** Format: email */
+            email?: string;
             fullName?: string;
             phone?: string;
         };
@@ -3757,6 +3759,8 @@ export interface components {
             createdAt: string;
         };
         UpdateFoundationDto: {
+            /** Format: email */
+            email?: string;
             firstName?: string;
             lastName?: string;
             phone?: string;
@@ -10901,6 +10905,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description El seguimiento ya se completó o fue cancelado. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     HealthCentersController_findAll: {
@@ -14701,6 +14712,7 @@ export interface operations {
     RemindersController_all: {
         parameters: {
             query?: {
+                status?: "PENDING" | "DONE" | "DISMISSED";
                 patientId?: string;
             };
             header?: never;

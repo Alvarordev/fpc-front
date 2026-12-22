@@ -1,5 +1,4 @@
 import type { ColumnDef } from "@tanstack/react-table"
-import type { PatientDetailsResponse } from "@/api/patients"
 import type { PsychooncologyAppointment } from "@/api/psychooncology-appointments"
 import { Status } from "@/components/ds/badge"
 import { Button } from "@/components/ds/button"
@@ -9,14 +8,12 @@ import { appointmentStatus, canRegisterResult, sessionLabel } from "./agenda-sta
 
 interface VolunteerAgendaTableProps {
   appointments: PsychooncologyAppointment[]
-  patients: Map<string, PatientDetailsResponse>
   onSelectAppointment: (appointment: PsychooncologyAppointment) => void
   onRegister: (appointment: PsychooncologyAppointment) => void
 }
 
 export function VolunteerAgendaTable({
   appointments,
-  patients,
   onSelectAppointment,
   onRegister,
 }: VolunteerAgendaTableProps) {
@@ -25,13 +22,13 @@ export function VolunteerAgendaTable({
       id: "patient",
       header: "Paciente",
       accessorFn: (appointment) =>
-        patients.get(appointment.patientId)?.fullName ?? "Paciente desconocido",
+        appointment.patientFullName ?? "Paciente desconocido",
       cell: ({ row }) => {
         const appointment = row.original
         return (
           <div className="min-w-40">
             <p className="truncate text-sm font-medium text-zinc-900">
-              {patients.get(appointment.patientId)?.fullName ?? "Paciente desconocido"}
+              {appointment.patientFullName ?? "Paciente desconocido"}
             </p>
             {appointment.beneficiaryType === "COMPANION" && (
               <p className="truncate text-[13px] text-zinc-500">

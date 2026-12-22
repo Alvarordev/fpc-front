@@ -93,7 +93,7 @@ export default function AgentAgendaPage() {
   })
   const remindersQuery = useQuery({
     queryKey: ["agent-reminders", agentId],
-    queryFn: () => remindersApi.list(),
+    queryFn: () => remindersApi.list({ status: "PENDING" }),
     enabled: Boolean(agentId),
     staleTime: 30_000,
   })
@@ -224,10 +224,7 @@ export default function AgentAgendaPage() {
   })
 
   const followUps = followUpsQuery.data ?? []
-  const reminders = (remindersQuery.data ?? []).filter(
-    (reminder) =>
-      reminder.status === "PENDING" && reminder.assignedAgentId === agentId,
-  )
+  const reminders = remindersQuery.data ?? []
   const patientInfo = new Map<string, AgendaPatientInfo>(
     (patientsQuery.data?.data ?? []).map((patient) => [
       patient.id,

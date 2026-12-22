@@ -36,7 +36,6 @@ export function AgendaContent() {
 
   const {
     appointments,
-    patients,
     isLoading: loadingAgenda,
   } = useAgenda(volunteerId)
 
@@ -59,13 +58,11 @@ export function AgendaContent() {
       sortedAppointments.map((appointment) => ({
         id: appointment.id,
         patientId: appointment.patientId,
-        patientName:
-          patients.get(appointment.patientId)?.fullName ??
-          "Paciente desconocido",
+        patientName: appointment.patientFullName ?? "Paciente desconocido",
         startsAt: appointment.scheduledAt,
         appointment,
       })),
-    [patients, sortedAppointments],
+    [sortedAppointments],
   )
   const pendingCount = appointments.filter(
     (appointment) =>
@@ -83,7 +80,7 @@ export function AgendaContent() {
   ).length
 
   const activePatientName = resultAppointment
-    ? (patients.get(resultAppointment.patientId)?.fullName ??
+    ? (resultAppointment.patientFullName ??
       "Paciente desconocido")
     : ""
   const activePatientId = resultAppointment?.patientId ?? ""
@@ -166,7 +163,6 @@ export function AgendaContent() {
       ) : (
         <VolunteerAgendaTable
           appointments={sortedAppointments}
-          patients={patients}
           onSelectAppointment={setDetailAppointment}
           onRegister={openResult}
         />
@@ -178,7 +174,7 @@ export function AgendaContent() {
         appointment={detailAppointment}
         patientName={
           detailAppointment
-            ? (patients.get(detailAppointment.patientId)?.fullName ??
+            ? (detailAppointment.patientFullName ??
               "Paciente desconocido")
             : ""
         }

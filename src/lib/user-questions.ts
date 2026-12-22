@@ -30,13 +30,13 @@ export function userCreateGroups(): Group[] {
   ]
 }
 
-export function userEditGroups(): Group[] {
+export function userEditGroups(includeProfile = true): Group[] {
   return [
     {
       title: "Cuenta",
       questions: [{ id: "email", label: "Correo", type: "text", required: true, wide: true }],
     },
-    ...sharedProfileGroups(),
+    ...(includeProfile ? sharedProfileGroups() : []),
   ]
 }
 

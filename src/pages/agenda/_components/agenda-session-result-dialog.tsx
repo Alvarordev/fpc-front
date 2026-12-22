@@ -1,4 +1,4 @@
-import { useCancelSession, useMarkNoShow } from "../_hooks/use-close-session"
+import { useMarkNoShow } from "../_hooks/use-close-session"
 import { useEffect, useCallback } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { ExternalLink } from "lucide-react"
@@ -122,7 +122,6 @@ export function AgendaSessionResultDialog({
     },
   })
 
-  const cancelMutation = useCancelSession(clearDraft)
   const noShowMutation = useMarkNoShow(clearDraft)
 
   function clearDraft() {
@@ -151,17 +150,17 @@ export function AgendaSessionResultDialog({
     handleOpenChange(false)
   }
 
-  async function closeSession(mutation: typeof cancelMutation) {
+  async function markNoShow() {
     if (!appointment) return
     try {
-      await mutation.mutateAsync(appointment.id)
+      await noShowMutation.mutateAsync(appointment.id)
     } catch {
       return
     }
     handleOpenChange(false)
   }
 
-  const isPending = completeMutation.isPending || cancelMutation.isPending || noShowMutation.isPending
+  const isPending = completeMutation.isPending || noShowMutation.isPending
   const timeDisplay = formatLocalTime(appointment?.scheduledAt)
 
   return (
@@ -257,15 +256,7 @@ export function AgendaSessionResultDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => closeSession(cancelMutation)}
-              disabled={isPending}
-            >
-              Cancelar sesión
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => closeSession(noShowMutation)}
+              onClick={markNoShow}
               disabled={isPending}
             >
               No se presentó

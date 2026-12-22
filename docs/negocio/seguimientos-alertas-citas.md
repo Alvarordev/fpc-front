@@ -125,7 +125,7 @@ flowchart TD
 8. `complete` valida que exista el intento Contactado y que el reenrolamiento esté completo. (`follow-up-content.tsx` · `complete`)
 9. `buildCompletionPayload` arma un único payload con todo el borrador, la nota, el interlocutor, el intento CONTACTED y, si aplica, el reenrolamiento. Las validaciones del borrador (tiempos, duraciones, diagnóstico formal) fallan aquí, antes de enviar nada. (`SEG/_lib/commit-follow-up-drafts.ts` · `buildCompletionPayload`)
 10. `POST /follow-ups/{id}/complete` lo guarda en una sola transacción del backend, en este orden: detalles y datos sociales; correcciones de diagnóstico y luego diagnósticos nuevos; tratamientos (los que apuntan a un diagnóstico en borrador usan `diagnosisDraftId`); derivaciones y notas sociales; reporte de síntomas; resultado de la búsqueda diagnóstica; seguimiento no oncológico; seguro, SIS, antecedentes y direcciones; alerta; cita de psicooncología; siguiente seguimiento; recordatorios; reenrolamiento; estado COMPLETED con nota e interlocutor; intento CONTACTED. (`followUpsApi.complete`; `fpc-backend` · `FollowUpCompletionService`)
-11. Si un paso obligatorio falla, no se guarda nada y el borrador queda intacto para reintentar sin duplicar. (`fpc-backend` · `runInAmbientTransaction`)
+11. Si falla un paso obligatorio, se revierte la transacción y el borrador queda disponible para reintentar. Al completar desde dos pestañas, la transacción reserva la fila del seguimiento, rechaza el segundo cierre con un conflicto y el frontend refresca la ficha. (`fpc-backend` · `FollowUpCompletionService`)
 12. La cita de psicooncología y cada recordatorio son opcionales: si fallan se descartan solos y vuelven en `warnings`, que se muestran como avisos. (`follow-up-content.tsx` · `complete`; `fpc-backend` · `optionalStep`)
 13. Se limpia el store y se invalidan las consultas relacionadas. (`useFollowUpDraftStore` · `reset`; `follow-up-content.tsx` · `refreshAfterFollowUpUpdate`)
 
@@ -200,6 +200,8 @@ stateDiagram-v2
 5. El historial es una línea de tiempo. El usuario agrega comentarios con el título fijo "Avance de gestión". (`src/pages/alertas/_components/alert-history.tsx`; `use-alert-timeline.ts` · `useAddAlertEvent`)
 
 ### Citas médicas
+
+El calendario, la tabla y los conteos usan todas las páginas de `GET /medical-appointments`. La API ordena por fecha de cita, fecha de creación e ID para mantener el orden entre páginas. (`src/api/medical-appointments.ts` · `list`)
 
 1. La pantalla carga todas las citas sin filtros. (`src/pages/citas/_hooks/use-medical-appointments.ts` · `useMedicalAppointments`)
 2. Los filtros Todas, Con hoja de referencia y Sin hoja de referencia (con su conteo) filtran el calendario y la tabla. (`citas-page.tsx`)
