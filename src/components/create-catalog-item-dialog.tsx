@@ -7,6 +7,7 @@ import { FormModal } from "@/components/ds/form-modal"
 import { catalogQueryKey, catalogSelectItems } from "@/hooks/use-catalog"
 import { isReservedCatalogCode, slugifyCatalogCode } from "@/lib/catalog-code"
 import { CATALOG_PARENT_KIND, CATALOG_PARENT_LABEL, catalogItemGroups } from "@/lib/catalog-item-questions"
+import { DEFAULT_CATALOG_SORT_ORDER, resolveCatalogSortOrder } from "@/lib/catalog-sort-order"
 
 const PARENT_KIND_BY_KIND = CATALOG_PARENT_KIND
 const PARENT_LABEL = CATALOG_PARENT_LABEL
@@ -52,7 +53,7 @@ export function CreateCatalogItemDialog({ kind, parentCode: lockedParentCode, op
       title="Nuevo ítem de catálogo"
       description={`Se agrega a ${CATALOG_KIND_LABELS[kind]} y queda disponible en los formularios.`}
       groups={groups}
-      initial={{ label: "", code: "", sortOrder: "900", parent: lockedParentCode ?? "" }}
+      initial={{ label: "", code: "", sortOrder: String(DEFAULT_CATALOG_SORT_ORDER), parent: lockedParentCode ?? "" }}
       submitLabel="Guardar"
       pending={createMutation.isPending}
       footnote="Queda disponible en todos los formularios"
@@ -78,7 +79,7 @@ export function CreateCatalogItemDialog({ kind, parentCode: lockedParentCode, op
             kind,
             label: values.label!.trim(),
             code,
-            sortOrder: Number(values.sortOrder) || 900,
+            sortOrder: resolveCatalogSortOrder(values.sortOrder),
             ...(parentCode ? { parentCode } : {}),
           },
           {

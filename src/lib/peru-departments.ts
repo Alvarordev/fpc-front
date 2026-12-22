@@ -56,3 +56,10 @@ export function departmentLabelFromValue(
 ): string | null {
   return departmentFromValue(value)?.label ?? null
 }
+
+export const DEPARTMENTS: { value: string; label: string }[] =
+  PERU_DEPARTMENTS.map(({ value, label }) => ({ value, label }))
+
+export const DEPARTMENT_LABELS: Record<string, string> = Object.fromEntries(
+  DEPARTMENTS.map((department) => [department.value, department.label]),
+)

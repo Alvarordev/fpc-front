@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Check, ChevronDown, Loader2, Search, X } from "lucide-react"
 import { healthCentersApi } from "@/api/health-centers"
-import { DEPARTMENT_LABELS } from "@/pages/hospitales/_utils/departments"
+import { DEPARTMENT_LABELS } from "@/lib/peru-departments"
 import { careLevelLabel } from "@/lib/health-center-labels"
 import { cn } from "@/lib/utils"
 

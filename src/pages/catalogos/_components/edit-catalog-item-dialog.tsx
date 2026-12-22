@@ -7,6 +7,7 @@ import { FormModal } from "@/components/ds/form-modal"
 import type { Option, Values } from "@/components/ds/questions"
 import { catalogQueryKey } from "@/hooks/use-catalog"
 import { catalogItemEditGroups } from "@/lib/catalog-item-questions"
+import { resolveCatalogSortOrder } from "@/lib/catalog-sort-order"
 
 export function EditCatalogItemDialog({
   item,
@@ -25,7 +26,7 @@ export function EditCatalogItemDialog({
       if (!item) throw new Error("No hay un ítem para editar")
       return catalogsApi.update(item.id, {
         label: values.label?.trim() ?? "",
-        sortOrder: values.sortOrder ? Number(values.sortOrder) : 0,
+        sortOrder: resolveCatalogSortOrder(values.sortOrder),
         ...(parent ? { parentCode: values.parent } : {}),
       })
     },

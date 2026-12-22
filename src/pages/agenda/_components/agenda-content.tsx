@@ -1,3 +1,4 @@
+import { compareDateValues } from "@/lib/local-date"
 import { useMemo, useState } from "react"
 import { Loader2 } from "lucide-react"
 import type { PsychooncologyAppointment } from "@/api/psychooncology-appointments"
@@ -42,17 +43,16 @@ export function AgendaContent() {
   type ScheduledAppointment = PsychooncologyAppointment & {
     scheduledAt: string
   }
-  const scheduledAppointments = appointments.filter(
-    (appointment): appointment is ScheduledAppointment =>
-      appointment.scheduledAt !== null,
-  )
 
   const sortedAppointments = useMemo(
     () =>
-      [...scheduledAppointments].sort((a, b) =>
-        a.scheduledAt.localeCompare(b.scheduledAt),
-      ),
-    [scheduledAppointments],
+      appointments
+        .filter(
+          (appointment): appointment is ScheduledAppointment =>
+            appointment.scheduledAt !== null,
+        )
+        .sort((a, b) => compareDateValues(a.scheduledAt, b.scheduledAt)),
+    [appointments],
   )
   const events = useMemo<VolunteerAgendaEvent[]>(
     () =>
@@ -197,7 +197,6 @@ export function AgendaContent() {
           appointment={resultAppointment}
           patientName={activePatientName}
           patientId={activePatientId}
-          volunteerId={volunteerId}
         />
       ) : (
         <AgendaSessionResultDialog
@@ -206,7 +205,6 @@ export function AgendaContent() {
           appointment={resultAppointment}
           patientName={activePatientName}
           patientId={activePatientId}
-          volunteerId={volunteerId}
         />
       )}
     </div>

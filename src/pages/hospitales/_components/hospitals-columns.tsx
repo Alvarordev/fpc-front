@@ -2,7 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import type { HealthCenter } from "@/api/health-centers"
 import { Chip } from "@/components/ds/badge"
 import { careLevelLabel, institutionLabel } from "@/lib/health-center-labels"
-import { DEPARTMENT_LABELS } from "../_utils/departments"
+import { DEPARTMENT_LABELS } from "@/lib/peru-departments"
 
 export function hospitalColumns(): ColumnDef<HealthCenter, unknown>[] {
   return [

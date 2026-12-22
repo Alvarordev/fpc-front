@@ -129,8 +129,14 @@ export async function openKnowledgeDocument(
   const blob = await knowledgeApi.content(id)
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement("a")
-  anchor.href = page ? `${url}#page=${page}` : url
-  anchor.download = fileName
+  if (page) {
+    anchor.href = `${url}#page=${page}`
+    anchor.target = "_blank"
+    anchor.rel = "noopener"
+  } else {
+    anchor.href = url
+    anchor.download = fileName
+  }
   anchor.click()
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
