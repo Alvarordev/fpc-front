@@ -47,10 +47,6 @@ export const actions: Record<string, string> = {
   ENROLL: "Enrolamiento",
   REFERRAL: "Agregar ingreso",
 }
-export const limaNow = () =>
-  new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 16)
-export const stamp = (s: string) =>
-  s ? new Date(s + ":00-05:00").toISOString() : undefined
 export function display(s?: string | null) {
   if (!s) return "—"
   if (s.length === 10) return s.split("-").reverse().join("/")

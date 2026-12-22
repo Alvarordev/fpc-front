@@ -18,6 +18,7 @@ import { SocialTab } from "./social-tab"
 import { TratamientosTab } from "./tratamientos-tab"
 import { SHEET_TABS, type SheetTabId } from "./sheet-tabs"
 import type { SheetTabProps } from "./sheet-types"
+import { compareDateValues } from "@/lib/local-date"
 
 
 
@@ -47,7 +48,7 @@ export function ClinicalSheet({ patientId, followUpId = "", drafts, onDraftsChan
   const primaryCareQuestions = !latest || (latest.currentlyAttendingConsultations === false && latest.currentlyReceivingTreatment === false)
   const current = status.data
   const locked = patient.details?.healthPhase === "CANCER_DIAGNOSIS" && !current && !drafts.diagnosticStatus
-  const enrollmentReport = patient.symptomReports.filter((r) => r.enrollmentId !== null).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+  const enrollmentReport = patient.symptomReports.filter((r) => r.enrollmentId !== null).sort((a, b) => compareDateValues(b.createdAt, a.createdAt))[0]
   const tabProps = { drafts, onDraftsChange }
 
   const panels: Record<SheetTabId, React.ReactNode> = {

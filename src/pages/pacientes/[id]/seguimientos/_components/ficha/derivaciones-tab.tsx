@@ -16,6 +16,7 @@ import { usePatientSocialReferrals } from "../../../_hooks/use-patient-records"
 import { formatDate } from "../../../_lib/ficha-format"
 import type { SocialReferralDraft, SocialReferralUpdateDraft } from "../clinical-drafts"
 import type { SheetTabProps } from "./sheet-types"
+import { compareDateValues } from "@/lib/local-date"
 
 
 const TYPES: { type: SocialReferralType; title: string; description: string; outcomeKind: CatalogKind }[] = [
@@ -99,7 +100,7 @@ export function DerivacionesTab({ drafts, onDraftsChange, patientId, insuranceTy
     if (referral) setModal({ kind: "outcome", referral, draft: updates.find((u) => u.referralId === key) })
   }
 
-  const sorted = [...referrals].sort((a, b) => b.openedAt.localeCompare(a.openedAt))
+  const sorted = [...referrals].sort((a, b) => compareDateValues(b.openedAt, a.openedAt))
 
   return (
     <>

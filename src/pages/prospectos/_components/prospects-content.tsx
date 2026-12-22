@@ -11,7 +11,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import { prospectsApi, type Filters, type NewProspect } from "@/api/prospects"
-import { display, stamp, reasons, statuses } from "./labels"
+import { localDateTimeToIso } from "@/lib/local-date"
+import { display, reasons, statuses } from "./labels"
 import { Choice, Field, OriginFields, Status } from "./fields"
 import { useAgentNames } from "./use-agent-names"
 import { ProspectFile } from "./prospect-file"
@@ -53,7 +54,7 @@ function Create({ close }: { close: () => void }) {
               entryDate: input.entryDate,
               source: input.source,
               notes: input.notes,
-              scheduledAt: stamp(input.scheduledAt),
+              scheduledAt: localDateTimeToIso(input.scheduledAt),
               agentId: input.agentId || undefined,
             }
             save.mutate(body)
@@ -106,6 +107,8 @@ export function ProspectsContent() {
   return id ? <ProspectFile key={id} id={id} /> : <ProspectList />
 }
 
+const PROSPECTS_PAGE_SIZE = 30
+
 export function ProspectList({ pending }: { pending?: "mine" | "all" }) {
   const [filters, setFilters] = useState<Filters>({ pending })
   const [resetKey, setResetKey] = useState(0)
@@ -113,7 +116,7 @@ export function ProspectList({ pending }: { pending?: "mine" | "all" }) {
   const agents = useAgentNames()
   const { data, error, isPending, refetch, dataUpdatedAt } = useQuery({
     queryKey: ["prospects", "list", filters],
-    queryFn: () => prospectsApi.list(filters),
+    queryFn: () => prospectsApi.list({ ...filters, offset: filters.offset ?? 0 }),
   })
   const offset = filters.offset ?? 0
   const total = data?.total ?? 0
@@ -295,18 +298,18 @@ export function ProspectList({ pending }: { pending?: "mine" | "all" }) {
           </p>
         )
       )}
-      {(offset > 0 || total > 30) && (
+      {(offset > 0 || total > PROSPECTS_PAGE_SIZE) && (
         <div className="flex items-center justify-end gap-3">
           <Button
             disabled={!offset}
-            onClick={() => setFilters({ ...filters, offset: offset - 30 })}
+            onClick={() => setFilters({ ...filters, offset: offset - PROSPECTS_PAGE_SIZE })}
           >
             Anterior
           </Button>
-          {offset + 1}–{Math.min(offset + 30, total)} de {total}
+          {offset + 1}–{Math.min(offset + PROSPECTS_PAGE_SIZE, total)} de {total}
           <Button
-            disabled={offset + 30 >= total}
-            onClick={() => setFilters({ ...filters, offset: offset + 30 })}
+            disabled={offset + PROSPECTS_PAGE_SIZE >= total}
+            onClick={() => setFilters({ ...filters, offset: offset + PROSPECTS_PAGE_SIZE })}
           >
             Siguiente
           </Button>

@@ -1,3 +1,4 @@
+import { localDateTimeToIso } from "@/lib/local-date"
 import type { CompleteFollowUpInput, CreateFollowUpAttemptInput, CreateReenrollmentInput, FollowUp } from "@/api/follow-ups"
 import type { CreatePatientTreatmentInput, PatientDetailsInput, UpdatePatientDiagnosisInput } from "@/api/patients"
 import { toDurationInput } from "@/types/duration"
@@ -301,7 +302,7 @@ export function buildCompletionPayload({ followUp, drafts, nextFollowUpAgentId, 
       healthCenterId: alertDraft.healthCenterId,
       followUpId,
       subjectPatientId: followUp.subjectPatientId,
-      interlocutorId: followUp.interlocutorId,
+      interlocutorId: interlocutorId ?? followUp.interlocutorId,
       title: alertDraft.title,
       description: alertDraft.description,
       severity: alertDraft.severity,
@@ -314,11 +315,11 @@ export function buildCompletionPayload({ followUp, drafts, nextFollowUpAgentId, 
   if (nextFollowUpDraft && nextFollowUpAgentId)
     payload.nextFollowUp = {
       subjectPatientId: followUp.subjectPatientId,
-      interlocutorId: followUp.interlocutorId,
+      interlocutorId: interlocutorId ?? followUp.interlocutorId,
       agentId: nextFollowUpAgentId,
       type: nextFollowUpDraft.type,
       purpose: nextFollowUpDraft.purpose,
-      scheduledAt: `${nextFollowUpDraft.date}T${nextFollowUpDraft.time}:00`,
+      scheduledAt: localDateTimeToIso(`${nextFollowUpDraft.date}T${nextFollowUpDraft.time}`),
       notes: nextFollowUpDraft.notes || undefined,
     }
 

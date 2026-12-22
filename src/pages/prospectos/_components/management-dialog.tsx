@@ -15,7 +15,8 @@ import {
   type Prospect,
   type Referral,
 } from "@/api/prospects"
-import { actions, channels, outcomes, reasons, stamp, limaNow } from "./labels"
+import { localDateTimeToIso, toLocalDateTimeInput } from "@/lib/local-date"
+import { actions, channels, outcomes, reasons } from "./labels"
 import { Choice, Field, Note, OriginFields } from "./fields"
 import { useAgentNames } from "./use-agent-names"
 
@@ -54,7 +55,7 @@ function Communication({ p, r }: { p: Prospect; r: Referral }) {
   const [direction, setDirection] = useState(inbound ? "INBOUND" : "OUTBOUND")
   const [outcome, setOutcome] = useState("")
   const [channel, setChannel] = useState("CALL")
-  const [contact, setContact] = useState(r.contact_id ?? p.contacts[0].id)
+  const [contact, setContact] = useState(r.contact_id ?? p.contacts[0]?.id ?? "")
   return (
     <>
       <Guide />
@@ -95,8 +96,8 @@ function Communication({ p, r }: { p: Prospect; r: Referral }) {
         label="Fecha y hora de Lima"
         name="occurredAt"
         required
-        defaultValue={limaNow()}
-        max={limaNow()}
+        defaultValue={toLocalDateTimeInput()}
+        max={toLocalDateTimeInput()}
       />
       <Note label="Información de la comunicación" name="notes" required />
       <Note
@@ -161,10 +162,11 @@ export function ManagementDialog({
   const [reason, setReason] = useState("")
   const [agent, setAgent] = useState(p.agent_id ?? "")
   const contact = p.contacts.find((c) => c.id === editId)
+  const missingContact = op === "INTERACTION" && p.contacts.length === 0
   const save = useMutation({
     mutationFn: async (form: FormData) => {
       const data = Object.fromEntries(form) as Record<string, string>
-      const scheduledAt = stamp(data.scheduledAt)
+      const scheduledAt = localDateTimeToIso(data.scheduledAt)
       if (op === "REFERRAL")
         return prospectsApi.add(p.id, {
           version: p.version,
@@ -179,7 +181,7 @@ export function ManagementDialog({
         version: p.version,
         referralId: r.id,
         scheduledAt,
-        occurredAt: stamp(data.occurredAt),
+        occurredAt: localDateTimeToIso(data.occurredAt),
         prospectContactId: editId ?? data.prospectContactId,
       }
       return prospectsApi.act(p.id, action)
@@ -233,9 +235,7 @@ export function ManagementDialog({
                 required={!r.scheduled_at}
                 defaultValue={
                   r.scheduled_at
-                    ? new Date(Date.parse(r.scheduled_at) - 18000000)
-                        .toISOString()
-                        .slice(0, 16)
+                    ? toLocalDateTimeInput(new Date(r.scheduled_at))
                     : ""
                 }
               />
@@ -297,6 +297,12 @@ export function ManagementDialog({
           {(op === "REOPEN" || op === "CANCEL") && (
             <Note name="notes" label="Motivo" required />
           )}
+          {missingContact && (
+            <p role="alert" className="text-red-700">
+              Este prospecto no tiene personas de contacto. Agrega un contacto
+              antes de registrar una comunicación.
+            </p>
+          )}
           {save.error && (
             <p role="alert" className="text-red-700">
               {save.error.message}
@@ -308,7 +314,7 @@ export function ManagementDialog({
             </Button>
             <Button
               variant={op === "CANCEL" ? "brand" : "dark"}
-              disabled={save.isPending}
+              disabled={save.isPending || missingContact}
               type="submit"
             >
               {save.isPending

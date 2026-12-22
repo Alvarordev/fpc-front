@@ -7,7 +7,7 @@ import { FormModal } from "@/components/ds/form-modal"
 import { is, type Group, type Values } from "@/components/ds/questions"
 import { RecordSection } from "@/components/ds/record-section"
 import type { CreatePatientAddressInput, PatientAddress } from "@/api/patients"
-import { DEPARTMENTS } from "@/pages/hospitales/_utils/departments"
+import { DEPARTMENTS } from "@/lib/peru-departments"
 import {
   CATALOG_OTHER_CODE,
   HOUSING_LODGING_CODE,

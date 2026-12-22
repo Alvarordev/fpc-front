@@ -9,6 +9,7 @@ import type { PatientHealthBackgroundAssessment } from "@/api/patients"
 import type { HealthBackgroundAssessmentDraft } from "../clinical-drafts"
 import { compact, fromBool, text, toBool, useAnswers } from "./answers"
 import type { SheetTabProps } from "./sheet-types"
+import { compareDateValues } from "@/lib/local-date"
 
 
 type Draft = HealthBackgroundAssessmentDraft
@@ -98,7 +99,7 @@ type Props = SheetTabProps & { assessments: PatientHealthBackgroundAssessment[] 
 
 export function AntecedentesTab({ drafts, onDraftsChange, assessments }: Props) {
   const [adding, setAdding] = useState<ListKey | null>(null)
-  const latest = [...assessments].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+  const latest = [...assessments].sort((a, b) => compareDateValues(b.createdAt, a.createdAt))[0]
   const draft = drafts.healthBackground
 
   function update(patch: Partial<Draft>) {

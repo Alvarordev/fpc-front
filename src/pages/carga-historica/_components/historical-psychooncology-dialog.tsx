@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { toLocalDateKey } from "@/lib/local-date"
 import { Field, SelectField } from "./historical-form-fields"
 import {
   APPOINTMENT_STATUS_OPTIONS,
@@ -190,6 +191,8 @@ function HistoricalPsychooncologyForm({
     mutationFn: async () => {
       if (!scheduledOn)
         throw new Error("Indica la fecha en que se programó la sesión")
+      if (scheduledOn > toLocalDateKey() || completedOn > toLocalDateKey())
+        throw new Error("La fecha no puede ser futura")
       const parsedSessionNumber = Number(sessionNumber)
       if (!Number.isInteger(parsedSessionNumber) || parsedSessionNumber < 1)
         throw new Error("El número de sesión debe ser un entero positivo")
@@ -290,6 +293,7 @@ function HistoricalPsychooncologyForm({
             <Input
               type="date"
               value={scheduledOn}
+              max={toLocalDateKey()}
               onChange={(event) => setScheduledOn(event.target.value)}
               className="bg-card border"
             />
@@ -298,6 +302,7 @@ function HistoricalPsychooncologyForm({
             <Input
               type="date"
               value={completedOn}
+              max={toLocalDateKey()}
               onChange={(event) => setCompletedOn(event.target.value)}
               className="bg-card border"
             />

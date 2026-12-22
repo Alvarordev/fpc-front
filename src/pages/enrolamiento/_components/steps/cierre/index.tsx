@@ -63,7 +63,12 @@ export function Step8Cierre({ historical = false, embedded = false }: { historic
       const current = state.draft
       const meta = current.enrollmentMetadata
       const agentId = isAgent ? agents.find((agent) => agent.userId === user?.id)?.id : meta.assignedAgentId
-      if (!agentId) throw new Error("Seleccione un agente responsable antes de finalizar")
+      if (!agentId)
+        throw new Error(
+          isAgent
+            ? "Tu usuario no tiene un perfil de agente. Pide a un administrador que lo cree antes de finalizar."
+            : "Seleccione un agente responsable antes de finalizar",
+        )
       if (
         (meta.affiliationType === "FAMILY" || meta.hasCaregiver === true) &&
         (!current.companion.fullName.trim() || !current.companion.primaryPhone.trim() || !current.companion.relationship?.trim())
@@ -84,7 +89,7 @@ export function Step8Cierre({ historical = false, embedded = false }: { historic
             historicalEnrollmentDate: current.historicalEnrollmentDate,
           }),
         )
-        setHistoricalResult(result.patientId, result.followUpId)
+        setHistoricalResult(result.patientId)
         await registerUnlinked(result.patientId, current)
         return result
       }
@@ -101,9 +106,13 @@ export function Step8Cierre({ historical = false, embedded = false }: { historic
         queryClient.invalidateQueries({ queryKey: ["prospects"] }),
         ...(patientId ? [queryClient.invalidateQueries({ queryKey: ["patient-profile", patientId] })] : []),
       ])
-      completeEnrollment()
       toast.success(historical ? "Enrolamiento histórico guardado" : "Paciente enrolado correctamente")
-      if (historical && result && "patientId" in result) navigate(`/carga-historica/pacientes/${result.patientId}`)
+      if (historical && result && "patientId" in result) {
+        navigate(`/carga-historica/pacientes/${result.patientId}`)
+        resetEnrollment()
+        return
+      }
+      completeEnrollment()
     },
     onError: (err: Error) => {
       toast.error("Error al enrolar", { description: err.message })

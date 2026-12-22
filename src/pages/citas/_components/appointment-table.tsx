@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { MedicalAppointment } from "@/api/medical-appointments";
 import type { CatalogItem } from "@/api/catalogs";
+import { formatAppointmentTimeRange } from "@/lib/calendar-helpers";
 import { catalogLabel, useCatalog } from "@/hooks/use-catalog";
 import { formatDate } from "@/pages/pacientes/[id]/_lib/ficha-format";
 
@@ -19,23 +20,6 @@ interface AppointmentTableProps {
   appointments: MedicalAppointment[];
   onEditAppointment?: (appt: MedicalAppointment) => void;
 }
-
-const formatTimeRange = (timeStr?: string | null) => {
-  if (!timeStr) return null;
-  const parts = timeStr.split(":");
-  const h = parseInt(parts[0], 10);
-  const m = parseInt(parts[1], 10);
-  if (isNaN(h) || isNaN(m)) return timeStr;
-
-  const startTotalMinutes = h * 60 + m;
-  const endTotalMinutes = startTotalMinutes + 30;
-  const endH = Math.floor(endTotalMinutes / 60) % 24;
-  const endM = endTotalMinutes % 60;
-
-  const fmtStart = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-  const fmtEnd = `${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`;
-  return `${fmtStart} - ${fmtEnd}`;
-};
 
 function specialtyLabel(
   items: CatalogItem[],
@@ -75,7 +59,7 @@ export function AppointmentTable({
   });
 
   const handleCopyDetails = (appt: MedicalAppointment) => {
-    const timeText = formatTimeRange(appt.appointmentTime) || "Por confirmar";
+    const timeText = formatAppointmentTimeRange(appt.appointmentTime) || "Por confirmar";
     const text = `📋 *Recordatorio de Cita Médica - FPC*\n\n👤 *Paciente:* ${appt.patientFullName || "N/A"}\n🪪 *DNI:* ${appt.patientDni || "N/A"}\n🏥 *Hospital:* ${appt.healthCenterName || "N/A"}\n🩺 *Especialidad:* ${specialtyLabel(specialtyItems, appt.specialty)}\n📅 *Fecha:* ${formatDate(appt.appointmentDate) ?? "Por confirmar"}\n⏰ *Horario (30 min):* ${timeText}\n📄 *Hoja Referencia:* ${appt.hasReferralSheet ? "Sí cuenta" : "Pendiente"}`;
     navigator.clipboard.writeText(text);
     setCopiedId(appt.id);
@@ -131,7 +115,7 @@ export function AppointmentTable({
                 </tr>
               ) : (
                 filteredAppointments.map((appt) => {
-                  const timeRange = formatTimeRange(appt.appointmentTime);
+                  const timeRange = formatAppointmentTimeRange(appt.appointmentTime);
                   const displayDate = appt.appointmentDate || "Por confirmar";
 
                   return (

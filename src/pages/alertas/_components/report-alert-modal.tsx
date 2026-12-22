@@ -8,6 +8,7 @@ import { QuestionForm } from "@/components/ds/question-form"
 import { progress, type Values } from "@/components/ds/questions"
 import { SearchSelect } from "@/components/ds/search-select"
 import { alertGroups } from "@/lib/alert-questions"
+import { alertTextError } from "@/lib/alert-rules"
 import { usePatients } from "@/pages/pacientes/_hooks/use-patients"
 import { useCreateAlert } from "../_hooks/use-alerts"
 
@@ -34,8 +35,8 @@ function ReportAlertForm({ onClose }: { onClose: () => void }) {
     if (missing > 0 || !patientId) return
     const title = (values.title ?? "").trim()
     const description = (values.description ?? "").trim()
-    if (title.length < 3) return toast.error("Escribe un título más claro")
-    if (description.length < 5) return toast.error("Detalla un poco más el problema")
+    const textError = alertTextError(title, description)
+    if (textError) return toast.error(textError)
     try {
       await createAlert.mutateAsync({
         subjectPatientId: patientId,

@@ -13,9 +13,11 @@ import { QuestionForm } from "@/components/ds/question-form"
 import { is, progress, type Group, type Values } from "@/components/ds/questions"
 import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
 import { alertGroups } from "@/lib/alert-questions"
+import { alertTextError } from "@/lib/alert-rules"
 import { isAvailabilitySlotInFuture } from "@/lib/calendar-helpers"
 import { followUpPurposeLabels, followUpTypeLabels } from "@/lib/follow-up-labels"
-import { getLocalDateValue, type ScheduleFollowUpFormValues } from "../../_components/schedule-follow-up-schema"
+import { toLocalDateKey } from "@/lib/local-date"
+import type { ScheduleFollowUpFormValues } from "../../_components/schedule-follow-up-schema"
 import { compact, text } from "./ficha/answers"
 import type { DerivedAction } from "./follow-up-actions"
 import { useFollowUpDraftStore } from "../_store/follow-up-draft-store"
@@ -94,8 +96,8 @@ export function DerivedActionModal(props: Props) {
         footnote={FOOTNOTE}
         onClose={onClose}
         onSubmit={(v) => {
-          if ((v.title ?? "").trim().length < 3) return toast.error("Escribe un título más claro")
-          if ((v.description ?? "").trim().length < 5) return toast.error("Detalla un poco más el problema")
+          const textError = alertTextError(v.title, v.description)
+          if (textError) return toast.error(textError)
           store.setAlert({ healthCenterId: v.healthCenterId!, category: v.category!, severity: v.severity as "HIGH" | "MEDIUM" | "LOW", title: v.title!.trim(), description: v.description!.trim(), patientContext: v.patientContext?.trim() || undefined })
           onClose()
         }}
@@ -116,7 +118,8 @@ export function DerivedActionModal(props: Props) {
         footnote={FOOTNOTE}
         onClose={onClose}
         onSubmit={(v) => {
-          if (v.date! < getLocalDateValue()) return toast.error("Elige una fecha de hoy en adelante")
+          if (v.date! < toLocalDateKey()) return toast.error("Elige una fecha de hoy en adelante")
+          if (new Date(`${v.date}T${v.time}`).getTime() <= Date.now()) return toast.error("Elige una fecha y hora futuras")
           store.setNextFollowUp({ date: v.date!, time: v.time!, type: v.type as ScheduleFollowUpFormValues["type"], purpose: v.purpose as ScheduleFollowUpFormValues["purpose"], notes: text(v.notes), agentId: v.agentId ?? undefined })
           onClose()
         }}

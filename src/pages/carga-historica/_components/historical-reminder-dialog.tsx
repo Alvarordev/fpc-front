@@ -32,6 +32,7 @@ import {
 } from "@/components/medical-appointment-fields-utils"
 import { useCatalog } from "@/hooks/use-catalog"
 import { cn } from "@/lib/utils"
+import { toLocalDateKey } from "@/lib/local-date"
 import { Field, SelectField } from "./historical-form-fields"
 import {
   APPOINTMENT_STATUS_OPTIONS,
@@ -293,6 +294,8 @@ function HistoricalReminderForm({
     mutationFn: async () => {
       if (!dueOn && !completedOn)
         throw new Error("Indica la fecha prevista o la fecha de realización")
+      if (dueOn > toLocalDateKey() || completedOn > toLocalDateKey())
+        throw new Error("La fecha no puede ser futura")
       if (!assignedAgentId) throw new Error("Selecciona el agente asignado")
       if (isMedical && !specialty)
         throw new Error("Indica la especialidad de la cita médica")
@@ -403,6 +406,7 @@ function HistoricalReminderForm({
             <Input
               type="date"
               value={dueOn}
+              max={toLocalDateKey()}
               onChange={(event) => setDueOn(event.target.value)}
               className="bg-card border"
             />
@@ -411,6 +415,7 @@ function HistoricalReminderForm({
             <Input
               type="date"
               value={completedOn}
+              max={toLocalDateKey()}
               onChange={(event) => setCompletedOn(event.target.value)}
               className="bg-card border"
             />

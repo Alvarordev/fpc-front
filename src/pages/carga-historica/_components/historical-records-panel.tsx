@@ -99,13 +99,7 @@ function editTargetForEvent(event: PatientTimelineEvent): DialogTarget | null {
   return null
 }
 
-export function HistoricalRecordsPanel({
-  patientId,
-  enrollmentFollowUpId,
-}: {
-  patientId: string
-  enrollmentFollowUpId?: string | null
-}) {
+export function HistoricalRecordsPanel({ patientId }: { patientId: string }) {
   const navigate = useNavigate()
   const resetEnrollment = useHistoricalEnrollmentStore((state) => state.resetEnrollment)
   const [dialog, setDialog] = useState<{
@@ -185,8 +179,7 @@ export function HistoricalRecordsPanel({
         label: `${optionLabel(FOLLOW_UP_PURPOSE_OPTIONS, event.purpose)} · ${formatHistoricalDate(event.occurredAt)}`,
       })),
   ]
-  const defaultFollowUpId =
-    enrollmentFollowUpId ?? followUpItems[0]?.value ?? undefined
+  const defaultFollowUpId = followUpItems[0]?.value ?? undefined
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 md:px-6">
