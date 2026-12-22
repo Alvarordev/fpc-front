@@ -2,13 +2,14 @@ import { useState } from "react"
 import { MessageSquarePlus } from "lucide-react"
 import { Button } from "@/components/ds/button"
 import { useAuthStore } from "@/store/auth-store"
+import { canAccess } from "@/lib/permissions"
 import { CreateTicketModal } from "@/pages/tickets/_components/create-ticket-modal"
 import { useSupportTickets } from "@/pages/tickets/_hooks/use-support-tickets"
 
 export function SupportButton() {
   const role = useAuthStore((s) => s.user?.role)
   const [open, setOpen] = useState(false)
-  const canReport = role === "ADMIN" || role === "FOUNDATION" || role === "AGENT"
+  const canReport = canAccess(role, "soporte")
   const { data: tickets = [] } = useSupportTickets(canReport)
   const hasUpdates = tickets.some((t) => t.hasUpdates)
 

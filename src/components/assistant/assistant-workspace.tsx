@@ -1,5 +1,6 @@
 import { useRef, useState } from "react"
 import { useAuthStore } from "@/store/auth-store"
+import { canAccess } from "@/lib/permissions"
 import { AssistantContext, useAssistantContext } from "./assistant-context"
 import { AssistantPanel } from "./assistant-panel"
 import { useAssistant } from "./use-assistant"
@@ -12,7 +13,7 @@ export function AssistantWorkspace({
   children: React.ReactNode
 }) {
   const user = useAuthStore((state) => state.user)
-  if (!user || !["ADMIN", "FOUNDATION", "AGENT"].includes(user.role))
+  if (!user || !canAccess(user.role, "asistente"))
     return <>{children}</>
   return (
     <AuthorizedWorkspace
