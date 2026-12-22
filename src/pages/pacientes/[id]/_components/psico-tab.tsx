@@ -174,7 +174,7 @@ export function PsicoTab({ pacienteId, patientName }: PsicoTabProps) {
   const appointmentsQuery = useQuery({
     queryKey: ["psychooncology-appointments", pacienteId],
     queryFn: () =>
-      psychooncologyAppointmentsApi.list({ patientId: pacienteId }),
+      psychooncologyAppointmentsApi.listAll({ patientId: pacienteId }),
   })
   const volunteersQuery = useQuery({
     queryKey: ["volunteers"],

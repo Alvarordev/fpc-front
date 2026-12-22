@@ -79,7 +79,7 @@ export function VolunteerPatientsContent() {
   } = useQuery({
     queryKey: ["volunteerAppointments", volunteerId],
     queryFn: () =>
-      psychooncologyAppointmentsApi.list({ volunteerId: volunteerId! }),
+      psychooncologyAppointmentsApi.listAll({ volunteerId: volunteerId! }),
     enabled: Boolean(volunteerId),
   });
 

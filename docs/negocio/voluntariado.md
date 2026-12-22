@@ -74,7 +74,7 @@ El backend permite al voluntario gestionar su propia disponibilidad. Los endpoin
 Endpoints: `GET/POST /volunteers/{volunteerId}/availability`, `DELETE /volunteers/{volunteerId}/availability/{id}`, `POST /volunteers/{volunteerId}/availability/recurring`, `DELETE /volunteers/{volunteerId}/availability/recurrences/{recurrenceId}` (todos en `src/api/volunteers.ts` · `volunteersApi`).
 
 ### Agenda del agente (home)
-Limitación: las sesiones de psicooncología de la agenda salen de `GET /psychooncology-appointments`, que en el backend no acepta `limit`/`offset` ni devuelve `total`; no se pagina.
+Paginación: `GET /psychooncology-appointments` devuelve `{ data, total }` en páginas de hasta 100 (`limit`/`offset`). La agenda del agente pide solo las 6 próximas desde ahora (`from`, ordenadas de la más cercana) y muestra "Próximas N de T citas" si hay más; la agenda del voluntario, "Mis Pacientes", la ficha y la carga histórica cargan todas las páginas (`psychooncologyAppointmentsApi.listAll`). Cada sesión trae `patientFullName`, que el resumen usa si el paciente no está entre los cargados.
 
 1. El agente se resuelve buscando en `GET /agents` el que tiene su `userId`. Sin agente se muestra un error explicando que falta el perfil. (`src/pages/agente-agenda/page.tsx` · `AgentAgendaPage`)
 2. Carga seguimientos `SCHEDULED` y `OVERDUE`, recordatorios `PENDING` asignados a él, sesiones `SCHEDULED`, voluntarios y pacientes en etapa de cuidado.

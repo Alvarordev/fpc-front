@@ -164,7 +164,7 @@ flowchart LR
 - Registrar comunicación: es sólo entrante si el prospecto es "no llamar" o la gestión está `NOT_ENROLLED`. "Orientación" exige orientación brindada. "Volver a llamar" exige fecha de próxima llamada. (`pages/prospectos/_components/management-dialog.tsx`)
 - Las fechas de agenda se capturan en hora de Lima y se muestran en `America/Lima`. La fecha de una comunicación no puede ser futura. (`pages/prospectos/_components/labels.ts`, `pages/prospectos/_components/labels.test.ts`)
 - Cada escritura envía `version` del prospecto como control de concurrencia. Si otro usuario lo cambió, el backend rechaza y el diálogo muestra el error. (`pages/prospectos/_components/management-dialog.tsx`)
-- Listado: páginas de 30. Se resalta la próxima llamada vencida. Los filtros de estado no incluyen "Ya enrolado". (`pages/prospectos/_components/prospects-content.tsx`)
+- Listado: páginas de 30 (`limit` y `offset` en `GET /prospects`; el backend acepta hasta 100). Se resalta la próxima llamada vencida. Los filtros de estado no incluyen "Ya enrolado". (`pages/prospectos/_components/prospects-content.tsx`)
 - Alta: nombre (255) y celular (25) obligatorios. El punto de ingreso es texto libre con sugerencias. (`pages/prospectos/_components/prospects-content.tsx`, `pages/prospectos/_components/fields.tsx`)
 
 ### Carga histórica

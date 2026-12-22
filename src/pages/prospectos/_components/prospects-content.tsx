@@ -116,7 +116,7 @@ export function ProspectList({ pending }: { pending?: "mine" | "all" }) {
   const agents = useAgentNames()
   const { data, error, isPending, refetch, dataUpdatedAt } = useQuery({
     queryKey: ["prospects", "list", filters],
-    queryFn: () => prospectsApi.list({ ...filters, offset: filters.offset ?? 0 }),
+    queryFn: () => prospectsApi.list({ ...filters, offset: filters.offset ?? 0, limit: PROSPECTS_PAGE_SIZE }),
   })
   const offset = filters.offset ?? 0
   const total = data?.total ?? 0

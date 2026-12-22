@@ -65,7 +65,7 @@ export function HistoricalPsychooncologyDialog({
   const isEditing = Boolean(appointmentId)
   const appointmentsQuery = useQuery({
     queryKey: ["psychooncology-appointments", patientId],
-    queryFn: () => psychooncologyAppointmentsApi.list({ patientId }),
+    queryFn: () => psychooncologyAppointmentsApi.listAll({ patientId }),
     enabled: open && isEditing,
   })
 

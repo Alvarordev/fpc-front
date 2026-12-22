@@ -1802,7 +1802,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List psycho-oncology appointments */
+        /**
+         * List psycho-oncology appointments
+         * @description Paginated. Newest first; with `from`, only sessions from that instant, oldest first.
+         */
         get: operations["PsychooncologyAppointmentsController_findAll"];
         put?: never;
         /**
@@ -6581,6 +6584,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             patientId: string;
+            patientFullName: string | null;
             /** @enum {string} */
             beneficiaryType: "PATIENT" | "COMPANION";
             /** Format: uuid */
@@ -6650,6 +6654,10 @@ export interface components {
             hasUnmanagedNoShows: boolean;
             count: number;
             appointmentIds: string[][];
+        };
+        PsychooncologyAppointmentListResponseDto: {
+            data: components["schemas"]["PsychooncologyAppointmentResponseDto"][];
+            total: number;
         };
         UpdatePsychooncologyAppointmentDto: {
             /** @enum {string} */
@@ -12381,6 +12389,7 @@ export interface operations {
                 agentId?: string;
                 pending?: "all" | "mine";
                 offset?: number;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -14172,6 +14181,10 @@ export interface operations {
     PsychooncologyAppointmentsController_findAll: {
         parameters: {
             query?: {
+                /** @description Only sessions scheduled at or after this instant, oldest first. */
+                from?: string;
+                limit?: number;
+                offset?: number;
                 volunteerId?: string;
                 patientId?: string;
                 cycleId?: string;
@@ -14189,7 +14202,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PsychooncologyAppointmentResponseDto"][];
+                    "application/json": components["schemas"]["PsychooncologyAppointmentListResponseDto"];
                 };
             };
             /** @description The authenticated volunteer has no profile */
