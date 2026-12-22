@@ -1,69 +1,50 @@
-import { useState } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Calendar as CalendarIcon,
-  Building2,
-  User,
-  FileCheck,
-  AlertCircle,
-  Stethoscope,
-  Clock,
-  Edit,
-  Bell,
-  BellRing,
-  Loader2,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import type { MedicalAppointment } from "@/api/medical-appointments";
-import type { CatalogItem } from "@/api/catalogs";
-import { formatAppointmentTimeRange } from "@/lib/calendar-helpers";
-import { dateKeyOf } from "@/lib/local-date";
-import { CatalogValue } from "@/components/catalog-select";
-import { catalogLabel, useCatalog } from "@/hooks/use-catalog";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { useState } from "react"
+import { Bell, BellRing, Building2, CalendarDays, ChevronLeft, ChevronRight, Clock, FileCheck, Pencil, Stethoscope, User } from "lucide-react"
+import type { MedicalAppointment } from "@/api/medical-appointments"
+import { Chip } from "@/components/ds/badge"
+import { Button, IconButton } from "@/components/ds/button"
+import { InsetRow } from "@/components/ds/data"
+import { InlineAlert } from "@/components/ds/inline-alert"
+import { Modal } from "@/components/ds/modal"
+import { Panel } from "@/components/ds/card"
+import { CatalogValue } from "@/components/catalog-select"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useCatalog } from "@/hooks/use-catalog"
+import { formatAppointmentTimeRange } from "@/lib/calendar-helpers"
+import { dateKeyOf, toLocalDateKey } from "@/lib/local-date"
+import { cn } from "@/lib/utils"
+import { formatDate } from "@/pages/pacientes/[id]/_lib/ficha-format"
+import { specialtyLabel } from "../_lib/appointment-format"
 
 interface AppointmentCalendarProps {
-  appointments: MedicalAppointment[];
-  onEditAppointment?: (appt: MedicalAppointment) => void;
+  appointments: MedicalAppointment[]
+  isLoading?: boolean
+  onEditAppointment?: (appt: MedicalAppointment) => void
 }
 
 const MONTH_NAMES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-];
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+]
 
-const DAY_NAMES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+const DAY_NAMES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
 
-function specialtyLabel(
-  items: CatalogItem[],
-  code: string | null | undefined,
-) {
-  if (!code) return "General"
-  return catalogLabel(items, code)
-}
-
-const REMINDER_WEBHOOK = "https://jaffjos-n8n.3ezxho.easypanel.host/webhook/recordatorio";
+const REMINDER_WEBHOOK = "https://jaffjos-n8n.3ezxho.easypanel.host/webhook/recordatorio"
 
 interface ReminderModalProps {
-  appt: MedicalAppointment;
-  onClose: () => void;
-  onEdit?: (appt: MedicalAppointment) => void;
+  appt: MedicalAppointment
+  onClose: () => void
+  onEdit?: (appt: MedicalAppointment) => void
 }
 
 function ReminderModal({ appt, onClose, onEdit }: ReminderModalProps) {
   const { data: specialtyItems = [] } = useCatalog("medical_specialty")
-  const [sending, setSending] = useState(false);
-  const [status, setStatus] = useState<"idle" | "sent" | "error">("idle");
+  const [sending, setSending] = useState(false)
+  const [status, setStatus] = useState<"idle" | "sent" | "error">("idle")
 
   const handleSendReminder = async () => {
-    setSending(true);
-    setStatus("idle");
+    setSending(true)
+    setStatus("idle")
 
     const payload = {
       evento: "recordatorio_cita",
@@ -82,360 +63,222 @@ function ReminderModal({ appt, onClose, onEdit }: ReminderModalProps) {
         hoja_referencia: appt.hasReferralSheet ?? false,
       },
       enviado_en: new Date().toISOString(),
-    };
+    }
 
     try {
       const res = await fetch(REMINDER_WEBHOOK, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-      });
-      setStatus(res.ok ? "sent" : "error");
+      })
+      setStatus(res.ok ? "sent" : "error")
     } catch {
-      setStatus("error");
+      setStatus("error")
     } finally {
-      setSending(false);
+      setSending(false)
     }
-  };
+  }
 
   return (
-    <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-red-600 font-semibold">
-              <CalendarIcon className="size-5" />
-              <DialogTitle className="text-base">Detalles de la Cita Médica</DialogTitle>
-            </div>
-          </div>
-        </DialogHeader>
-
-        <div className="space-y-3.5 py-2 text-xs">
-          <div className="p-3 bg-muted/40 rounded-lg space-y-1 border flex items-center justify-between">
-            <div>
-              <div className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                <User className="size-4 text-red-600" />
-                {appt.patientFullName || "Paciente N/A"}
-              </div>
-              {appt.patientDni && (
-                <div className="text-muted-foreground pt-0.5">DNI: {appt.patientDni}</div>
-              )}
-            </div>
-
-            <div className="flex flex-col items-end gap-1.5">
-              <Button
-                size="sm"
-                disabled={sending || status === "sent"}
-                onClick={handleSendReminder}
-                className={`flex items-center gap-1.5 font-semibold cursor-pointer shadow-2xs transition-all ${
-                  status === "sent"
-                    ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                    : status === "error"
-                    ? "bg-orange-500 hover:bg-orange-600 text-white"
-                    : "bg-emerald-600 hover:bg-emerald-700 text-white"
-                }`}
-              >
-                {sending ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : status === "sent" ? (
-                  <BellRing className="size-3.5" />
-                ) : (
-                  <Bell className="size-3.5" />
-                )}
-                {sending ? "Enviando…" : status === "sent" ? "¡Enviado!" : "Enviar Recordatorio"}
-              </Button>
-              {status === "error" && (
-                <span className="text-[10px] text-orange-600 font-medium">Error al enviar</span>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <div className="p-2.5 border rounded-lg bg-background">
-              <span className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
-                <Building2 className="size-3" /> Hospital / Clínica
-              </span>
-              <div className="font-medium text-foreground mt-0.5 truncate">
-                {appt.healthCenterName || "No asignado"}
-              </div>
-            </div>
-            <div className="p-2.5 border rounded-lg bg-background">
-              <span className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
-                <Stethoscope className="size-3" /> Especialidad
-              </span>
-              <div className="font-medium text-foreground mt-0.5 truncate">
-                <CatalogValue kind="medical_specialty" code={appt.specialty} />
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <div className="p-2.5 border rounded-lg bg-background">
-              <span className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
-                <CalendarIcon className="size-3 text-red-600" /> Fecha de Cita
-              </span>
-              <div className="font-bold text-red-600 mt-0.5">
-                {appt.appointmentDate || "Sin fecha"}
-              </div>
-            </div>
-            <div className="p-2.5 border rounded-lg bg-background">
-              <span className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
-                <Clock className="size-3 text-red-600" /> Horario (30 min)
-              </span>
-              <div className="font-bold text-foreground mt-0.5">
-                {formatAppointmentTimeRange(appt.appointmentTime) || "Hora sin asignar"}
-              </div>
-            </div>
-          </div>
-
-          <div className="p-2.5 border rounded-lg bg-background flex items-center justify-between">
-            <span className="text-xs font-semibold text-muted-foreground">Próxima Cita de Control</span>
-            <span className="font-medium text-foreground">
-              {appt.nextAppointmentDate || "No programada"}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between p-2.5 border rounded-lg bg-background">
-            <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-              <FileCheck className="size-4 text-blue-600" /> Hoja de Referencia
-            </span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-              appt.hasReferralSheet ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
-            }`}>
-              {appt.hasReferralSheet ? "Sí cuenta" : "Pendiente"}
-            </span>
-          </div>
-
-          {appt.difficulties && (
-            <div className="p-2.5 border border-amber-200 rounded-lg bg-amber-50 text-amber-950 space-y-1">
-              <span className="text-[10px] font-bold uppercase flex items-center gap-1 text-amber-800">
-                <AlertCircle className="size-3" /> Dificultades u Observaciones
-              </span>
-              <p className="text-xs italic">{appt.difficulties}</p>
-            </div>
-          )}
-
-          <div className="pt-3 border-t flex items-center justify-between gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={onClose}>
-              Cerrar
+    <Modal
+      open
+      onClose={onClose}
+      icon={CalendarDays}
+      title={appt.patientFullName || "Paciente sin nombre"}
+      description={appt.patientDni ? `DNI ${appt.patientDni}` : "Sin DNI"}
+      tags={appt.hasReferralSheet ? <Chip tone="green">Con hoja de referencia</Chip> : <Chip tone="amber">Hoja de referencia pendiente</Chip>}
+      footer={
+        <>
+          <Button onClick={onClose}>Cerrar</Button>
+          {onEdit && (
+            <Button
+              variant="dark"
+              icon={Pencil}
+              onClick={() => {
+                onClose()
+                onEdit(appt)
+              }}
+            >
+              Editar cita
             </Button>
-            {onEdit && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => { onClose(); onEdit(appt); }}
-                className="bg-red-600 hover:bg-red-700 text-white font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm"
-              >
-                <Edit className="size-4" />
-                Editar Cita Médica
-              </Button>
-            )}
-          </div>
+          )}
+        </>
+      }
+    >
+      <Panel title="Cita">
+        <div className="space-y-2">
+          <InsetRow icon={Building2} label="Establecimiento" value={appt.healthCenterName || "No asignado"} />
+          <InsetRow icon={Stethoscope} label="Especialidad" value={<CatalogValue kind="medical_specialty" code={appt.specialty} />} />
+          <InsetRow icon={CalendarDays} label="Fecha" value={formatDate(appt.appointmentDate) ?? "Sin fecha"} />
+          <InsetRow icon={Clock} label="Horario (30 min)" value={formatAppointmentTimeRange(appt.appointmentTime) || "Hora sin asignar"} />
+          <InsetRow icon={FileCheck} label="Próxima cita de control" value={formatDate(appt.nextAppointmentDate) ?? "No programada"} />
         </div>
-      </DialogContent>
-    </Dialog>
-  );
+      </Panel>
+
+      {appt.difficulties && (
+        <InlineAlert tone="warning">
+          <span className="font-medium">Dificultades u observaciones.</span> {appt.difficulties}
+        </InlineAlert>
+      )}
+
+      <Panel title="Recordatorio">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[13px] text-zinc-500">Envía el recordatorio de esta cita al paciente.</p>
+          <Button
+            variant="dark"
+            icon={status === "sent" ? BellRing : Bell}
+            disabled={sending || status === "sent"}
+            onClick={handleSendReminder}
+          >
+            {sending ? "Enviando…" : status === "sent" ? "Enviado" : "Enviar recordatorio"}
+          </Button>
+        </div>
+        {status === "error" && <p className="mt-2 text-xs text-red-700">No se pudo enviar el recordatorio. Inténtalo de nuevo.</p>}
+      </Panel>
+    </Modal>
+  )
 }
 
-
-export function AppointmentCalendar({
-  appointments,
-  onEditAppointment,
-}: AppointmentCalendarProps) {
+export function AppointmentCalendar({ appointments, isLoading, onEditAppointment }: AppointmentCalendarProps) {
   const { data: specialtyItems = [] } = useCatalog("medical_specialty")
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedAppt, setSelectedAppt] = useState<MedicalAppointment | null>(null);
+  const [currentDate, setCurrentDate] = useState(() => new Date())
+  const [selectedAppt, setSelectedAppt] = useState<MedicalAppointment | null>(null)
 
-  const year = currentDate.getFullYear();
-  const month = currentDate.getMonth();
+  const year = currentDate.getFullYear()
+  const month = currentDate.getMonth()
 
-  const prevMonth = () => setCurrentDate(new Date(year, month - 1, 1));
-  const nextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
-  const todayMonth = () => setCurrentDate(new Date());
+  const prevMonth = () => setCurrentDate(new Date(year, month - 1, 1))
+  const nextMonth = () => setCurrentDate(new Date(year, month + 1, 1))
+  const todayMonth = () => setCurrentDate(new Date())
 
-  const firstDayIndex = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDayIndex = new Date(year, month, 1).getDay()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
 
-  const appointmentsByDate = appointments.reduce<Record<string, MedicalAppointment[]>>(
-    (acc, appt) => {
-      const dateStr = dateKeyOf(appt.appointmentDate);
-      if (!dateStr) return acc;
-      if (!acc[dateStr]) acc[dateStr] = [];
-      acc[dateStr].push(appt);
-      return acc;
-    },
-    {}
-  );
+  const appointmentsByDate = appointments.reduce<Record<string, MedicalAppointment[]>>((acc, appt) => {
+    const dateStr = dateKeyOf(appt.appointmentDate)
+    if (!dateStr) return acc
+    if (!acc[dateStr]) acc[dateStr] = []
+    acc[dateStr].push(appt)
+    return acc
+  }, {})
 
-  const unscheduledCount = appointments.filter((appt) => !dateKeyOf(appt.appointmentDate)).length;
+  const unscheduledCount = appointments.filter((appt) => !dateKeyOf(appt.appointmentDate)).length
 
-  const daysArray = [];
-  for (let i = 0; i < firstDayIndex; i++) {
-    daysArray.push(null);
-  }
-  for (let day = 1; day <= daysInMonth; day++) {
-    daysArray.push(day);
-  }
+  const daysArray: (number | null)[] = []
+  for (let i = 0; i < firstDayIndex; i++) daysArray.push(null)
+  for (let day = 1; day <= daysInMonth; day++) daysArray.push(day)
 
-  const formatLocalDateStr = (dayNum: number) => {
-    const mStr = String(month + 1).padStart(2, "0");
-    const dStr = String(dayNum).padStart(2, "0");
-    return `${year}-${mStr}-${dStr}`;
-  };
-
-  const isToday = (dayNum: number) => {
-    const today = new Date();
-    return (
-      today.getFullYear() === year &&
-      today.getMonth() === month &&
-      today.getDate() === dayNum
-    );
-  };
+  const todayKey = toLocalDateKey()
+  const dateKeyOfDay = (dayNum: number) => toLocalDateKey(new Date(year, month, dayNum))
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-card border rounded-xl p-4 shadow-sm">
-        <div className="flex items-center gap-2">
-          <CalendarIcon className="size-5 text-red-600" />
-          <h2 className="text-base font-bold text-foreground">
-            {MONTH_NAMES[month]} {year}
-          </h2>
-        </div>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[15px] font-semibold text-zinc-900">
+          {MONTH_NAMES[month]} {year}
+        </h2>
 
         <div className="flex items-center gap-2">
           {unscheduledCount > 0 && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[13px] text-zinc-500">
               {unscheduledCount} {unscheduledCount === 1 ? "cita por confirmar" : "citas por confirmar"} (ver tabla)
             </span>
           )}
-          <Button variant="outline" size="xs" onClick={todayMonth} className="text-xs font-semibold">
-            Hoy
-          </Button>
-          <div className="flex items-center border rounded-lg overflow-hidden bg-background">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 rounded-none border-r cursor-pointer"
-              onClick={prevMonth}
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 rounded-none cursor-pointer"
-              onClick={nextMonth}
-            >
-              <ChevronRight className="size-4" />
-            </Button>
+          <Button onClick={todayMonth}>Hoy</Button>
+          <div className="flex items-center gap-1">
+            <IconButton icon={ChevronLeft} label="Mes anterior" onClick={prevMonth} />
+            <IconButton icon={ChevronRight} label="Mes siguiente" onClick={nextMonth} />
           </div>
         </div>
       </div>
 
-      <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
-        <div className="grid grid-cols-7 border-b bg-muted/40 text-center text-xs font-semibold text-muted-foreground py-2.5">
-          {DAY_NAMES.map((d, i) => (
-            <div key={d} className={i === 0 || i === 6 ? "text-red-500/80" : ""}>
-              {d}
-            </div>
-          ))}
-        </div>
+      {isLoading ? (
+        <Skeleton className="h-[480px] w-full rounded-[20px] bg-zinc-100" />
+      ) : (
+        <div className="overflow-hidden rounded-[20px] border border-zinc-200 bg-white">
+          <div className="grid grid-cols-7 border-b border-zinc-200 py-2.5 text-center text-[13px] font-medium text-zinc-500">
+            {DAY_NAMES.map((d) => (
+              <div key={d}>{d}</div>
+            ))}
+          </div>
 
-        <div className="grid grid-cols-7 auto-rows-fr divide-x divide-y border-b text-xs">
-          {daysArray.map((dayNum, idx) => {
-            if (dayNum === null) {
-              return <div key={`empty-${idx}`} className="bg-muted/10 min-h-[120px]" />;
-            }
+          <div className="grid auto-rows-fr grid-cols-7 divide-x divide-y divide-zinc-100 text-sm">
+            {daysArray.map((dayNum, idx) => {
+              if (dayNum === null) return <div key={`empty-${idx}`} className="min-h-[120px] bg-zinc-50/60" />
 
-            const dateStr = formatLocalDateStr(dayNum);
-            const dayAppts = appointmentsByDate[dateStr] || [];
-            const isCurrentDay = isToday(dayNum);
+              const dayAppts = appointmentsByDate[dateKeyOfDay(dayNum)] ?? []
+              const isCurrentDay = dateKeyOfDay(dayNum) === todayKey
 
-            return (
-              <div
-                key={`day-${dayNum}`}
-                className={`min-h-[120px] p-1.5 flex flex-col transition-colors ${
-                  isCurrentDay ? "bg-red-50/40 font-semibold" : "hover:bg-muted/20"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span
-                    className={`inline-flex items-center justify-center size-6 rounded-full text-xs ${
-                      isCurrentDay
-                        ? "bg-red-600 text-white font-bold"
-                        : "text-foreground"
-                    }`}
-                  >
-                    {dayNum}
-                  </span>
-                  {dayAppts.length > 0 && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-700">
-                      {dayAppts.length} {dayAppts.length === 1 ? "cita" : "citas"}
+              return (
+                <div key={`day-${dayNum}`} className="flex min-h-[120px] flex-col p-1.5">
+                  <div className="mb-1 flex items-center justify-between">
+                    <span
+                      className={cn(
+                        "inline-flex size-6 items-center justify-center rounded-full text-[13px] tabular-nums",
+                        isCurrentDay ? "bg-red-700 font-semibold text-white" : "text-zinc-700",
+                      )}
+                    >
+                      {dayNum}
                     </span>
-                  )}
-                </div>
+                    {dayAppts.length > 0 && (
+                      <span className="text-xs text-zinc-500 tabular-nums">
+                        {dayAppts.length} {dayAppts.length === 1 ? "cita" : "citas"}
+                      </span>
+                    )}
+                  </div>
 
-                <div className="flex-1 space-y-1 overflow-y-auto max-h-[95px] pr-0.5">
-                  {dayAppts.map((appt) => {
-                    const timeRange = formatAppointmentTimeRange(appt.appointmentTime);
-
-                    return (
-                      <div
-                        key={appt.id}
-                        onClick={() => setSelectedAppt(appt)}
-                        className="w-full text-left p-1.5 rounded-md text-[11px] border transition-all shadow-2xs flex flex-col gap-0.5 cursor-pointer group relative bg-blue-50 text-blue-950 border-blue-200 hover:bg-blue-100"
-                      >
-                        <div className="font-semibold truncate flex items-center justify-between gap-1">
-                          <span className="truncate">
-                            {appt.patientFullName || "Paciente N/A"}
-                          </span>
-
-                          {onEditAppointment && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onEditAppointment(appt);
-                              }}
-                              title="Editar cita médica"
-                              className="opacity-80 group-hover:opacity-100 hover:text-red-700 text-muted-foreground p-0.5 rounded hover:bg-white/80 shrink-0"
-                            >
-                              <Edit className="size-3 text-red-600" />
-                            </button>
+                  <div className="max-h-[95px] flex-1 space-y-1 overflow-y-auto">
+                    {dayAppts.map((appt) => {
+                      const timeRange = formatAppointmentTimeRange(appt.appointmentTime)
+                      return (
+                        <div key={appt.id} className="group relative rounded-lg bg-sky-50 p-1.5 text-xs text-sky-900 transition-colors hover:bg-sky-100 motion-reduce:transition-none">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAppt(appt)}
+                            aria-label={`Ver cita de ${appt.patientFullName || "paciente"}`}
+                            className="absolute inset-0 cursor-pointer rounded-lg"
+                          />
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="flex min-w-0 items-center gap-1 font-medium">
+                              <User className="size-3 shrink-0" />
+                              <span className="truncate">{appt.patientFullName || "Paciente sin nombre"}</span>
+                            </span>
+                            {onEditAppointment && (
+                              <button
+                                type="button"
+                                onClick={() => onEditAppointment(appt)}
+                                aria-label="Editar cita médica"
+                                title="Editar cita médica"
+                                className="relative z-10 shrink-0 cursor-pointer rounded p-0.5 text-sky-700 hover:bg-white"
+                              >
+                                <Pencil className="size-3" />
+                              </button>
+                            )}
+                          </div>
+                          {timeRange && (
+                            <p className="mt-0.5 flex items-center gap-1 text-sky-700 tabular-nums">
+                              <Clock className="size-3 shrink-0" />
+                              {timeRange}
+                            </p>
+                          )}
+                          {appt.specialty && (
+                            <p className="mt-0.5 flex items-center gap-1 truncate text-sky-700">
+                              <Stethoscope className="size-3 shrink-0" />
+                              {specialtyLabel(specialtyItems, appt.specialty)}
+                            </p>
                           )}
                         </div>
-
-                        {timeRange && (
-                          <div className="text-[10px] font-bold text-red-700 flex items-center gap-0.5">
-                            <Clock className="size-2.5 shrink-0" />
-                            {timeRange}
-                          </div>
-                        )}
-
-                        {appt.specialty && (
-                          <div className="text-[10px] text-muted-foreground truncate flex items-center gap-1">
-                            <Stethoscope className="size-2.5 shrink-0" />
-                            {specialtyLabel(specialtyItems, appt.specialty)}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              )
+            })}
+          </div>
         </div>
-      </div>
-
-      {selectedAppt && (
-        <ReminderModal
-          appt={selectedAppt}
-          onClose={() => setSelectedAppt(null)}
-          onEdit={onEditAppointment}
-        />
       )}
 
+      {selectedAppt && <ReminderModal appt={selectedAppt} onClose={() => setSelectedAppt(null)} onEdit={onEditAppointment} />}
     </div>
-  );
+  )
 }
