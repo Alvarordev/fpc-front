@@ -31,6 +31,4 @@ const noComments = {
   },
 }
 
-export default {
-  rules: { "no-comments": noComments },
-}
+export default noComments
