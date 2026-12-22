@@ -36,7 +36,7 @@ estar unas líneas desplazadas.
 | D4 | El enrolamiento avisaba que un fallecido no se puede reenrolar, pero no bloqueaba el paso. | Un fallecido no se enrola ni reenrola; la opción no debe aparecer. | Hecho. `validatePaciente` bloquea el paso y no hay botón "Reenrolar". |
 | D5 | El borrador de enrolamiento arrancaba con seguro `SIS` respondido. | La pregunta empieza vacía. | Hecho. |
 | D6 | Sólo FOUNDATION podía resolver alertas. | ADMIN también. | Hecho en front y backend. |
-| D7 | Listados con `limit=100` sin paginar. | Paginar antes de que falle. | Usuarios e interesados en charlas cargan todas las páginas. `GET /psychooncology-appointments` pagina (`limit`/`offset`, `{ data, total }`) y acepta `from`: el resumen del agente pide solo las 6 próximas con su total y las demás pantallas cargan todas las páginas.
+| D7 | Listados con `limit=100` sin paginar. | Paginar antes de que falle. | Hecho. Usuarios e interesados en charlas cargan todas las páginas. `GET /psychooncology-appointments` pagina (`limit`/`offset`, `{ data, total }`) y acepta `from`: el resumen del agente pide solo las 6 próximas con su total y las demás pantallas cargan todas las páginas. `GET /prospects` acepta `limit`. |
 | D8 | El listado de pacientes descargaba todo y filtraba en el navegador. | Filtros en el backend. | Hecho. `GET /patients` filtra (incluido `followUp`) y pagina de a 50; opciones y conteos salen de `GET /patients/facets`. |
 | D9 | Sin ruta comodín: una URL desconocida mostraba el error por defecto de React Router. | Pantalla 404 con el design system y botón a `/`. | Hecho. |
 | D10 | El access token vivía en `localStorage`. | Cookie, como el refresh; sin rastro en `localStorage`. | Hecho. Cookie httpOnly `access_token`; el backend rechaza escrituras con cookie desde otro `Origin`; se borra el token viejo de `localStorage`. |
@@ -212,25 +212,64 @@ revisar. Las referencias de línea son de antes de los cambios.
 - **[Hecho (D3)]** `SEG/_components/follow-up-content.tsx:217-218` — media: si `PATCH ... COMPLETED` tiene éxito y `recordAttempt` (`:218`) falla, el seguimiento queda completado sin su intento Contactado, el `catch` no ejecuta `refreshAfterFollowUpUpdate` (`:220`) y la pantalla sigue en modo registro con datos viejos; reintentar vuelve a ejecutar todo el commit. Mismo riesgo si falla `createReenrollment` (`:215`) tras guardar la ficha.
 - **[Hecho (D3): fallan sin abortar el cierre y vuelven como aviso]** `SEG/_lib/commit-follow-up-drafts.ts:386-392,411-427` — media: la cita de psicooncología y los recordatorios que fallan solo muestran un toast y luego se resetea el store (`follow-up-content.tsx:219`); el usuario pierde el borrador y no puede reintentar. Además la cita puede fallar porque el horario ya fue tomado entre que se eligió y se completó.
 - `SEG/_lib/commit-follow-up-drafts.ts:397` y `follow-up-content.tsx:203-206` — media: si no hay `agentId` (AGENT cuyo perfil de agente aún no cargó o no existe) el siguiente seguimiento se descarta sin error, mientras el resumen de pendientes lo listó como "Siguiente seguimiento" (`pending-summary.ts:32`). Comprobar qué pasa si `agentsQuery` aún carga al pulsar Completar.
+
+-- Corregir, en teoria no deberia ocurrir que no tenga un agentID. Revisalo
+
 - `SEG/_components/follow-up-content.tsx:88-111` y `SEG/_components/clinical-drafts.ts:182-201` — media: el seguimiento no oncológico vigente se precarga como borrador; eso hace `hasAnyClinicalDraft` verdadero (el paso 2 aparece como hecho aunque no se tocó) y `commitFollowUpDrafts` ejecuta un `PATCH` de ese registro sin cambios (`commit-follow-up-drafts.ts:~330-346`), generando una escritura y un cambio en el historial innecesarios. No aparece en `changedTabs`, por lo que el resumen de pendientes no lo lista. Comprobar si el backend ignora los PATCH sin cambios.
+
+Comprueba. Y corrige en todo caso.
+
 - `SEG/_components/ficha/contacto-tab.tsx:108`, `SEG/_components/ficha/tratamientos-tab.tsx:47`, `SEG/_components/derived-action-modals.tsx:264` — media: contradicen el mensaje "todo queda en borrador y se guarda al completar" (`follow-up-content.tsx:41-44`). El contacto (teléfonos, acompañante, interlocutor del seguimiento), la receta adjunta y el alta de un "Otro familiar" para psico se escriben al instante y no se revierten al cancelar el seguimiento.
+
+-- Corregir, deberia de ser borrados, a menos que el flujo requiera que se llenen en ese momento por lo que si seria correcto este funcionamiento.
+
 - **[Hecho: la alerta y el siguiente seguimiento usan el interlocutor del borrador]** `SEG/_components/follow-up-content.tsx:121,368-370` y `SEG/_components/ficha/contacto-tab.tsx:108` — baja: dos fuentes para el interlocutor (el borrador de "Habló con" y el `PATCH` inmediato de la pestaña Contacto); si el usuario usa ambas, el borrador de `NotesDock` pisa lo que guardó la pestaña al completar. Además la alerta creada desde el seguimiento manda `followUp.interlocutorId`, no el borrador (`commit-follow-up-drafts.ts:372-380`).
 - `SEG/_components/follow-up-status-confirmation-dialog.tsx:14-16,54-59` y `follow-up-content.tsx:295-299` — media: al corregir el estado de un seguimiento cerrado (source `"edit"`) el diálogo reutiliza los textos del cierre: para COMPLETED lista los borradores como "Se guardará todo lo registrado en este contacto" (la edición solo cambia estado y nota) y para NO_ANSWER/CANCELLED dice que se descartan cambios de la ficha y borradores. Engañoso.
+
+-- COrregir
+
 - `SEG/_components/follow-up-content.tsx:253-266` y `follow-up-actions.tsx:90` — baja: `discard("NO_ANSWER")` y la rama `NO_ANSWER` del diálogo no tienen disparador en la UI para seguimientos abiertos; posible código muerto parcial.
+
+-- Si es codigo muerto eliminar.
+
 - **[Hecho]** `SEG/_components/derived-action-modals.tsx:121` — baja: el siguiente seguimiento solo valida `date >= hoy`, no la hora; hoy a una hora pasada pasa la validación (el recordatorio sí valida fecha y hora, `:140`).
 - `SEG/_components/ficha/tratamientos-tab.tsx:42` y `SEG/_lib/commit-follow-up-drafts.ts:188` — baja: un tratamiento en borrador asociado a un diagnóstico nuevo cuyo borrador se elimina después queda apuntando al id sentinela `__DRAFT_DIAGNOSIS__:<id>` (`clinical-drafts.ts:19`): el commit lo omite sin avisar, y el Select de diagnóstico asociado puede mostrar el valor crudo porque ya no está en `options`. Comprobar al eliminar un diagnóstico nuevo con tratamiento asociado.
+
+-- Corregir, parece mas serio. Deberia de avisar que ese tratamiento apunta a un diagnostico que no existe si se elimina el otro borrador.
+
 - `SEG/_components/follow-up-content.tsx:70-71` — baja: `useFollowUpDraftStore()` sin selector re-renderiza toda la pantalla (incluida la ficha) con cada tecla del borrador; riesgo de lentitud en fichas largas.
+
+-- Corregir
+
 - `SEG/_components/follow-up-content.tsx:73-75,88-111` — baja: `ensureFollowUp` se ejecuta en un efecto, así que el primer render al navegar de un seguimiento a otro puede mostrar brevemente los borradores del anterior; tras completar, `reset` deja `followUpId = null` y el efecto de precarga puede volver a cargar el borrador no oncológico en la vista cerrada.
+
+-- Corregir
+
 - `SEG/_components/follow-up-content.tsx:182` — baja: `canAct` depende de `agentsQuery`; mientras carga, `ownAgentId` es undefined y un AGENT dueño ve brevemente la vista cerrada o "otro agente" antes de que aparezca el modo registro.
+
+-- Corregir
+
 - **[Hecho (D3)]** `SEG/_components/follow-up-content.tsx:214-218` — baja: tras `createReenrollment` (que según `src/api/follow-ups.ts` "completa el seguimiento") el front hace otro `PATCH` a COMPLETED y un `POST attempts`; comprobar que el backend no rechaza actualizar un seguimiento ya completado.
 - **[Hecho: comentarios eliminados]** `SEG/_components/ficha/clinical-sheet.tsx:22` — baja: el comentario dice "nueve pestañas" y `SHEET_TABS` tiene 10 (`ficha/sheet-tabs.ts`).
 - **[Decidido: se mantiene (D1)]** `src/pages/citas/_components/appointment-calendar.tsx:67,95-105` — alta: hay una URL de webhook n8n externa y fija en el bundle (`jaffjos-n8n...easypanel.host/webhook/recordatorio`) que recibe nombre y DNI del paciente, especialidad, hospital y motivo, sin autenticación y sin pasar por el backend. Riesgo de privacidad de datos de salud y dependencia de un host personal. Mover al backend o a una variable de entorno, o eliminarlo si ya existe el envío de recordatorios de `reminders`.
 - `src/api/medical-appointments.ts:16` y `src/pages/citas/_hooks/use-medical-appointments.ts:12` — media: `list()` no manda `limit`/`offset` y descarta `total` (el endpoint paginado devuelve `{ data, total }`, `schema.d.ts` `MedicalAppointmentListResponseDto`); si el backend tiene límite por defecto, el calendario y los KPI mostrarán solo una parte sin avisar. Comprobar el límite por defecto en el backend. Tampoco hay filtro por rango de fechas del mes visible.
 - **[Hecho]** `src/pages/citas/_components/appointment-calendar.tsx:289` — media: una cita sin `appointmentDate` se dibuja el día de su `createdAt` como si fuera su fecha, mientras la tabla la muestra "Por confirmar" (`appointment-table.tsx`, `displayDate`). El calendario muestra una fecha falsa.
 - `src/pages/citas/_components/edit-appointment-dialog.tsx:62-68` — baja: los campos vacíos se mandan `undefined`, por lo que no se puede borrar `referredTo`, `difficulties` ni `nextAppointmentDate` una vez guardados. Comprobar si el backend interpreta un campo ausente como "sin cambio".
+
+-- Revisalo, en teoria no deberia ser null?
+
 - `src/pages/citas/_components/create-appointment-dialog.tsx:140-146` — baja: fecha y hora son opcionales y no se valida fecha pasada; con recordatorio (`reminderLead`) sin fecha de cita el cálculo del recordatorio queda indefinido. Comprobar la validación del backend.
+
+-- Corregir y ahcer validacion en el front. fechas pasadas se pueden agregar pero desde carga historica.
+
 - `src/pages/citas/` (todo el módulo) — baja: el estado de la cita (`SCHEDULED`, `COMPLETED`, `CANCELLED`, `NO_ANSWER` en `MedicalAppointmentResponseDto`) nunca se muestra ni se edita; no hay forma de marcar una cita como realizada o cancelada. Hueco funcional.
+
+-- Las citas ahora mismo solo se crean desde el recordatorio, y al momento de nosotros informar el recordatorio la cita debe quedar como completada, sin embargo esto es algo que puede cambiar en un futuro.
+
 - **[Parcial: `formatTimeRange` unificado; el resto sigue pendiente]** `src/pages/citas/citas-page.tsx:93` y `src/pages/citas/_components/*` — baja: usa componentes shadcn antiguos (`ui/button`, `ui/dialog`, `ui/searchable-select`), selects nativos y colores rojos propios en lugar de los componentes `ds/*` del design system Síntesis que usan seguimientos y alertas; inconsistencia visual. `formatTimeRange` está duplicado (`appointment-calendar.tsx:41`, `appointment-table.tsx:23`) y existe otro en `src/lib/calendar-helpers.ts`.
+
+-- ELimina duplicidad y corrige lo demas, el ds es la fuente de diseno y verdad.
+
 - **[Hecho (D6)]** `src/pages/alertas/_components/alert-detail-modal.tsx:20,144` — media: solo FOUNDATION puede resolver una alerta; ADMIN llega a la pantalla (`router.tsx:182-186`) pero no ve "Marcar resuelta". Comprobar si es intencional con el backend (`PATCH /alerts/{id}/resolve`).
 - **[Hecho]** `src/pages/alertas/_components/alert-manage-panel.tsx:99,127,173,212` — baja: todos los botones muestran "Guardando…" mientras procesan, incluida la generación del resumen con IA, que tarda varios segundos; el texto no corresponde a la acción.
 - `src/pages/alertas/_components/report-alert-modal.tsx:23` — baja: `usePatients()` sin filtros carga todos los pacientes (páginas de 100 hasta completar, `src/pages/pacientes/_hooks/use-patients.ts`) solo para llenar el buscador del modal; costoso con muchos pacientes. La citas usa `segment: CARE`.
@@ -244,20 +283,38 @@ revisar. Las referencias de línea son de antes de los cambios.
 - **[Hecho (D4)]** `pages/enrolamiento/_components/steps/paciente/validate.ts:23-30` y `use-enrollment-dni-lookup.ts:36` — el estado `deceased` se muestra como aviso ("no se puede reenrolar") pero `validatePaciente` no lo bloquea (sólo `loading`, `blocked`, `prospect`, `reenroll`), así que el paso 5 deja continuar y el error recién llegaría del backend al finalizar. Severidad media. Comprobar: DNI de un paciente fallecido, completar el wizard y ver si el backend lo rechaza.
 - **[Hecho]** `pages/enrolamiento/_components/steps/step-8-payload.ts:99` — `today` se calcula con `new Date().toISOString().slice(0, 10)` (fecha UTC) y se usa como fecha del evento operativo (`:118`, `:552`, `:792-797`) y para la edad (`:120-123`). Después de las 19:00 hora de Lima la fecha es la del día siguiente, con lo que `callStartedAt`/`callEndedAt`/`completedAt` quedan un día adelantados y la edad puede calcularse mal el día del cumpleaños. `first-treatment.ts:11-15` sí usa fecha local, lo que sugiere que es un descuido. Severidad media.
 - `pages/enrolamiento/_components/steps/step-8-payload.ts:792-797` — no se valida que la hora de fin sea posterior a la de inicio (ni en operativo ni en histórico); en histórico tampoco hay tope de fecha futura en la fecha real del enrolamiento (`inicio/config.ts:11-16`, sin `max`). Severidad baja. Comprobar si el backend lo rechaza.
+
+-- Revisalo y corrige.
+
 - `pages/enrolamiento/_components/steps/atencion/index.tsx:31-34` — el paso 7 no tiene compuerta: los obligatorios de signos y síntomas, diagnósticos, consultas y tratamientos recién se exigen al pulsar "Finalizar" (lanzan `Error` en `step-8-payload.ts:358-466`), mostrados en una alerta en el paso 8 sin llevar al campo ni al paso. Severidad media (UX; el agente está en llamada).
+
+-- Corrigelo
+
 - **[Hecho (D5)]** `pages/enrolamiento/_components/steps/paciente/adapter.ts:78` y `_store/enrollment-store.ts:193` — el borrador arranca con seguro `SIS`, así que la pregunta obligatoria "¿cuenta con un seguro de salud?" aparece ya respondida "Sí" y nunca cuenta como faltante; si el paciente no la contesta se envía seguro SIS sin que nadie lo haya declarado. Severidad media. Comprobar con un enrolamiento nuevo: la opción llega preseleccionada.
 - `pages/prospectos/_components/prospect-file.tsx:93-97` — "Enrolar" ejecuta `setEnrollmentMode`/`resetEnrollment`/`updateDraft` sin confirmar: pisa cualquier borrador de enrolamiento en curso del mismo navegador (la clave de `localStorage` es única). Algo parecido pasa al abrir `/enrolamiento` o `/carga-historica` con la UI nueva: cambiar de modo borra el borrador del otro (`_store/enrollment-store.ts:628-643`, `pages/enrolamiento/page.tsx:9`, `carga-historica/page.tsx:15-17`, `pacientes/[id]/page.tsx:10-12`). Severidad media. Con `VITE_HISTORICAL_UI=legacy` el histórico usa otra clave y el riesgo se reduce al caso del prospecto.
+
+-- Corrigelo, vite_historical_ui ya no se usara en ningun aspecto asi que no deberia ser un problema, procederemos a deprecarlo y eliminarlo del codigo.
+
 - **[Hecho]** `components/app-sidebar.tsx:47-56` vs `router.tsx:206-211` — el botón "Enrolamiento" de la barra lateral aparece para todo rol salvo VOLUNTEER, pero la ruta sólo admite ADMIN y AGENT; FOUNDATION es redirigido a `/`. Lo mismo con "Enrolar" en `prospect-file.tsx:121-125`, visible para FOUNDATION (que sí puede abrir prospectos). Severidad media. Comprobar entrando como FOUNDATION.
 - **[Hecho]** `pages/enrolamiento/_components/steps/cierre/index.tsx:111` — en histórico, al terminar se navega a la ficha sin llamar `resetEnrollment`; el borrador queda persistido con `isComplete: true`. Si el ADMIN vuelve a `/carga-historica/nuevo` por URL o por el historial del navegador, el paso 8 mostrará "Registro exitoso" y los datos viejos (el botón "Nuevo paciente histórico" sí reinicia, `carga-historica/page.tsx:45-48`). Severidad baja.
 - **[Hecho]** `pages/enrolamiento/_store/enrollment-store.ts:571-672` — `persist` sin `partialize` guarda también `isSubmitting` y `isComplete`; `setSubmitting` y `isSubmitting` no se usan en ningún componente (sólo la definición), y `historicalFollowUpId` se guarda pero nadie lo lee. Severidad baja (estado muerto que además termina en `localStorage`).
 - **[Hecho]** `pages/carga-historica/_components/historical-follow-up-dialog.tsx:270` — compara la fecha de baja contra `new Date().toLocaleDateString("en-CA")` (zona del navegador) mientras el resto de la carga histórica usa `todayInLima()` (`historical-record-options.ts:116-118`). Severidad baja. Comprobar con navegador en otra zona horaria.
 - **[Hecho]** `pages/carga-historica/_components/historical-follow-up-dialog.tsx:408-426`, `historical-reminder-dialog.tsx:407-419`, `historical-psychooncology-dialog.tsx:297-299` — los campos de fecha de seguimiento, recordatorio y sesión no tienen `max` ni validación de fecha futura, aunque el panel promete "sin crear actividad operativa futura" y las alertas y la baja sí lo validan. Severidad baja. Comprobar si el backend lo impide.
 - `components/ds/form.tsx:68` — `SelectField` ignora el valor vacío (`v && onChange(v)`), por lo que una vez elegida una opción de un select opcional del wizard (p. ej. "Diagnóstico específico (opcional)", "Sin especificar", `atencion/diagnosis-config.ts:15`; establecimiento principal, `atencion/index.tsx:19`) no hay forma de volver a "sin valor". Severidad baja. Comprobar si hay botón de limpiar en el select.
+
+-- Corregir
+
 - **[Hecho]** `pages/enrolamiento/_components/steps/cierre/index.tsx:69-70` — si un AGENT no tiene registro de agente enlazado a su usuario, el error es "Seleccione un agente responsable antes de finalizar", pero el campo está oculto para AGENT (`cierre/config.ts:22`), así que el usuario no puede resolverlo. Severidad baja.
 - **[Hecho]** `pages/carga-historica/_components/historical-records-panel.tsx:104-107` y `192-193` — la prop `enrollmentFollowUpId` nunca se pasa (la página sólo pasa `patientId`), así que el seguimiento de origen por defecto siempre es el primero de `followUpItems`. Severidad baja (código muerto o hueco de la página que debía pasarla).
 - **[Hecho: `GET /prospects` acepta `limit` (1–100, 30 por defecto) y el front manda el tamaño de página]** `pages/prospectos/_components/prospects-content.tsx:298-314` y `api/prospects.ts:31` — la página de 30 es una constante mágica en el front y no se envía `limit`; si el backend cambia su límite por defecto, "Siguiente"/"Anterior" saltan mal. Severidad baja. Comprobar `limit` por defecto en el OpenAPI.
+
+-- implementar en el baackend. → Hecho en fpc-backend#35.
+
 - **[Hecho]** `pages/prospectos/_components/management-dialog.tsx:57` — `p.contacts[0].id` revienta si un prospecto no tiene contactos; en la práctica el alta siempre crea uno. Severidad baja.
 - `pages/prospectos/_components/fields.tsx:128-149` — el punto de ingreso del prospecto es texto libre con 8 sugerencias fijas, mientras el wizard usa el catálogo `entry_source`/`entry_sub_source` (`paciente/profile.tsx:51-71`); los orígenes no coinciden ni se filtran igual. Severidad baja (hueco de consistencia).
+
+-- Corregir, debe ser el catalago el que se use.
+
 - **[Hecho: regla de lint `local/select-requires-items`]** Selects de AGENTS.md: revisados todos los `<Select>` de `pages/enrolamiento`, `pages/prospectos`, `pages/carga-historica` y los de `src/legacy` (84 `<Select>` y 84 con `items`). Todos cumplen: `ds/form.tsx:68` (`SelectField`), `catalog-select.tsx:104`, `identity-document-input.tsx:40`, `prospectos/_components/fields.tsx:40` (`Choice`) y `carga-historica/_components/historical-form-fields.tsx:55` (`SelectField`, y los 19 usos pasan `items`). No hay incumplimientos. Comprobar al agregar uno nuevo en la lista del enrolamiento.
 
 ### voluntariado
@@ -268,7 +325,12 @@ revisar. Las referencias de línea son de antes de los cambios.
 - **[Hecho]** `src/pages/agenda/_components/agenda-session-result-dialog.tsx:55` y `sheet` — la prop `volunteerId` se declara y se pasa pero nunca se usa. Severidad: baja.
 - **[Hecho]** `src/pages/agenda/_components/agenda-session-result-dialog.tsx:269-289` y `agenda-session-result-sheet.tsx:340-358` (Select de derivación) — Select con `value !== label` (`PSYCHIATRY` -> "Psiquiatría") sin `items` en la raíz; usa el patrón alternativo de pintar la etiqueta a mano (`referralLabels[field.value]`). Funciona pero AGENTS.md pide `items` en la raíz. Severidad: baja. El resto de Selects del dominio sí cumplen: outcome (`sheet:245-251`) y semanas (`add-availability-sheet.tsx:349-353`) llevan `items`.
 - `src/pages/agenda/_components/agenda-status.ts:24-27` vs `agenda-content.tsx:70-73` — `canRegisterResult` incluye NO_SHOW, pero `pendingCount`/`todayCount` solo cuentan SCHEDULED y OVERDUE; sesiones NO_SHOW aparecen con botón "Registrar" y no suman en el resumen. Severidad: baja (confirmar la regla de negocio de NO_SHOW).
+
+
 - `src/pages/agenda/_components/agenda-session-result-sheet.tsx:242-262` — en móvil no hay forma de marcar NO_SHOW: "No asistió / cancelar" cancela la sesión (`cancel`), mientras `canRegisterResult` trata NO_SHOW como estado abierto. Diferencia de comportamiento móvil/escritorio (en escritorio hay botón "Cancelar sesión" y no hay opción de inasistencia). Severidad: media.
+
+-- Corregir
+
 - **[Hecho]** `src/pages/agenda/_components/agenda-session-result-dialog.tsx:195` y `sheet:203` — `scheduledAt.slice(11,16)` asume que el ISO viene en la hora que se quiere mostrar (UTC), sin convertir a hora local; el resto de la agenda usa `toLocaleTimeString`. Posible hora desfasada 5 h (Lima). Severidad: media; comprobar con una sesión a las 15:00 hora Lima.
 - **[No aplica: el archivo ya no existe]** `src/pages/agenda/_components/agenda-session-card.tsx` — sin ningún import; al cierre de esta lectura el archivo ya no existe (lo eliminó otra tarea en paralelo). Duplicaba `STATUS_LABELS` de `agenda-status.ts`.
 - `src/pages/agenda/_hooks/use-agenda.ts:21-39` — carga un `GET /patients/{id}` por cada paciente (N+1) y la query key `["agendaPatients", patientIds]` cambia al cambiar la lista; si un paciente falla, falla todo el `Promise.all` y el nombre cae a "Paciente desconocido". Severidad: baja/media.
@@ -276,8 +338,14 @@ revisar. Las referencias de línea son de antes de los cambios.
 - **[Hecho]** `src/pages/disponibilidad/_components/add-availability-sheet.tsx:39` y `src/pages/disponibilidad/_components/disponibilidad-calendar.tsx:9`, `disponibilidad-day-cell.tsx:7` — `TODAY`/`NOW` se calculan al cargar el módulo: con la pestaña abierta pasada la medianoche, la validación "fecha >= hoy", los días pasados y `CURRENT_MONTH` quedan desactualizados. Además `TODAY` en `add-availability-sheet.tsx:39` usa `toISOString()` (UTC), que en Lima después de las 19:00 ya es el día siguiente: rechazaría o permitiría fechas equivocadas. Severidad: media.
 - **[Hecho: regla de lint de fechas]** `src/pages/disponibilidad/_components/disponibilidad-content.tsx:85` (`handleDayClick`) y `disponibilidad-calendar.tsx:53`, `availability-calendar.tsx:34` (voluntarios), `volunteers-content.tsx:21-29,40-41` — se usa `date.toISOString().slice(0,10)` sobre fechas locales a medianoche: correcto solo en zonas UTC-; en zonas UTC+ el día se corre. Severidad: baja (la operación es en Perú); comprobar con TZ distinta.
 - `src/pages/disponibilidad/_components/add-availability-sheet.tsx:205-220` y `use-disponibilidad.ts:48-55` — la creación masiva es secuencial sin transacción ni rollback: si falla el slot k, quedan k-1 creados y el usuario solo ve "Error al crear disponibilidad" sin saber cuántos. En la pestaña individual (`add-availability-sheet.tsx:185-191`) un fallo corta el bucle sin toast de error propio. Severidad: media.
+
+-- Corregir esto, dedbe ser una transaccion.
+
 - **[Hecho]** `src/pages/disponibilidad/_components/add-availability-sheet.tsx:59-63,241-247` — el esquema recurrente no valida que fin > inicio ni que `weeks` sea numérico; el botón queda deshabilitado solo porque no hay slots. Severidad: baja.
 - `src/pages/disponibilidad/_components/add-availability-sheet.tsx` (pestaña "Recurrente") vs `recurring-availability-sheet.tsx` — dos implementaciones de recurrencia: la del sheet crea bloques sueltos sin `recurrenceId` (no se pueden quitar como serie) y la del servidor sí. Hay dos UX distintas ("Recurrente" botón vs pestaña) para la misma idea. Severidad: media (confusión de producto, deuda).
+
+-- Corregir, la UX debe ser consistente.
+
 - **[Hecho]** `src/pages/disponibilidad/_components/recurring-availability-sheet.tsx:49-69,124-138` — no invalida `["allSlots"]` como sí hacen los hooks; no valida que `startTime + hours` no cruce medianoche ni que `endDate` sea >= hoy (el input no tiene `min`). `hours` con campo vacío se convierte en 0 y solo deshabilita el botón. Severidad: baja.
 - **[Hecho]** `src/pages/disponibilidad/_components/recurring-availability-sheet.tsx:17-25` y `add-availability-sheet.tsx:69-77` — la lista de días de la semana está duplicada. Severidad: baja.
 - **[Descartado (sección 3)]** `src/pages/disponibilidad/_hooks/use-disponibilidad.ts:6-12` — el comentario afirma que el backend restringe a ADMIN y dará 403 a voluntarios; si el módulo ya funciona en producción, el aviso es falso; si no, la pantalla entera falla. Comprobar contra `fpc-backend/openapi`. Severidad: media (documentación o bug de permisos).
@@ -290,7 +358,7 @@ revisar. Las referencias de línea son de antes de los cambios.
 - `src/pages/voluntarios/_components/volunteer-profile-dialog.tsx:31-37` — el perfil siempre consulta el mes en curso, aunque la pestaña calendario esté en otro mes; "Pacientes" y "Sesiones próximas" dicen "este mes" pero "Sesiones próximas" no filtra por fecha futura (incluye sesiones OVERDUE del mes). Severidad: baja.
 - `src/pages/voluntarios/_components/volunteer-profile-dialog.tsx:93-107` — `FormModal` usa `userEditGroups()` (formulario de usuarios) con `role: "VOLUNTEER"`; si el voluntario no tiene correo, `values.email!.trim()` (línea 67) podría lanzar. Severidad: baja; comprobar.
 - **[Hecho]** `src/pages/voluntarios/_components/volunteers-content.tsx:147` — `<DataTable isLoading={false}>` fijo: la tabla muestra "Ningún voluntario coincide" mientras carga. Severidad: baja.
-- `src/pages/agente-agenda/page.tsx:99-100` + `_components/agenda-summary.tsx:55-59` — la tarjeta "Psicooncología – citas próximas del programa" y el texto "para tus pacientes" usan `list({status:"SCHEDULED"})` sin filtro de agente ni de paciente; si el backend no filtra por rol, el agente ve todas las sesiones de la fundación. Severidad: media; comprobar el filtrado del backend.
+- **[Decidido: se mantiene; la tarjeta muestra las citas de todo el programa]** `src/pages/agente-agenda/page.tsx:99-100` + `_components/agenda-summary.tsx:55-59` — la tarjeta "Psicooncología – citas próximas del programa" y el texto "para tus pacientes" usan `list({status:"SCHEDULED"})` sin filtro de agente ni de paciente; si el backend no filtra por rol, el agente ve todas las sesiones de la fundación. Severidad: media; comprobar el filtrado del backend.
 - **[Hecho: la respuesta trae `patientFullName` y el resumen lo usa si el paciente no está entre los cargados]** `src/pages/agente-agenda/page.tsx:110` y `agenda-summary.tsx:65` — el resumen de sesiones resuelve el paciente solo desde los primeros 100 CARE; el resto aparece "Paciente desconocido" (el parche por id existe solo para recordatorios). Severidad: media.
 - `src/pages/agente-agenda/page.tsx:90-96` — `useQuery(["agent-reminders"])` pide `remindersApi.list()` sin filtros y filtra en cliente por agente y PENDING; coste y exposición de recordatorios de otros agentes. Severidad: baja/media.
 - `src/pages/agente-agenda/page.tsx:271-274` — `overdueCount` y la etiqueta "vencida" cuentan eventos cuya hora ya pasó, no solo estados OVERDUE; en el resumen `isOverdue` marca "Vencida" un recordatorio de hoy a las 08:00 si ahora son las 09:00. Severidad: baja (decisión de producto).
