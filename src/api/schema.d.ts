@@ -2177,6 +2177,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/volunteers/{volunteerId}/availability/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create several availability slots at once
+         * @description All or nothing: if any slot is invalid or overlaps an existing one, none is saved.
+         */
+        post: operations["VolunteerAvailabilityController_createBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/volunteers/{volunteerId}/availability/recurring": {
         parameters: {
             query?: never;
@@ -5317,16 +5337,17 @@ export interface components {
             total: number;
         };
         UpdateMedicalAppointmentDto: {
+            /** Format: date */
+            nextAppointmentDate?: string | null;
+            nextAppointmentSpecialty?: string | null;
+            referredTo?: string | null;
+            referralNotProvidedReason?: string | null;
+            difficulties?: string | null;
             /** Format: uuid */
             healthCenterId?: string;
             appointmentDate?: string;
             appointmentTime?: string;
-            nextAppointmentDate?: string;
-            nextAppointmentSpecialty?: string;
             hasReferralSheet?: boolean;
-            referredTo?: string;
-            referralNotProvidedReason?: string;
-            difficulties?: string;
             isFirstConsultation?: boolean;
             attendedViaSepa?: boolean;
             referredViaSepa?: boolean;
@@ -6839,6 +6860,9 @@ export interface components {
             isHistorical: boolean;
             /** Format: date-time */
             createdAt: string;
+        };
+        CreateAvailabilityBatchDto: {
+            slots: components["schemas"]["CreateVolunteerAvailabilityDto"][];
         };
         CreateRecurringAvailabilityDto: {
             /**
@@ -15396,6 +15420,66 @@ export interface operations {
                 content?: never;
             };
             /** @description Volunteer is inactive or the slot overlaps an existing slot */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VolunteerAvailabilityController_createBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                volunteerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAvailabilityBatchDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolunteerAvailabilityResponseDto"][];
+                };
+            };
+            /** @description A slot ends before it starts, is in the past, or slots overlap each other */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description JWT missing, invalid, or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo puedes gestionar tu propia disponibilidad. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No se encontró el voluntario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Volunteer is inactive or a slot overlaps an existing slot */
             409: {
                 headers: {
                     [name: string]: unknown;
