@@ -15,7 +15,7 @@ Este módulo controla quién entra al CRM y qué ve cada rol. Incluye el inicio 
 
 ### Matriz rol → pantallas
 
-Las rutas salen de `src/router.tsx` · `router`. El menú sale de `src/lib/navigation.ts` · `navConfig`.
+Las rutas salen de `src/router.tsx` · `router`. Qué roles entran a cada área sale de un único mapa, `src/lib/permissions.ts` · `ACCESS`: lo usan `RoleGuard`, el botón "Enrolamiento", el de soporte, el asistente y la home. El menú sale de `src/lib/navigation.ts` · `navConfig`, y `navigation.test.ts` comprueba que cada ítem apunte a un área permitida para ese rol.
 
 ```mermaid
 flowchart LR
@@ -34,7 +34,7 @@ flowchart LR
   FOUNDATION --> F1["Dashboard (/)"]
   FOUNDATION --> F2["Pacientes, Prospectos, Voluntarios"]
   FOUNDATION --> F3["Biblioteca, Call center"]
-  FOUNDATION --> F4["Alertas, Catálogos, Charlas"]
+  FOUNDATION --> F4["Alertas, Catálogos, Charlas, Hospitales"]
   FOUNDATION --> F5["Mis tickets"]
   FOUNDATION -.->|"ruta sin menú"| F6["Hospitales"]
 
@@ -61,7 +61,7 @@ Detalle por ruta. "Guard" es lo que declara el router.
 | `/alertas` | ADMIN, AGENT, FOUNDATION | sí | sí | no | sí |
 | `/citas` | ADMIN, AGENT | sí | sí | no | no |
 | `/charlas` | ADMIN, AGENT, FOUNDATION | sí | sí | no | sí |
-| `/hospitales` | ADMIN, AGENT, FOUNDATION | sí | sí | no | ruta sí, menú no |
+| `/hospitales` | ADMIN, AGENT, FOUNDATION | sí | sí | no | sí |
 | `/catalogos` | ADMIN, FOUNDATION, AGENT | sí | sí | no | sí |
 | `/tickets` | ADMIN, AGENT, FOUNDATION | "Tickets" | "Mis tickets" | no | "Mis tickets" |
 | `/callcenter` | ADMIN, FOUNDATION | sí | no | no | sí |
@@ -183,13 +183,13 @@ sequenceDiagram
 - El enlace de restablecimiento vence en 1 hora y es de un solo uso. Restablecer cierra las sesiones en otros dispositivos y la de este navegador. (`recuperar-contrasena/page.tsx` · `ForgotPasswordPage`)
 - La solicitud de recuperación no revela si el correo existe. (`recuperar-contrasena/page.tsx` · `ForgotPasswordPage`)
 - El login valida formato de correo y contraseña no vacía, sin largo mínimo. (`login-form.tsx` · `loginSchema`)
-- Un rol sin permiso para una ruta va a `/agenda` si es VOLUNTEER y a `/` en los demás casos. (`role-guard.tsx` · `RoleGuard`)
+- Un rol sin permiso para una ruta va a `/agenda` si es VOLUNTEER y a `/` en los demás casos. (`role-guard.tsx` · `RoleGuard`, `permissions.ts` · `homePathFor`)
 - Las rutas de pacientes no llevan `RoleGuard`: las abren los cuatro roles. (`router.tsx` · `router`)
 - El botón rojo "Enrolamiento" del sidebar sólo aparece para ADMIN y AGENT, igual que la ruta. (`src/components/app-sidebar.tsx` · `AppSidebar`)
 - El sidebar usa el menú del rol, y el de AGENT mientras el usuario no existe. (`app-sidebar.tsx` · `AppSidebar`, `src/lib/navigation.ts` · `navConfig`)
 - "Pacientes" queda activo en `/pacientes/*`. El resto de ítems, sólo con ruta exacta. (`src/components/nav-main.tsx` · `isItemActive`)
 - Etiquetas de rol: Administrador, Fundación, Agente, Voluntario. Las iniciales del avatar salen del correo, separado por `.`, `_` o `-` (máximo 2). (`nav-user.tsx` · `roleLabels`)
-- Topbar: en `/pacientes/:id` muestra "Pacientes > nombre [> Seguimiento]". En otras rutas muestra el título del primer segmento, o "Dashboard" si no existe. (`app-topbar.tsx` · `AppTopbar`, `navigation.ts` · `pathTitles`)
+- Topbar: en `/pacientes/:id` muestra "<nombre del menú> > nombre [> Seguimiento]" ("Mis Pacientes" para VOLUNTEER). Si el paciente no se puede cargar, muestra "Paciente" en lugar de quedarse en "…". En `/` usa el nombre del menú del rol ("Mi agenda" para AGENT, "Dashboard" para ADMIN y FOUNDATION); en otras rutas, el título del primer segmento, y nada si la ruta no tiene título. (`app-topbar.tsx` · `AppTopbar`, `navigation.ts` · `pageTitle`)
 - El asistente existe sólo para ADMIN, FOUNDATION y AGENT. AGENT sólo consulta documentos. (`assistant-workspace.tsx` · `AssistantWorkspace`)
 - Una conversación nueva se titula con los primeros 200 caracteres de la pregunta. (`use-assistant.ts` · `useAssistant`)
 - Con límite de consultas (429) se muestra "Has alcanzado el límite de consultas. Espera un minuto antes de volver a enviar." (`src/api/assistant.ts` · `assistantApi`)
@@ -211,7 +211,7 @@ sequenceDiagram
 - Query keys: `["password-reset", token]`, `["assistant", userId, mode, "conversations"]`, `["assistant", userId, mode, "conversation", id]`, `["knowledge", "status"]`, `["patients", patientId]` (migas de la topbar).
 - Variables de entorno:
   - `VITE_API_URL`: URL base del backend. Vacío o `/` equivale a mismo origen. Se fija en el build. (`src/lib/constants.ts` · `API_URL`)
-  - `VITE_API_PROXY_TARGET`: sólo `pnpm dev`; destino del proxy de Vite. Si falta usa `VITE_API_URL`. (`vite.config.ts`)
+  - `VITE_API_PROXY_TARGET`: sólo `pnpm dev`; destino del proxy de Vite. Si falta usa `VITE_API_URL`. El proxy cubre todos los prefijos de la API, que lee de `src/api/schema.d.ts`; con `VITE_API_URL` vacío el front y la API comparten origen. (`vite.config.ts` · `apiPathPrefixes`)
   - `VITE_HISTORICAL_UI`: `"new"` activa la UI nueva de carga histórica; cualquier otro valor usa `src/legacy/`. Se evalúa una vez al cargar. (`src/lib/feature-flags.ts` · `isLegacyHistoricalUi`)
 - Proveedores en `App`: `QueryProvider`, `AppCatalogProvider`, `RouterProvider` y `Toaster` de sonner. (`src/App.tsx` · `App`)
 
@@ -221,7 +221,8 @@ sequenceDiagram
 | --- | --- |
 | Qué rol entra a una ruta | `src/router.tsx` · `router` |
 | Ítems del menú por rol | `src/lib/navigation.ts` · `navConfig` |
-| Títulos de la topbar | `src/lib/navigation.ts` · `pathTitles` |
+| Títulos de la topbar | `src/lib/navigation.ts` · `pathTitles`, `pageTitle` |
+| Roles por área (rutas, menú, botones globales) | `src/lib/permissions.ts` · `ACCESS`, `canAccess` |
 | Botón "Enrolamiento" del sidebar | `src/components/app-sidebar.tsx` · `AppSidebar` |
 | Qué ve cada rol en `/` | `src/pages/home/page.tsx` · `HomePage` |
 | Redirección tras login | `src/components/auth-guard.tsx` · `redirectAfterLogin` |
