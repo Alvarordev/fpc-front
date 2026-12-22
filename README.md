@@ -19,51 +19,35 @@ Este repositorio es sólo el frontend: una SPA en React que consume la API de
 Cuatro roles. Qué roles entran a cada pantalla está en un único mapa
 (`src/lib/permissions.ts`); cada rol tiene además su menú (`src/lib/navigation.ts`).
 
-```mermaid
-flowchart LR
-    ADMIN([ADMIN])
-    FOUNDATION([FOUNDATION])
-    AGENT([AGENT])
-    VOLUNTEER([VOLUNTEER])
-
-    subgraph Gestion[Gestión de pacientes]
-        PAC[/pacientes · ficha · seguimientos/]
-        PRO[/prospectos/]
-        ENR[/enrolamiento/]
-        ALE[/alertas/]
-        CIT[/citas/]
-    end
-    subgraph Programa[Programa y operación]
-        DASH[/ Dashboard/]
-        AGAG[/ Mi agenda del agente/]
-        VOL[/voluntarios/]
-        CHA[/charlas/]
-        HOS[/hospitales/]
-        CAT[/catalogos/]
-        TIC[/tickets/]
-        CC[/callcenter/]
-        BIB[/biblioteca/]
-    end
-    subgraph Admin[Sólo administración]
-        USR[/usuarios/]
-        HIS[/carga-historica/]
-    end
-    subgraph Voluntariado[Portal del voluntario]
-        AGE[/agenda/]
-        DIS[/disponibilidad/]
-        SEPA[/equipo-sepa/]
-    end
-
-    ADMIN --> DASH & PAC & PRO & ENR & ALE & CIT & VOL & CHA & HOS & CAT & TIC & CC & BIB & USR & HIS
-    FOUNDATION --> DASH & PAC & PRO & ALE & VOL & CHA & HOS & CAT & TIC & CC & BIB
-    AGENT --> AGAG & PAC & PRO & ENR & ALE & CIT & VOL & CHA & HOS & CAT & TIC
-    VOLUNTEER --> AGE & PAC & DIS & SEPA
-```
+| Pantalla | ADMIN | FOUNDATION | AGENT | VOLUNTEER |
+| --- | :---: | :---: | :---: | :---: |
+| **Gestión de pacientes** | | | | |
+| `/pacientes` · ficha · seguimientos | ✓ | ✓ | ✓ | ✓ |
+| `/prospectos` | ✓ | ✓ | ✓ | |
+| `/enrolamiento` | ✓ | | ✓ | |
+| `/alertas` | ✓ | ✓ | ✓ | |
+| `/citas` | ✓ | | ✓ | |
+| **Programa y operación** | | | | |
+| Dashboard (`/`) | ✓ | ✓ | | |
+| Mi agenda del agente (`/`) | | | ✓ | |
+| `/voluntarios` | ✓ | ✓ | ✓ | |
+| `/charlas` | ✓ | ✓ | ✓ | |
+| `/hospitales` | ✓ | ✓ | ✓ | |
+| `/catalogos` | ✓ | ✓ | ✓ | |
+| `/tickets` | ✓ | ✓ | ✓ | |
+| `/callcenter` | ✓ | ✓ | | |
+| `/biblioteca` | ✓ | ✓ | | |
+| **Sólo administración** | | | | |
+| `/usuarios` | ✓ | | | |
+| `/carga-historica` | ✓ | | | |
+| **Portal del voluntario** | | | | |
+| `/agenda` | | | | ✓ |
+| `/disponibilidad` | | | | ✓ |
+| `/equipo-sepa` | | | | ✓ |
 
 - `/` muestra el dashboard a ADMIN y FOUNDATION, la agenda del agente a AGENT y
   redirige a `/agenda` a VOLUNTEER.
 - VOLUNTEER sólo ve sus pacientes asignados en `/pacientes`.
-- FOUNDATION puede abrir `/hospitales` aunque no figure en su menú.
 - El asistente de IA ("Consultar IA") está disponible para ADMIN, FOUNDATION y
   AGENT; AGENT sólo consulta documentos de la biblioteca.
 
