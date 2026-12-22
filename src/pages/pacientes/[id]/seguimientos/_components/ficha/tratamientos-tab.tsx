@@ -13,7 +13,7 @@ import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
 import { normalizeDuration } from "@/types/duration"
 import { PatientDocumentUploadDialog } from "../../../_components/patient-document-upload-dialog"
 import { formatDate } from "../../../_lib/ficha-format"
-import { draftDiagnosisOptionId, type TreatmentDraft } from "../clinical-drafts"
+import { draftDiagnosisOptionId, orphanTreatmentDrafts, type TreatmentDraft } from "../clinical-drafts"
 import { savedTreatmentValues, treatmentValues, type Medication } from "./treatment-config"
 import { TreatmentModal, type TreatmentModalSpec } from "./treatment-modal"
 import type { SheetTabProps } from "./sheet-types"
@@ -33,6 +33,7 @@ export function TratamientosTab({ drafts, onDraftsChange, patientId, diagnoses, 
   const { data: cancers = [] } = useCatalog("cancer_diagnosis")
   const { data: types = [] } = useCatalog("treatment_type")
   const decisions = drafts.treatments ?? []
+  const orphans = orphanTreatmentDrafts(drafts)
   const current = treatments.filter((t) => t.isCurrent)
   const typeName = (code: string) => catalogLabel(types, code)
 
@@ -62,21 +63,27 @@ export function TratamientosTab({ drafts, onDraftsChange, patientId, diagnoses, 
 
   function openDecision(index: number) {
     const d = decisions[index]
-    setModal({ index, title: `Editar ${typeName(d.treatmentType).toLowerCase()}`, base: { mode: d.mode, seriesId: d.seriesId }, initial: treatmentValues(d), medications: d.medications ?? [] })
+    const orphan = orphans.includes(d)
+    setModal({ index, title: `Editar ${typeName(d.treatmentType).toLowerCase()}`, base: { mode: d.mode, seriesId: d.seriesId }, initial: orphan ? { ...treatmentValues(d), diagnosisId: null } : treatmentValues(d), medications: d.medications ?? [] })
   }
 
   const pending: PendingRecord[] = decisions.map((d, i) => ({
     id: String(i),
     kind: d.mode === "REPLACE" ? "Actualización" : "Nuevo",
     title: typeName(d.treatmentType),
-    detail: [d.treatmentType !== "CIRUGIA" && d.completedSessions != null && d.scheduledSessions ? `sesión ${d.completedSessions} de ${d.scheduledSessions}` : null, d.changeReason, d.medications?.length ? `${d.medications.length} medicamentos` : null].filter(Boolean).join(", ") || (d.mode === "REPLACE" ? "Actualización" : "En paralelo"),
+    detail: orphans.includes(d) ? "Su diagnóstico nuevo ya no existe. Ábrelo y elige otro diagnóstico." : [d.treatmentType !== "CIRUGIA" && d.completedSessions != null && d.scheduledSessions ? `sesión ${d.completedSessions} de ${d.scheduledSessions}` : null, d.changeReason, d.medications?.length ? `${d.medications.length} medicamentos` : null].filter(Boolean).join(", ") || (d.mode === "REPLACE" ? "Actualización" : "En paralelo"),
   }))
 
   return (
     <>
+      {orphans.length > 0 && (
+        <p role="alert" className="mb-3 rounded-[14px] bg-red-50 px-4 py-3 text-[13px] font-medium text-red-700">
+          {orphans.length === 1 ? "Un tratamiento apunta a un diagnóstico nuevo que se eliminó." : `${orphans.length} tratamientos apuntan a diagnósticos nuevos que se eliminaron.`} Ábrelo y elige otro diagnóstico; si no, no se podrá completar el seguimiento.
+        </p>
+      )}
       <RecordSection
         title="Tratamientos actuales"
-        description="Actualiza la línea que cambió (avance, situación, medicamentos) o agrega una en paralelo."
+        description="Actualiza la línea que cambió (avance, situación, medicamentos) o agrega una en paralelo. Las recetas que adjuntes se guardan al momento."
         addLabel="Agregar tratamiento"
         onAdd={() => setModal({ index: null, title: "Agregar tratamiento", base: { mode: "PARALLEL" }, initial: { referred: "no" }, medications: [] })}
         empty="Sin tratamientos activos."
@@ -101,7 +108,7 @@ export function TratamientosTab({ drafts, onDraftsChange, patientId, diagnoses, 
               openLabel={`Ver ${typeName(t.treatmentType).toLowerCase()}`}
               actions={
                 <>
-                  <IconButton icon={FileUp} label="Adjuntar receta" onClick={() => setPrescriptionFor(t)} />
+                  <IconButton icon={FileUp} label="Adjuntar receta (se guarda al momento)" onClick={() => setPrescriptionFor(t)} />
                   <Button onClick={() => void update(t)}>{updating ? "Editar cambios" : "Actualizar"}</Button>
                 </>
               }

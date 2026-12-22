@@ -3,7 +3,7 @@ import type { CompleteFollowUpInput, CreateFollowUpAttemptInput, CreateReenrollm
 import type { CreatePatientTreatmentInput, PatientDetailsInput, UpdatePatientDiagnosisInput } from "@/api/patients"
 import { toDurationInput } from "@/types/duration"
 import { fixedWaitTime } from "@/types/wait-time-recall"
-import { draftDiagnosisIdFromOption, isDraftDiagnosisOptionId, type DiagnosisDraft, type TreatmentDraft } from "../_components/clinical-drafts"
+import { draftDiagnosisIdFromOption, isDraftDiagnosisOptionId, orphanTreatmentDrafts, withoutUnchangedNonOncological, type DiagnosisDraft, type TreatmentDraft } from "../_components/clinical-drafts"
 import { useFollowUpDraftStore } from "../_store/follow-up-draft-store"
 
 
@@ -200,7 +200,8 @@ function nonOncologicalInput(record: NonNullable<ClinicalDraftsOf["nonOncologica
 
 export function buildCompletionPayload({ followUp, drafts, nextFollowUpAgentId, attempt, reenrollment, notes, interlocutorId }: PayloadInput): CompleteFollowUpInput {
   const followUpId = followUp.id
-  const { clinical: clinicalDrafts, alert: alertDraft, psico: psicoDraft, nextFollowUp: nextFollowUpDraft, reminders: reminderDrafts } = drafts
+  const { alert: alertDraft, psico: psicoDraft, nextFollowUp: nextFollowUpDraft, reminders: reminderDrafts } = drafts
+  const clinicalDrafts = withoutUnchangedNonOncological(drafts.clinical, drafts.nonOncologicalBaseline)
   const payload: CompleteFollowUpInput = { attempt, completedAt: new Date().toISOString(), notes, ...(interlocutorId ? { interlocutorId } : {}) }
 
   const details: PatientDetailsInput = { ...clinicalDrafts.details, ...clinicalDrafts.social }
@@ -242,13 +243,15 @@ export function buildCompletionPayload({ followUp, drafts, nextFollowUpAgentId, 
   if (diagnosisCorrections.length) payload.diagnosisCorrections = diagnosisCorrections
   if (newDiagnoses.length) payload.diagnoses = newDiagnoses
 
+  if (orphanTreatmentDrafts(clinicalDrafts).length)
+    throw new Error("Hay un tratamiento asociado a un diagnóstico nuevo que ya no existe. Abre la pestaña Tratamientos y elige otro diagnóstico.")
   const treatments: NonNullable<CompleteFollowUpInput["treatments"]> = []
   for (const treatmentDraft of clinicalDrafts.treatments ?? []) {
     const pointsToDraft = isDraftDiagnosisOptionId(treatmentDraft.diagnosisId)
     const reference = pointsToDraft
       ? { diagnosisDraftId: draftDiagnosisIdFromOption(treatmentDraft.diagnosisId) }
       : { diagnosisId: treatmentDraft.diagnosisId }
-    if (!reference.diagnosisDraftId && !reference.diagnosisId) continue
+    if (!reference.diagnosisDraftId && !reference.diagnosisId) throw new Error("Hay un tratamiento sin diagnóstico asociado. Abre la pestaña Tratamientos y elige uno.")
     const { diagnosisId: _diagnosisId, ...data } = treatmentCreateInput(treatmentDraft, treatmentDraft.diagnosisId ?? "", followUpId)
     void _diagnosisId
     treatments.push({ ...reference, data })
@@ -312,7 +315,8 @@ export function buildCompletionPayload({ followUp, drafts, nextFollowUpAgentId, 
 
   if (psicoDraft) payload.psychooncologyAppointment = psicoDraft
 
-  if (nextFollowUpDraft && nextFollowUpAgentId)
+  if (nextFollowUpDraft) {
+    if (!nextFollowUpAgentId) throw new Error("No se pudo determinar el agente responsable del siguiente seguimiento. Recarga la página o elige un agente.")
     payload.nextFollowUp = {
       subjectPatientId: followUp.subjectPatientId,
       interlocutorId: interlocutorId ?? followUp.interlocutorId,
@@ -322,6 +326,7 @@ export function buildCompletionPayload({ followUp, drafts, nextFollowUpAgentId, 
       scheduledAt: localDateTimeToIso(`${nextFollowUpDraft.date}T${nextFollowUpDraft.time}`),
       notes: nextFollowUpDraft.notes || undefined,
     }
+  }
 
   if (reminderDrafts.length)
     payload.reminders = reminderDrafts.map((reminder) => ({

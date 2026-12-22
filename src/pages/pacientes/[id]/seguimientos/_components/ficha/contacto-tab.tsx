@@ -4,9 +4,9 @@ import { toast } from "sonner"
 import { Button } from "@/components/ds/button"
 import { QuestionForm } from "@/components/ds/question-form"
 import { progress, type Group, type Values } from "@/components/ds/questions"
-import { followUpsApi } from "@/api/follow-ups"
 import { patientsApi, type CompanionPatient, type PatientDetailsResponse } from "@/api/patients"
 import { genderLabels } from "../../../_lib/clinical-labels"
+import { useFollowUpDraftStore } from "../../_store/follow-up-draft-store"
 import { compact, fromBool, text, toBool } from "./answers"
 import { TabNote } from "./parts"
 import type { SheetTabProps } from "./sheet-types"
@@ -69,11 +69,10 @@ function valuesFor(person: string, patient: PatientDetailsResponse, companions: 
 type Props = SheetTabProps & {
   patient: PatientDetailsResponse
   companions: CompanionPatient[]
-  followUpId: string
   historical: boolean
 }
 
-export function ContactoTab({ onDraftsChange, patient, companions, followUpId, historical }: Props) {
+export function ContactoTab({ onDraftsChange, patient, companions, historical }: Props) {
   const queryClient = useQueryClient()
   const primary = companions.find((l) => l.isPrimaryContact)
   const [values, setValues] = useState<Values>(() => valuesFor(primary?.companionId ?? PATIENT, patient, companions))
@@ -100,13 +99,13 @@ export function ContactoTab({ onDraftsChange, patient, companions, followUpId, h
         interlocutorId = link.companionId
       }
       if (historical) onDraftsChange((prev) => ({ ...prev, contact: { interlocutorId, kind: interlocutorId === patient.id ? "PATIENT" : "COMPANION" } }))
-      else await followUpsApi.update(followUpId, { interlocutorId })
+      else useFollowUpDraftStore.getState().setInterlocutor(interlocutorId)
     },
     onSuccess: async () => {
       await Promise.all(
-        [["patient-profile", patient.id], ["patient-companions", patient.id], ["patient-follow-ups", patient.id], ["follow-up", followUpId]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+        [["patient-profile", patient.id], ["patient-companions", patient.id]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       )
-      toast.success(historical ? "Contacto guardado en el borrador" : "Contacto actualizado")
+      toast.success(historical ? "Contacto guardado en el borrador" : "Contacto actualizado. Habló con queda en el borrador")
     },
     onError: (error: Error) => toast.error("No se pudo actualizar el contacto", { description: error.message }),
   })
@@ -119,7 +118,7 @@ export function ContactoTab({ onDraftsChange, patient, companions, followUpId, h
         onChange={(id, v) => setValues((prev) => (id === "person" && v ? valuesFor(v, patient, companions) : { ...prev, [id]: v }))}
       />
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <TabNote>{historical ? "Queda como interlocutor de este seguimiento histórico." : "Se guarda al momento y pasa a ser con quién se habla en este seguimiento."}</TabNote>
+        <TabNote>{historical ? "Queda como interlocutor de este seguimiento histórico." : "Los teléfonos y acompañantes se guardan al momento. Con quién hablas queda en el borrador y se guarda al completar."}</TabNote>
         <Button variant="dark" disabled={missingRequired > 0 || mutation.isPending} onClick={() => mutation.mutate(values)}>
           {mutation.isPending ? "Guardando…" : "Guardar contacto"}
         </Button>

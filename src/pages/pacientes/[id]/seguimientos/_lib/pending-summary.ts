@@ -2,7 +2,7 @@ import { followUpTypeLabels } from "@/lib/follow-up-labels"
 import { changedTabs } from "../_components/ficha/sheet-tabs"
 import type { useFollowUpDraftStore } from "../_store/follow-up-draft-store"
 
-type Drafts = ReturnType<typeof useFollowUpDraftStore.getState>
+type Drafts = Pick<ReturnType<typeof useFollowUpDraftStore.getState>, "contact" | "clinical" | "psico" | "psicoSummary" | "alert" | "nextFollowUp" | "reminders">
 
 export function pendingSummary(drafts: Drafts, notes: string): string[] {
   const items: string[] = []

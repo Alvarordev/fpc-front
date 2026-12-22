@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from "zustand/middleware"
 import type { CreateFollowUpAttemptInput } from "@/api/follow-ups"
 import type { CreatePsychooncologyAppointmentInput } from "@/api/psychooncology-appointments"
 import type { ScheduleFollowUpFormValues } from "../../_components/schedule-follow-up-schema"
-import type { ClinicalDrafts } from "../_components/clinical-drafts"
+import type { ClinicalDrafts, NonOncologicalFollowUpDraft } from "../_components/clinical-drafts"
 import type { ReminderKind } from "@/api/reminders"
 
 interface CreateAlertFormValues {
@@ -42,6 +42,7 @@ interface FollowUpDraftState {
   followUpId: string | null
   notesDrafts: Record<string, string>
   clinical: ClinicalDrafts
+  nonOncologicalBaseline: NonOncologicalFollowUpDraft | null
   psico: CreatePsychooncologyAppointmentInput | null
   psicoSummary: string | null
   alert: CreateAlertFormValues | null
@@ -54,6 +55,7 @@ interface FollowUpDraftState {
   setNotes: (key: string, value: string) => void
   clearNotes: (key: string) => void
   updateClinical: (updater: (prev: ClinicalDrafts) => ClinicalDrafts) => void
+  preloadNonOncological: (followUpId: string, record: NonOncologicalFollowUpDraft) => void
   setPsico: (value: CreatePsychooncologyAppointmentInput, summary?: string) => void
   clearPsico: () => void
   setAlert: (value: CreateAlertFormValues) => void
@@ -69,6 +71,7 @@ interface FollowUpDraftState {
 
 const EMPTY_DRAFT = {
   clinical: {} as ClinicalDrafts,
+  nonOncologicalBaseline: null as NonOncologicalFollowUpDraft | null,
   psico: null,
   psicoSummary: null as string | null,
   alert: null,
@@ -104,6 +107,12 @@ export const useFollowUpDraftStore = create<FollowUpDraftState>()(
 
       updateClinical: (updater) =>
         set((s) => ({ clinical: updater(s.clinical) })),
+
+      preloadNonOncological: (followUpId, record) =>
+        set((s) => {
+          if (s.followUpId !== followUpId || s.clinical.nonOncologicalFollowUp?.id === record.id) return s
+          return { clinical: { ...s.clinical, nonOncologicalFollowUp: record }, nonOncologicalBaseline: record }
+        }),
 
       setPsico: (value, summary) => set({ psico: value, psicoSummary: summary ?? null }),
       clearPsico: () => set({ psico: null, psicoSummary: null }),
