@@ -13,11 +13,10 @@ import { fixedWaitTime } from "@/types/wait-time-recall"
 import { housingPayloadFields } from "../../_utils/address-housing"
 import type { EnrollmentContactSource } from "@/types"
 import { enrollmentContacts } from "../../_utils/contacts"
-import {
-  assertFirstTreatment,
-  firstTreatmentPayload,
-} from "../../_utils/first-treatment"
+import { firstTreatmentPayload } from "../../_utils/first-treatment"
 import { toLocalDateKey } from "@/lib/local-date"
+import { validateAtencion } from "./atencion/validate"
+import { endsBeforeStart } from "./cierre/config"
 
 interface BaseBuildEnrollmentPayloadOptions {
   draft: EnrollmentDraft
@@ -116,6 +115,12 @@ export function buildEnrollmentPayload({
   if (historical && !effectiveHistoricalDate) {
     throw new Error("Indica la fecha del enrolamiento histórico")
   }
+  if (historical && effectiveHistoricalDate! > today) {
+    throw new Error("La fecha real de enrolamiento no puede ser futura")
+  }
+  if (endsBeforeStart(meta.startTime, meta.endTime)) {
+    throw new Error("La hora de fin debe ser posterior a la hora de inicio")
+  }
   const effectiveEventDate = effectiveHistoricalDate ?? today
   const isFamily = meta.affiliationType === "FAMILY"
   const patientAge = getAge(
@@ -154,11 +159,11 @@ export function buildEnrollmentPayload({
   if (primaryContactSource === "CALLER" && !callerIsComplete) {
     throw new Error("Completa los datos de quien llama")
   }
+  const atencionError = validateAtencion(draft, healthPhase)
+  if (atencionError) throw new Error(atencionError)
   const diagnosisDrafts =
     healthPhase === "CANCER_DIAGNOSIS" ? draft.diagnoses : []
   const diagnosisPayloads = diagnosisDrafts.map((diagnosis, index) => {
-    if (!value(diagnosis.diagnosis))
-      throw new Error(`Completa el diagnóstico ${index + 1}`)
     return {
       clientRef: diagnosis.draftId,
       attendingConsultations: diagnosis.attendingConsultations,
@@ -203,88 +208,22 @@ export function buildEnrollmentPayload({
       hasMedicalReport: diagnosis.hasMedicalReport ?? undefined,
     }
   })
-  if (healthPhase === "CANCER_DIAGNOSIS" && diagnosisPayloads.length === 0)
-    throw new Error("Completa al menos un diagnóstico oncológico")
-
-  const diagnosisRefs = new Set(
-    diagnosisPayloads.map((diagnosis) => diagnosis.clientRef),
-  )
   const treatmentDrafts =
     healthPhase === "CANCER_DIAGNOSIS" &&
     meta.currentlyReceivingTreatment !== false
       ? draft.treatments
       : []
   const treatmentPayloads = treatmentDrafts.map((treatment, index) => {
-    const treatmentType = value(treatment.treatmentType)
-    if (!treatmentType)
-      throw new Error(`Completa el tipo del tratamiento ${index + 1}`)
-    if (!diagnosisRefs.has(treatment.diagnosisRef))
-      throw new Error(
-        `Asocia el tratamiento ${index + 1} a un diagnóstico válido`,
-      )
+    const treatmentType = value(treatment.treatmentType)!
     const isSurgery = treatmentType === "CIRUGIA"
     const isChemotherapy = treatmentType === "QUIMIOTERAPIA"
     const treatmentStartDate = value(treatment.startDate)
     const treatmentEndDate = value(treatment.endDate)
     const isReferred = treatment.isReferred ?? false
-    if (
-      treatment.treatmentSituation === "ABANDONADO" &&
-      !value(treatment.treatmentAbandonmentReason)
-    )
-      throw new Error(
-        `Indica el motivo de abandono del tratamiento ${index + 1}`,
-      )
-    if (
-      treatment.treatmentSituation === "SUSPENDIDO" &&
-      !treatment.interruptionReason
-    )
-      throw new Error(
-        `Indica el motivo de interrupción del tratamiento ${index + 1}`,
-      )
-    if (
-      treatment.interruptionReason === "OTHER" &&
-      !value(treatment.interruptionReasonOther)
-    )
-      throw new Error(
-        `Especifica el motivo de interrupción del tratamiento ${index + 1}`,
-      )
-    if (isSurgery && !value(treatment.operationName))
-      throw new Error(`Selecciona el procedimiento de la cirugía ${index + 1}`)
-    if (
-      treatmentStartDate &&
-      treatmentEndDate &&
-      treatmentEndDate < treatmentStartDate
-    )
-      throw new Error(
-        `La fecha de fin del tratamiento ${index + 1} debe ser posterior o igual a la fecha de inicio`,
-      )
-    if (
-      isReferred &&
-      (!treatment.sourceHealthCenterId || !treatment.receivingHealthCenterId)
-    )
-      throw new Error(
-        `Completa el hospital de origen y el hospital receptor del tratamiento ${index + 1}`,
-      )
-    if (
-      isReferred &&
-      treatment.sourceHealthCenterId === treatment.receivingHealthCenterId
-    )
-      throw new Error(
-        "El hospital de origen y el receptor deben ser diferentes",
-      )
-    if (!isReferred && treatment.sourceHealthCenterId)
-      throw new Error(
-        `El hospital de origen solo aplica a tratamientos derivados (tratamiento ${index + 1})`,
-      )
     const medications = (treatment.medications ?? []).map(
       (medication, medicationIndex) => {
-        const name = value(medication.name)
-        if (!name)
-          throw new Error(
-            `Completa el nombre del medicamento ${medicationIndex + 1} del tratamiento ${index + 1}`,
-          )
         return {
-          name,
+          name: value(medication.name)!,
           doseAmount: medication.doseAmount,
           doseUnit: medication.doseUnit,
           doseDescription: value(medication.doseDescription),
@@ -354,115 +293,28 @@ export function buildEnrollmentPayload({
   const reportedDiagnosis = symptom.isNonOncologicalDiagnosis
     ? undefined
     : value(symptom.reportedDiagnosis)
-  const consultations = diagnosisDrafts.map((diagnosis, index) => {
-    const label = diagnosisDrafts.length > 1 ? ` del diagnóstico ${index + 1}` : ""
-    if (typeof diagnosis.attendingConsultations !== "boolean")
-      throw new Error(`Indica si asiste a sus consultas médicas${label}`)
-    if (!diagnosis.attendingConsultations) {
-      if (!value(diagnosis.notAttendingConsultationsNote))
-        throw new Error(`Indica por qué no asiste a consultas médicas${label}`)
-      return undefined
-    }
+  const consultations = diagnosisDrafts.map((diagnosis) => {
+    if (!diagnosis.attendingConsultations) return undefined
     const appointment = draft.medicalAppointments.find(
       (item) => item.diagnosisRef === diagnosis.draftId,
     )
-    if (!value(appointment?.healthCenterId))
-      throw new Error(`Indica el establecimiento de las consultas médicas${label}`)
-    if (!value(appointment?.specialty))
-      throw new Error(`Indica la especialidad de la consulta${label}`)
     return { diagnosisRef: diagnosis.draftId, appointment: appointment! }
   })
   const appointments = consultations.filter(
     (item): item is NonNullable<typeof item> => Boolean(item),
   )
-  if (healthPhase === "CANCER_DIAGNOSIS") {
-    if (typeof meta.currentlyReceivingTreatment !== "boolean")
-      throw new Error("Indica si actualmente recibe tratamiento médico")
-    assertFirstTreatment(meta)
-  }
   if (
-    healthPhase === "CANCER_DIAGNOSIS" &&
-    meta.currentlyReceivingTreatment === false &&
-    !value(meta.notReceivingTreatmentReason)
-  ) {
-    throw new Error("Indica el motivo por el que no recibe tratamiento")
-  }
-  if (healthPhase === "SIGNS_AND_SYMPTOMS") {
-    if (symptom.hasDiscomfort === undefined)
-      throw new Error("Indica si presenta algún malestar o dolor")
-    if (symptom.hasDiscomfort === false && !value(symptom.checkupMotivation))
-      throw new Error("Indica qué motivó el examen médico")
-    if (typeof symptom.hasMedicalConsultation !== "boolean")
-      throw new Error(
-        "Indica si actualmente ha solicitado o asistió a una consulta médica",
-      )
-    if (symptom.hasMedicalConsultation === false) {
-      if (!value(symptom.noMedicalConsultationReason))
-        throw new Error(
-          "Indica por qué no ha solicitado ni asistido a una consulta médica",
-        )
-    } else {
-      if (!value(symptom.healthCenterId) || !value(symptom.specialty))
-        throw new Error("Indica establecimiento y especialidad de la consulta")
-      if (typeof symptom.appointmentGranted !== "boolean")
-        throw new Error("Indica si le dieron la cita")
-      if (
-        symptom.appointmentGranted === true &&
-        !value(symptom.grantedAppointmentDate)
-      )
-        throw new Error("Indica la fecha de la cita")
-      if (
-        symptom.appointmentGranted === false &&
-        !value(symptom.appointmentNotGrantedReason)
-      )
-        throw new Error("Indica el motivo por el que no le dieron la cita")
-      if (
-        symptom.diagnosisSearchDuration?.valueMin !== undefined &&
-        !duration(
-          symptom.diagnosisSearchDuration,
-          "tiempo de espera o búsqueda del diagnóstico",
-        )
-      )
-        throw new Error(
-          "Completa correctamente el tiempo de espera o búsqueda del diagnóstico",
-        )
-      if (
-        value(symptom.nextConsultationDate) &&
-        !value(symptom.nextConsultationSpecialty)
-      )
-        throw new Error(
-          "Indica la especialidad de la siguiente consulta médica",
-        )
-      if (symptom.hasReferral === undefined)
-        throw new Error("Indica si le han brindado una hoja de referencia")
-      if (
-        symptom.hasReferral === true &&
-        !value(symptom.referredHealthCenterId)
-      )
-        throw new Error("Indica a dónde lo han referido")
-      if (
-        symptom.hasReferral === false &&
-        !value(symptom.referralNotProvidedReason)
-      )
-        throw new Error(
-          "Indica por qué o el motivo de no haberle brindado la hoja de referencia",
-        )
-      if (typeof symptom.hasReceivedDiagnosis !== "boolean")
-        throw new Error("Indica si le han brindado un diagnóstico no oncológico o posible diagnóstico")
-      if (symptom.hasReceivedDiagnosis === true) {
-        if (typeof symptom.nonOncologicalDiagnosis === "string" && !nonOncologicalDiagnosis)
-          throw new Error("Indica el diagnóstico no oncológico")
-        if (typeof symptom.suspectedDiagnosis === "string" && !suspectedDiagnosis)
-          throw new Error("Indica el posible diagnóstico oncológico")
-        if (nonOncologicalDiagnosis && !nonOncologicalDiagnosisDate)
-          throw new Error("Indica la fecha del hecho del diagnóstico no oncológico")
-        if (suspectedDiagnosis && !suspectedDiagnosisDate)
-          throw new Error("Indica la fecha del hecho del posible diagnóstico")
-        if (!nonOncologicalDiagnosis && !suspectedDiagnosis && !reportedDiagnosis)
-          throw new Error("Selecciona el tipo de diagnóstico recibido y completa su descripción")
-      }
-    }
-  }
+    healthPhase === "SIGNS_AND_SYMPTOMS" &&
+    symptom.hasMedicalConsultation === true &&
+    symptom.diagnosisSearchDuration?.valueMin !== undefined &&
+    !duration(
+      symptom.diagnosisSearchDuration,
+      "tiempo de espera o búsqueda del diagnóstico",
+    )
+  )
+    throw new Error(
+      "Completa correctamente el tiempo de espera o búsqueda del diagnóstico",
+    )
   const addresses = draft.addresses
     .map((address) => {
       const { asksAddress, fields } = housingPayloadFields(address)

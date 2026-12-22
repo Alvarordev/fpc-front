@@ -8,7 +8,11 @@ import { SlidingTabs } from "@/components/ds/sliding-tabs"
 import { prospectsApi, type Prospect, type Referral } from "@/api/prospects"
 import { useAuthStore } from "@/store/auth-store"
 import { patientsApi } from "@/api/patients"
-import { useEnrollmentStore } from "@/pages/enrolamiento/_store/enrollment-store"
+import { useDiscardDraftGuard } from "@/pages/enrolamiento/_components/use-discard-draft-guard"
+import {
+  hasEnrollmentDraftData,
+  useEnrollmentStore,
+} from "@/pages/enrolamiento/_store/enrollment-store"
 import { buildEnrollmentPrefill } from "@/pages/pacientes/[id]/_utils/build-enrollment-prefill"
 import type { IdentityDocumentType } from "@/types/identity-document"
 import {
@@ -64,6 +68,7 @@ function FileContent({ p }: { p: Prospect }) {
     origin: Referral
   }>()
   const navigate = useNavigate()
+  const { guard, dialog: discardDialog } = useDiscardDraftGuard()
   const role = useAuthStore((s) => s.user?.role)
   const canEnroll = canAccess(role, "enrolamiento")
   const r =
@@ -79,7 +84,7 @@ function FileContent({ p }: { p: Prospect }) {
   const originName = (id: string) =>
     p.referrals.find((f) => f.id === id)?.campaign_name ??
     p.referrals.find((f) => f.id === id)?.source
-  async function enroll() {
+  async function startEnrollment() {
     try {
       const prefill = p.patient_id
         ? buildEnrollmentPrefill(await patientsApi.getById(p.patient_id))
@@ -102,6 +107,18 @@ function FileContent({ p }: { p: Prospect }) {
     } catch {
       toast.error("No se pudo preparar el enrolamiento.")
     }
+  }
+  function enroll() {
+    const state = useEnrollmentStore.getState()
+    if (
+      state.enrollmentMode === "OPERATIONAL" &&
+      state.draft.prospectReferralId === r.id &&
+      hasEnrollmentDraftData(state)
+    ) {
+      navigate("/enrolamiento")
+      return
+    }
+    guard(() => void startEnrollment())
   }
   return (
     <>
@@ -363,6 +380,7 @@ function FileContent({ p }: { p: Prospect }) {
           ))}
         </div>
       )}
+      {discardDialog}
       {dialog && (
         <ManagementDialog
           op={dialog.op}

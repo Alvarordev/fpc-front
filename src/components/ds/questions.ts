@@ -20,6 +20,8 @@ export type Question = {
   required?: boolean
   uppercase?: boolean
   maxLength?: number
+  max?: () => string
+  validate?: (v: Values) => string | null
   wide?: boolean
   showIf?: (v: Values) => boolean
 }

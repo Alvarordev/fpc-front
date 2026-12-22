@@ -1,4 +1,4 @@
-import { useId } from "react"
+import { useId, useState } from "react"
 import {
   Select,
   SelectTrigger,
@@ -8,6 +8,8 @@ import {
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { CatalogSelect } from "@/components/catalog-select"
+import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
 import { toLocalDateKey } from "@/lib/local-date"
 import { statuses } from "./labels"
 
@@ -115,7 +117,9 @@ export function Status({ status }: { status: string }) {
   )
 }
 export function OriginFields({ blocked = false }: { blocked?: boolean }) {
-  const id = useId()
+  const [code, setCode] = useState<string | null>(null)
+  const { data: items = [] } = useCatalog("entry_source")
+  const label = code ? catalogLabel(items, code) : ""
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -126,28 +130,24 @@ export function OriginFields({ blocked = false }: { blocked?: boolean }) {
           required
           defaultValue={toLocalDateKey()}
         />
-        <Field
-          name="source"
-          label="Punto de ingreso"
-          list={id}
-          placeholder="Selecciona o escribe"
-          maxLength={150}
-          required
-        />
-        <datalist id={id}>
-          {[
-            "WhatsApp",
-            "Llamada directa",
-            "Referido por paciente",
-            "Referido por voluntario",
-            "Redes sociales de FPC",
-            "Campaña de prevención",
-            "Centro de salud u hospital",
-            "FPC",
-          ].map((s) => (
-            <option key={s} value={s} />
-          ))}
-        </datalist>
+        <div className="block min-w-0 space-y-1.5 text-xs font-medium text-zinc-600">
+          <span>Punto de ingreso</span>
+          <CatalogSelect
+            kind="entry_source"
+            value={code}
+            onValueChange={setCode}
+            placeholder="Selecciona el punto de ingreso"
+          />
+          <input
+            name="source"
+            value={label}
+            readOnly
+            required
+            tabIndex={-1}
+            aria-hidden
+            className="sr-only"
+          />
+        </div>
       </div>
       <Note name="notes" label="Nota de ingreso" />
       {!blocked && (

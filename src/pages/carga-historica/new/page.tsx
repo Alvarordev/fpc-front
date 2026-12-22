@@ -9,9 +9,18 @@ import {
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { EnrollmentShell } from "@/pages/enrolamiento/_components/enrollment-shell"
+import { EnrollmentModeGate } from "@/pages/enrolamiento/_components/discard-draft"
 import { useEnrollmentStore } from "@/pages/enrolamiento/_store/enrollment-store"
 
 export default function HistoricalEnrollmentPage() {
+  return (
+    <EnrollmentModeGate mode="HISTORICAL">
+      <HistoricalEnrollmentContent />
+    </EnrollmentModeGate>
+  )
+}
+
+function HistoricalEnrollmentContent() {
   const navigate = useNavigate()
   const [ready, setReady] = useState(false)
   const setEnrollmentMode = useEnrollmentStore(

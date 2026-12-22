@@ -1,20 +1,14 @@
-import { useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { Archive, Plus, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useDiscardDraftGuard } from "@/pages/enrolamiento/_components/use-discard-draft-guard"
 import { useEnrollmentStore } from "@/pages/enrolamiento/_store/enrollment-store"
 import { HistoricalPatientPicker } from "./_components/historical-patient-picker"
 
 export default function HistoricalRecordsPage() {
   const resetEnrollment = useEnrollmentStore((state) => state.resetEnrollment)
-  const setEnrollmentMode = useEnrollmentStore(
-    (state) => state.setEnrollmentMode,
-  )
   const navigate = useNavigate()
-
-  useEffect(() => {
-    setEnrollmentMode("HISTORICAL")
-  }, [setEnrollmentMode])
+  const { guard, dialog } = useDiscardDraftGuard()
 
   return (
     <div className="-m-4 flex min-h-[calc(100vh-3.5rem)] flex-col overflow-y-auto md:-m-6">
@@ -42,10 +36,12 @@ export default function HistoricalRecordsPage() {
               type="button"
               size="sm"
               className="gap-1.5"
-              onClick={() => {
-                resetEnrollment()
-                navigate("/carga-historica/nuevo")
-              }}
+              onClick={() =>
+                guard(() => {
+                  resetEnrollment()
+                  navigate("/carga-historica/nuevo")
+                })
+              }
             >
               <Plus className="size-4" />
               Nuevo paciente histórico
@@ -54,6 +50,7 @@ export default function HistoricalRecordsPage() {
         </div>
         <HistoricalPatientPicker />
       </header>
+      {dialog}
     </div>
   )
 }

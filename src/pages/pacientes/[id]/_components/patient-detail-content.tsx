@@ -1,3 +1,4 @@
+import { useDiscardDraftGuard } from "@/pages/enrolamiento/_components/use-discard-draft-guard"
 import { PatientHealthSubcategoryBadge } from "@/components/patient-health-subcategory-badge"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
@@ -48,6 +49,7 @@ export function PatientDetailContent() {
   const user = useAuthStore((state) => state.user)
   const canEdit = useCanEditPatient(id!)
   const { resetEnrollment, updateDraft, setCategoria } = useEnrollmentStore()
+  const discardGuard = useDiscardDraftGuard()
   const enrolledOn = useQuery({
     queryKey: ["patient-enrollments", id],
     queryFn: () => enrollmentsApi.listByPatient(id!),
@@ -78,15 +80,18 @@ export function PatientDetailContent() {
   }
 
   function enroll() {
-    resetEnrollment()
-    updateDraft(buildEnrollmentPrefill(patient!))
-    const phase = patient!.details?.healthPhase
-    setCategoria(phase === "CANCER_DIAGNOSIS" || phase === "SIGNS_AND_SYMPTOMS" ? phase : null)
-    navigate("/enrolamiento")
+    discardGuard.guard(() => {
+      resetEnrollment()
+      updateDraft(buildEnrollmentPrefill(patient!))
+      const phase = patient!.details?.healthPhase
+      setCategoria(phase === "CANCER_DIAGNOSIS" || phase === "SIGNS_AND_SYMPTOMS" ? phase : null)
+      navigate("/enrolamiento")
+    })
   }
 
   return (
     <div className="font-ds text-zinc-900">
+      {discardGuard.dialog}
       <div className="space-y-4">
         <div className="flex flex-wrap items-end gap-4">
           <div className="min-w-0 flex-1">
