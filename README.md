@@ -128,7 +128,6 @@ pnpm dev            # http://localhost:5173
 | --- | --- |
 | `VITE_API_URL` | URL del backend. Se fija en el build. |
 | `VITE_API_PROXY_TARGET` | Opcional, sólo `pnpm dev`: destino del proxy de Vite. |
-| `VITE_HISTORICAL_UI` | `legacy` (por defecto) o `new`: qué UI usa la carga histórica. |
 
 ### Con Docker
 

@@ -25,6 +25,7 @@ flowchart TD
     C --> D
     D -->|asistió| E[COMPLETED<br/>Completada]
     D -->|cancelar| F[CANCELLED<br/>Cancelada]
+    D -->|no se presentó| H
     B -->|reprogramar| G[RESCHEDULED<br/>Reprogramada]
     B -->|intento de contacto sin respuesta| H[NO_SHOW<br/>No se presentó]
     H --> D
@@ -38,8 +39,8 @@ flowchart TD
 4. Al pulsar "Registrar" se abre la hoja en móvil o el diálogo en escritorio. (`src/pages/agenda/_components/agenda-content.tsx` · `AgendaContent`, `agenda-session-result-sheet.tsx` · `AgendaSessionResultSheet`, `agenda-session-result-dialog.tsx` · `AgendaSessionResultDialog`)
 5. El voluntario llena tema, detalles, observaciones, recomendaciones y derivación. El borrador se guarda en `sessionStorage` en cada cambio y se restaura al reabrir. (`agenda-session-result-dialog.tsx` · `STORAGE_PREFIX`)
 6. "Completar sesión" envía `status: "COMPLETED"`. Se invalidan `["agenda"]`, `["psychooncology-appointments"]` y `["patient-timeline"]` y se borra el borrador. Si falla el guardado, el diálogo sigue abierto con lo cargado. (`agenda-session-result-dialog.tsx` · `completeMutation`, `onSubmit`)
-7. Cancelar llama a `cancel`. En el diálogo es el botón "Cancelar sesión". En la hoja móvil es la opción "No asistió / cancelar". (`agenda-session-result-dialog.tsx` · `cancelMutation`, `agenda-session-result-sheet.tsx` · `onSubmit`)
-8. El estado `NO_SHOW` lo marca quien atiende al paciente desde la ficha, con una nota obligatoria del intento de contacto. (`psico-tab.tsx` · `submitNoAnswer`)
+7. El voluntario puede cerrar la sesión de tres formas, igual en escritorio y móvil: "Completar sesión", "No se presentó" (`PATCH` con `status: "NO_SHOW"`) y "Cancelar sesión" (`cancel`, libera el horario). En el diálogo son botones; en la hoja móvil, las opciones de "¿El paciente asistió?". (`src/pages/agenda/_hooks/use-close-session.ts` · `useMarkNoShow`, `useCancelSession`)
+8. Quien atiende al paciente también puede marcar `NO_SHOW` desde la ficha, con una nota obligatoria del intento de contacto. (`psico-tab.tsx` · `submitNoAnswer`)
 9. Una sesión `NO_SHOW` sigue abierta: el voluntario puede registrarla después. (`agenda-status.ts` · `canRegisterResult`)
 10. Si el voluntario deja de estar activo, sus sesiones salen en "Sesiones por reasignar". El enlace lleva a la pestaña de psicooncología del paciente para reprogramar. (`src/pages/voluntarios/_components/needs-reassignment-panel.tsx` · `NeedsReassignmentPanel`)
 
@@ -49,12 +50,10 @@ Endpoints: `PATCH /psychooncology-appointments/{id}` (`psychooncologyAppointment
 ```mermaid
 flowchart LR
     A[Voluntario] --> B{Qué quiere}
-    B -->|Un día o rango| C[AddAvailabilitySheet<br/>pestaña Fecha individual]
-    B -->|Varias semanas por bloques| D[AddAvailabilitySheet<br/>pestaña Recurrente]
-    B -->|Serie en el servidor| E[RecurringAvailabilitySheet]
-    C --> F[Un POST por bloque de 1 h]
-    D --> F
-    E --> G[POST recurring con recurrenceId]
+    B -->|Un día| C[AddAvailabilitySheet<br/>pestaña Fecha individual]
+    B -->|Varias semanas| D[AddAvailabilitySheet<br/>pestaña Recurrente]
+    C --> F[POST batch: todo o nada]
+    D --> G[POST recurring con recurrenceId]
     F --> H[Calendario]
     G --> H
     H -->|Quitar bloque libre| I[DELETE del bloque]
@@ -62,16 +61,16 @@ flowchart LR
 ```
 
 1. "Agregar" o un clic en un día futuro del mes actual abre `AddAvailabilitySheet`. Es diálogo en escritorio y hoja inferior en móvil. (`src/pages/disponibilidad/_components/disponibilidad-content.tsx` · `handleDayClick`, `add-availability-sheet.tsx` · `AddAvailabilitySheet`)
-2. Fecha individual: el rango se parte en bloques de 1 hora y se crea un bloque por petición, en serie. Un solo toast al final. (`src/lib/calendar-helpers.ts` · `splitIntoHourSlots`, `src/pages/disponibilidad/_hooks/use-disponibilidad.ts` · `useCreateBulkSlots`)
-3. Pestaña Recurrente: se eligen días y de 1 a 8 semanas, y se muestra una vista previa. Crea bloques sueltos. (`add-availability-sheet.tsx` · `computeRecurringSlots`)
-4. Botón "Recurrente": crea la serie en el servidor con `daysOfWeek`, `startTime`, `hours` y `endDate`. El toast informa creados y omitidos por duplicados. (`recurring-availability-sheet.tsx` · `RecurringAvailabilitySheet`, `src/api/volunteers.ts` · `createRecurringAvailability`)
+2. Fecha individual: el rango se parte en bloques de 1 hora y se crean todos en una sola llamada transaccional (`POST .../availability/batch`). Si alguno es pasado o se cruza con otro, no se guarda ninguno y el error lo explica. (`src/lib/calendar-helpers.ts` · `splitIntoHourSlots`, `src/pages/disponibilidad/_hooks/use-disponibilidad.ts` · `useCreateBulkSlots`)
+3. Pestaña Recurrente: días, hora de inicio y fin en horas completas (hasta 12) y de 1 a 8 semanas desde hoy, con vista previa. Crea una serie en el servidor (`POST .../availability/recurring`, transaccional, con `recurrenceId`), que se puede quitar entera; los horarios que ya existían se omiten y el toast lo informa. (`add-availability-sheet.tsx`, `_lib/recurring-request.ts` · `recurringRequest`, `_hooks/use-disponibilidad.ts` · `useCreateRecurringSlots`)
+4. Hay una sola forma de crear disponibilidad recurrente: la pestaña. El antiguo botón "Recurrente" (que abría otra hoja) se eliminó.
 5. "Quitar serie" pide confirmación y borra los bloques libres futuros. Los ocupados se conservan y el toast lo informa. (`disponibilidad-content.tsx` · `DisponibilidadContent`, `src/api/volunteers.ts` · `deleteRecurrence`)
 6. Un bloque libre se borra con confirmación en línea. Los reservados no tienen acción. (`disponibilidad-day-cell.tsx` · `SlotChip`)
 7. Al registrar disponibilidad se recuerda contar con el consentimiento del paciente. (`disponibilidad-consent-notice.tsx` · `DisponibilidadConsentNotice`)
 
 El backend permite al voluntario gestionar su propia disponibilidad. Los endpoints aceptan ADMIN, FOUNDATION, AGENT y VOLUNTEER.
 
-Endpoints: `GET/POST /volunteers/{volunteerId}/availability`, `DELETE /volunteers/{volunteerId}/availability/{id}`, `POST /volunteers/{volunteerId}/availability/recurring`, `DELETE /volunteers/{volunteerId}/availability/recurrences/{recurrenceId}` (todos en `src/api/volunteers.ts` · `volunteersApi`).
+Endpoints: `GET/POST /volunteers/{volunteerId}/availability`, `POST /volunteers/{volunteerId}/availability/batch`, `DELETE /volunteers/{volunteerId}/availability/{id}`, `POST /volunteers/{volunteerId}/availability/recurring`, `DELETE /volunteers/{volunteerId}/availability/recurrences/{recurrenceId}` (todos en `src/api/volunteers.ts` · `volunteersApi`).
 
 ### Agenda del agente (home)
 Paginación: `GET /psychooncology-appointments` devuelve `{ data, total }` en páginas de hasta 100 (`limit`/`offset`). La agenda del agente pide solo las 6 próximas desde ahora (`from`, ordenadas de la más cercana) y muestra "Próximas N de T citas" si hay más; la agenda del voluntario, "Mis Pacientes", la ficha y la carga histórica cargan todas las páginas (`psychooncologyAppointmentsApi.listAll`). Cada sesión trae `patientFullName`, que el resumen usa si el paciente no está entre los cargados.
@@ -108,7 +107,7 @@ Paginación: `GET /psychooncology-appointments` devuelve `{ data, total }` en p�
 - Las horas de disponibilidad son hora de Lima (UTC-5), igual que en el backend (`slotDate`). Una franja deja de ofrecerse cuando ya empezó. (`calendar-helpers.ts` · `isAvailabilitySlotInFuture`)
 - "Hoy" se calcula con la fecha local del navegador (Lima), no con UTC, y dentro del componente. Así no se corre un día después de las 19:00. (`add-availability-sheet.tsx` · `AddAvailabilitySheet`)
 - Disponibilidad puntual: la fecha es hoy o futura y la hora de fin es posterior al inicio. (`add-availability-sheet.tsx` · `AddAvailabilitySheet`)
-- Recurrencia en el sheet: al menos un día y de 1 a 8 semanas. Recurrencia en servidor: al menos un día y de 1 a 12 horas. Valores por defecto: lunes y miércoles, 15:00, 2 horas, hasta fin de mes. (`recurring-availability-sheet.tsx` · `RecurringAvailabilitySheet`)
+- Recurrencia: al menos un día, de 1 a 8 semanas, bloque de horas completas entre 1 y 12. (`_lib/recurring-request.ts` · `recurringBlockError`)
 - Solo se borran bloques libres. Los reservados se ven como "Reservado". (`disponibilidad-day-cell.tsx` · `SlotChip`)
 - No se navega a meses pasados y los días pasados no se pueden elegir. (`disponibilidad-content.tsx` · `DisponibilidadContent`)
 - La API descarta bloques sin hora de inicio o fin. (`src/api/volunteers.ts` · `listAvailability`)
@@ -142,7 +141,7 @@ Paginación: `GET /psychooncology-appointments` devuelve `{ data, total }` en p�
 | Formulario de resultado de sesión (móvil) | `src/pages/agenda/_components/agenda-session-result-sheet.tsx` |
 | Datos de la agenda del voluntario | `src/pages/agenda/_hooks/use-agenda.ts` |
 | Alta de disponibilidad puntual o por tabla | `src/pages/disponibilidad/_components/add-availability-sheet.tsx` |
-| Serie recurrente en servidor | `src/pages/disponibilidad/_components/recurring-availability-sheet.tsx` |
+| Serie recurrente y alta en lote | `src/pages/disponibilidad/_components/add-availability-sheet.tsx`, `src/pages/disponibilidad/_lib/recurring-request.ts`, `src/pages/disponibilidad/_hooks/use-disponibilidad.ts` |
 | Borrado de bloques y series | `src/pages/disponibilidad/_components/disponibilidad-day-cell.tsx`, `disponibilidad-content.tsx` |
 | Partir rangos en bloques de 1 hora | `src/lib/calendar-helpers.ts` |
 | Alerta de acta por vencer | `src/lib/volunteer-commitment.ts`, `src/components/volunteer-commitment-banner.tsx` |

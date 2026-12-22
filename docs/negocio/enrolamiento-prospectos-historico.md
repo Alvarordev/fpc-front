@@ -154,6 +154,11 @@ flowchart LR
 - En histórico los instantes llevan `-05:00` (Lima). El enrolamiento lleva `enrolledOn`, estado `COMPLETED` y no lleva `prospectReferralId`. (`pages/enrolamiento/_components/steps/step-8-payload.ts`)
 - En histórico no se muestra el guion, porque se transcribe desde un archivo. En operativo va en un panel lateral en pantallas anchas y arriba del paso en las angostas. (`pages/enrolamiento/_components/enrollment-shell.tsx`, `pages/enrolamiento/_components/enrollment-script.tsx`)
 
+- El paso 7 (atención) valida al continuar diagnósticos, tratamientos, consultas, estado de tratamiento y signos y síntomas, con las mismas reglas que arma el payload. (`steps/atencion/validate.ts` · `validateAtencion`)
+- La hora de fin de la llamada debe ser posterior a la de inicio (aviso junto al campo). En histórico, la fecha real del enrolamiento no puede ser futura (el campo tiene `max` = hoy). (`steps/cierre/config.ts` · `endsBeforeStart`, `steps/inicio/config.ts`)
+- En las preguntas no obligatorias, un select se puede volver a dejar vacío ("Sin seleccionar") y uno de catálogo tiene un botón para quitar la selección. (`components/ds/question-form.tsx`, `components/ds/catalog-picker.tsx`)
+- Hay un solo borrador de enrolamiento en el navegador (operativo o histórico). Antes de reemplazarlo (enrolar desde un prospecto o una ficha, abrir el otro modo, "Nuevo paciente histórico") se pregunta si descartarlo o continuarlo, siempre que tenga datos. (`_components/use-discard-draft-guard.tsx`, `_components/discard-draft.tsx` · `EnrollmentModeGate`, `_store/enrollment-store.ts` · `hasEnrollmentDraftData`)
+
 ### Prospectos
 
 - Un prospecto tiene gestiones. Estados: Recibido, En contacto, No enrolado, Enrolado, Anulado, Ya enrolado. Una gestión está abierta si es `RECEIVED` o `IN_CONTACT`. (`pages/prospectos/_components/labels.ts`, `pages/prospectos/_components/prospect-file.tsx` · `open`)
@@ -165,7 +170,7 @@ flowchart LR
 - Las fechas de agenda se capturan en hora de Lima y se muestran en `America/Lima`. La fecha de una comunicación no puede ser futura. (`pages/prospectos/_components/labels.ts`, `pages/prospectos/_components/labels.test.ts`)
 - Cada escritura envía `version` del prospecto como control de concurrencia. Si otro usuario lo cambió, el backend rechaza y el diálogo muestra el error. (`pages/prospectos/_components/management-dialog.tsx`)
 - Listado: páginas de 30 (`limit` y `offset` en `GET /prospects`; el backend acepta hasta 100). Se resalta la próxima llamada vencida. Los filtros de estado no incluyen "Ya enrolado". (`pages/prospectos/_components/prospects-content.tsx`)
-- Alta: nombre (255) y celular (25) obligatorios. El punto de ingreso es texto libre con sugerencias. (`pages/prospectos/_components/prospects-content.tsx`, `pages/prospectos/_components/fields.tsx`)
+- Alta: nombre (255) y celular (25) obligatorios. El punto de ingreso se elige del catálogo `entry_source` (el mismo del wizard) y se guarda su nombre en `source`; los prospectos viejos con texto libre se muestran tal cual. El filtro "Origen o campaña" del listado sigue siendo texto porque también busca por campaña. (`pages/prospectos/_components/prospects-content.tsx`, `pages/prospectos/_components/fields.tsx`)
 
 ### Carga histórica
 
@@ -192,27 +197,9 @@ flowchart LR
 - Endpoints históricos bajo `/historical-records/`: enrolamientos, seguimientos, recordatorios, citas médicas, psicooncología y alertas. (`api/historical-records.ts` · `historicalRecordsApi`)
 - Query keys históricas: `["historical-patient-search",q]`, `["patient-profile",id]`, `["patient-enrollments",id]`, `["patient-timeline",id,"infinite"]`, `["patient-alerts",id]`, `["follow-up",id]`.
 
-## Carga histórica y el flag VITE_HISTORICAL_UI
+## Carga histórica: una sola UI
 
-El flag se fija al compilar y no cambia en caliente. (`lib/feature-flags.ts` · `isLegacyHistoricalUi`)
-
-| Valor | Qué usa la carga histórica |
-| --- | --- |
-| `legacy` (por defecto) | Wizard y ficha clínica anteriores, en `legacy/`, adaptados al contrato actual del backend. Es lo que usa el equipo hoy. |
-| `new` | Wizard y ficha del design system Síntesis. |
-
-- Un único punto elige la UI: `pages/carga-historica/_lib/historical-ui.ts` · `HistoricalEnrollmentShell`, `HistoricalClinicalSheet`, `useHistoricalEnrollmentStore`.
-- El enrolamiento operativo siempre usa la UI nueva.
-- Cada UI guarda su borrador con otra clave: la nueva usa `fpc-enrollment-draft`, la legacy `fpc-historical-enrollment-draft-legacy`. Cambiar el flag no mezcla borradores. La legacy recupera una vez un borrador de la clave compartida. (`legacy/enrolamiento/_store/enrollment-store.ts` · `LEGACY_DRAFT_KEY`)
-- Las dos UI comparten la API y `ClinicalDrafts`.
-- El flag llega al build como ARG. (`Dockerfile`, `.env.example`, `.github/workflows/deploy-prod.yml`, `.github/workflows/deploy-staging.yml`)
-
-Al pasar a `new` se borra:
-
-1. `src/legacy/` completo (wizard `enrolamiento/`, `ficha/clinical-data-tabs.tsx`, `create-health-center-dialog.tsx`, `use-relationship-items.ts`).
-2. `lib/feature-flags.ts` y `pages/carga-historica/_lib/historical-ui.ts`.
-3. En esos lugares se importan directo los componentes nuevos: `EnrollmentShell`, `ClinicalSheet` y `useEnrollmentStore`. Los usan `pages/carga-historica/page.tsx`, `pages/carga-historica/new/page.tsx`, `pages/carga-historica/pacientes/[id]/page.tsx`, `pages/carga-historica/_components/historical-records-panel.tsx` y `pages/carga-historica/_components/historical-follow-up-dialog.tsx`. Este último además usa `isLegacyHistoricalUi` para el estilo del contenedor de la ficha.
-4. La variable `VITE_HISTORICAL_UI` en `Dockerfile`, `.env.example` y los dos workflows de deploy.
+La carga histórica usa el mismo wizard (`EnrollmentShell`), la misma ficha clínica (`ClinicalSheet`) y el mismo store (`useEnrollmentStore`, clave `fpc-enrollment-draft`) que el enrolamiento operativo; cambia el `mode` del store. La UI legacy y el flag `VITE_HISTORICAL_UI` se eliminaron (diciembre 2026). Un borrador viejo de la UI legacy en `localStorage` (`fpc-historical-enrollment-draft-legacy`) ya no se lee.
 
 ## Dónde tocar
 
@@ -233,5 +220,4 @@ Al pasar a `new` se borra:
 | Perfil histórico y diálogos | `pages/carga-historica/_components/` |
 | Orden de guardado del seguimiento histórico | `pages/carga-historica/_components/historical-follow-up-dialog.tsx` |
 | Payload clínico histórico | `pages/carga-historica/_components/build-historical-clinical-payload.ts` |
-| Elegir UI legacy o nueva | `lib/feature-flags.ts`, `pages/carga-historica/_lib/historical-ui.ts` |
 | Roles por ruta | `router.tsx` |

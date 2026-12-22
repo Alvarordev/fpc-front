@@ -197,7 +197,7 @@ sequenceDiagram
 - Sólo se navega a fichas de pacientes que la API identifica. Los demás enlaces del markdown no son enlaces. (`assistant-markdown.tsx` · `AssistantMarkdown`)
 - "Reportar" aparece para ADMIN, FOUNDATION y AGENT. (`support-button.tsx` · `canReport`)
 - Zod y los formularios nativos muestran mensajes en español. (`src/main.tsx`, `src/lib/spanish-form-validity.ts` · `installSpanishFormValidity`)
-- Los flags `VITE_*` se fijan en el build. `legacy` es la UI de carga histórica que usa el equipo hoy. (`src/lib/feature-flags.ts` · `isLegacyHistoricalUi`)
+- Los `VITE_*` se fijan en el build.
 - El fondo del layout viene del sistema de diseño (`src/components/ds/README.md`). El contenido tiene ancho máximo `max-w-7xl`; con el asistente abierto en pantallas anchas se reserva espacio a la derecha. (`src/components/dashboard-layout.tsx` · `DashboardLayout`)
 
 ## Datos y estado
@@ -212,7 +212,6 @@ sequenceDiagram
 - Variables de entorno:
   - `VITE_API_URL`: URL base del backend. Vacío o `/` equivale a mismo origen. Se fija en el build. (`src/lib/constants.ts` · `API_URL`)
   - `VITE_API_PROXY_TARGET`: sólo `pnpm dev`; destino del proxy de Vite. Si falta usa `VITE_API_URL`. El proxy cubre todos los prefijos de la API, que lee de `src/api/schema.d.ts`; con `VITE_API_URL` vacío el front y la API comparten origen. (`vite.config.ts` · `apiPathPrefixes`)
-  - `VITE_HISTORICAL_UI`: `"new"` activa la UI nueva de carga histórica; cualquier otro valor usa `src/legacy/`. Se evalúa una vez al cargar. (`src/lib/feature-flags.ts` · `isLegacyHistoricalUi`)
 - Proveedores en `App`: `QueryProvider`, `AppCatalogProvider`, `RouterProvider` y `Toaster` de sonner. (`src/App.tsx` · `App`)
 
 ## Dónde tocar
@@ -235,4 +234,3 @@ sequenceDiagram
 | Límite y envío de consultas al asistente | `src/components/assistant/use-assistant.ts` · `useAssistant` |
 | Quién ve "Reportar" | `src/components/support-button.tsx` · `canReport` |
 | Reglas de contraseña nueva | `src/pages/restablecer-contrasena/page.tsx` |
-| Flags de compilación | `src/lib/feature-flags.ts` |
