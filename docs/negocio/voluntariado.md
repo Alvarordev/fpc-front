@@ -24,7 +24,7 @@ flowchart TD
     B -->|llegó la hora| D{El voluntario<br/>registra resultado}
     C --> D
     D -->|asistió| E[COMPLETED<br/>Completada]
-    D -->|cancelar| F[CANCELLED<br/>Cancelada]
+    B -->|el equipo cancela| F[CANCELLED<br/>Cancelada]
     D -->|no se presentó| H
     B -->|reprogramar| G[RESCHEDULED<br/>Reprogramada]
     B -->|intento de contacto sin respuesta| H[NO_SHOW<br/>No se presentó]
@@ -39,7 +39,7 @@ flowchart TD
 4. Al pulsar "Registrar" se abre la hoja en móvil o el diálogo en escritorio. (`src/pages/agenda/_components/agenda-content.tsx` · `AgendaContent`, `agenda-session-result-sheet.tsx` · `AgendaSessionResultSheet`, `agenda-session-result-dialog.tsx` · `AgendaSessionResultDialog`)
 5. El voluntario llena tema, detalles, observaciones, recomendaciones y derivación. El borrador se guarda en `sessionStorage` en cada cambio y se restaura al reabrir. (`agenda-session-result-dialog.tsx` · `STORAGE_PREFIX`)
 6. "Completar sesión" envía `status: "COMPLETED"`. Se invalidan `["agenda"]`, `["psychooncology-appointments"]` y `["patient-timeline"]` y se borra el borrador. Si falla el guardado, el diálogo sigue abierto con lo cargado. (`agenda-session-result-dialog.tsx` · `completeMutation`, `onSubmit`)
-7. El voluntario puede cerrar la sesión de tres formas, igual en escritorio y móvil: "Completar sesión", "No se presentó" (`PATCH` con `status: "NO_SHOW"`) y "Cancelar sesión" (`cancel`, libera el horario). En el diálogo son botones; en la hoja móvil, las opciones de "¿El paciente asistió?". (`src/pages/agenda/_hooks/use-close-session.ts` · `useMarkNoShow`, `useCancelSession`)
+7. El voluntario registra «Completar sesión» o «No se presentó» en escritorio y móvil. La inasistencia usa `PATCH` con `status: "NO_SHOW"` (`src/pages/agenda/_hooks/use-close-session.ts` · `useMarkNoShow`). ADMIN, FOUNDATION y AGENT pueden cancelar mediante la API de gestión.
 8. Quien atiende al paciente también puede marcar `NO_SHOW` desde la ficha, con una nota obligatoria del intento de contacto. (`psico-tab.tsx` · `submitNoAnswer`)
 9. Una sesión `NO_SHOW` sigue abierta: el voluntario puede registrarla después. (`agenda-status.ts` · `canRegisterResult`)
 10. Si el voluntario deja de estar activo, sus sesiones salen en "Sesiones por reasignar". El enlace lleva a la pestaña de psicooncología del paciente para reprogramar. (`src/pages/voluntarios/_components/needs-reassignment-panel.tsx` · `NeedsReassignmentPanel`)
@@ -100,7 +100,7 @@ Paginación: `GET /psychooncology-appointments` devuelve `{ data, total }` en p�
 - Pendientes del voluntario = programadas + vencidas. "Para hoy" = pendientes con fecha de hoy. Las sesiones sin fecha no se muestran. (`agenda-content.tsx` · `AgendaContent`)
 - Un voluntario sin perfil vinculado no puede usar agenda ni disponibilidad. Debe vincularlo un admin. (`src/hooks/use-volunteer-profile.ts` · `useVolunteerProfile`)
 - Derivaciones al cerrar una sesión: Psiquiatría, Neurología, Continuar psicología, Derivar a psicooncólogo, Ninguna. (`agenda-session-result-dialog.tsx` · `referralLabels`)
-- En móvil, "no asistió" cancela la sesión. La inasistencia (`NO_SHOW`) se marca desde la ficha del paciente. (`agenda-session-result-sheet.tsx` · `onSubmit`, `psico-tab.tsx` · `submitNoAnswer`)
+- La opción «No se presentó» usa el mismo estado `NO_SHOW` en móvil y escritorio.
 - Un borrador corrupto en `sessionStorage` se ignora. (`agenda-session-result-dialog.tsx` · `loadDraft`)
 - Cada sesión SEPA dura 45 min más 15 min de registro. El programa tiene 4 sesiones de soporte emocional, más las adicionales por indicación clínica. (`disponibilidad-consent-notice.tsx` · `DisponibilidadConsentNotice`)
 - La disponibilidad se carga en bloques de 1 hora porque el backend espera bloques individuales. Un resto menor a 60 min se descarta. Ejemplo: 13:00 a 15:00 son dos bloques. (`src/lib/calendar-helpers.ts` · `splitIntoHourSlots`)
@@ -118,15 +118,15 @@ Paginación: `GET /psychooncology-appointments` devuelve `{ data, total }` en p�
 - Filtros: por defecto solo activos. La búsqueda ignora tildes y mayúsculas y mira nombre completo y especialidad. (`volunteer-filters.ts`)
 - Contadores de la tabla: "Pacientes" son pacientes distintos con sesión en el mes visible. "Esta semana" son los bloques libres de lunes a domingo. (`volunteers-content.tsx` · `VolunteersContent`)
 - Sesiones por reasignar: sesiones de voluntarios que ya no están activos. (`needs-reassignment-panel.tsx` · `NeedsReassignmentPanel`)
-- Agenda del agente: seguimientos pendientes = programados + vencidos. Los recordatorios son solo los pendientes asignados al agente. (`agente-agenda/page.tsx` · `AgentAgendaPage`)
+- Agenda del agente: seguimientos pendientes = programados + vencidos. La agenda pide `GET /reminders?status=PENDING`. La API aplica el estado y el agente asignado según la sesión autenticada. (`agente-agenda/page.tsx` · `AgentAgendaPage`)
 - La lista de pacientes de la home está acotada a 100 en cuidado. Los recordatorios de pacientes fuera de ella se resuelven por id para no mostrar "desconocido". (`agente-agenda/page.tsx` · `AgentAgendaPage`)
 - Encuestas pendientes del agente: enrolamiento (enrolados sin encuesta), psicooncología (4 o más sesiones completadas), programa (3 meses o más), charlas (asistieron) y navegación SEPA (cada 90 días desde el enrolamiento o la última respuesta). (`agent-worklist-panel.tsx` · `AgentWorklistPanel`)
 - Filtros de fecha de la lista de trabajo: todos, vencidos, hoy y rango. (`src/pages/agente-agenda/_lib/date-filter.ts`)
 - El calendario es compartido entre agente y voluntario. En móvil lista solo los días con entradas. Lo vencido se resalta en rojo sin reordenar. (`src/pages/agente-agenda/_components/month-calendar.tsx` · `MonthCalendar`)
 
 ## Datos y estado
-- Query keys: `["volunteerProfile", userId]` (5 min, solo VOLUNTEER), `["agenda", volunteerId]`, `["agendaPatients", patientIds]`, `["myAvailability", volunteerId]` (30 s), `["volunteers"]`, `["volunteer-calendar", from, to]`, `["psychooncology-needs-reassignment"]` (30 s) y `["foundations"]`.
-- La agenda del voluntario pide sus citas y luego cada paciente por id, uno por uno. (`src/pages/agenda/_hooks/use-agenda.ts` · `useAgenda`)
+- Query keys: `["volunteerProfile", userId]` (5 min, solo VOLUNTEER), `["agenda", volunteerId]`, `["myAvailability", volunteerId]` (30 s), `["volunteers"]`, `["volunteer-calendar", from, to]`, `["psychooncology-needs-reassignment"]` (30 s) y `["foundations"]`.
+- La agenda del voluntario usa el nombre del paciente incluido en cada cita para renderizar el calendario, la tabla y los diálogos. (`src/pages/agenda/_hooks/use-agenda.ts` · `useAgenda`)
 - Las mutaciones de disponibilidad invalidan `["myAvailability", volunteerId]`. El toast lo emite el formulario, no el hook, para no repetirlo en cargas masivas. (`use-disponibilidad.ts` · `useCreateBulkSlots`)
 - Sin stores propios. Solo se lee `useAuthStore` para rol y usuario.
 - `sessionStorage`: `agenda-session-form-<appointmentId>` guarda el borrador del resultado.

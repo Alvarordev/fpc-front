@@ -24,9 +24,12 @@ export function UsersContent() {
   const [params] = useSearchParams()
   const filters = readUserFilters(params)
   const { data: users = [], isLoading } = useUsers()
-  const { data: volunteers = [] } = useVolunteers()
-  const { data: agents = [] } = useQuery({ queryKey: ["agents"], queryFn: agentsApi.list, staleTime: 60_000, enabled: current?.role === "ADMIN" })
-  const { data: foundations = [] } = useQuery({ queryKey: ["foundations"], queryFn: foundationsApi.list, staleTime: 60_000, enabled: current?.role === "ADMIN" })
+  const volunteerProfiles = useVolunteers()
+  const { data: volunteers = [] } = volunteerProfiles
+  const agentProfiles = useQuery({ queryKey: ["agents"], queryFn: agentsApi.list, staleTime: 60_000, enabled: current?.role === "ADMIN" })
+  const foundationProfiles = useQuery({ queryKey: ["foundations"], queryFn: foundationsApi.list, staleTime: 60_000, enabled: current?.role === "ADMIN" })
+  const { data: agents = [] } = agentProfiles
+  const { data: foundations = [] } = foundationProfiles
   const updateUser = useUpdateUser()
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<User | null>(null)
@@ -62,6 +65,13 @@ export function UsersContent() {
     }
     return { role: "ADMIN", profile: null }
   }, [editing, agents, foundations, volunteers])
+
+  const profileQuery = editing?.role === "AGENT" ? agentProfiles
+    : editing?.role === "FOUNDATION" ? foundationProfiles
+    : editing?.role === "VOLUNTEER" ? volunteerProfiles
+    : undefined
+  const waitingForProfile = !profileMatch && profileQuery && !profileQuery.isSuccess
+  const closeEdit = () => setEditing(null)
 
   const columns = useMemo(
     () =>
@@ -126,7 +136,18 @@ export function UsersContent() {
       />
 
       <UserFormModal open={creating} onClose={() => setCreating(false)} />
-      <UserFormModal open={Boolean(editing)} user={editing} profileMatch={profileMatch} onClose={() => setEditing(null)} />
+      {editing && (waitingForProfile ? (
+        <Modal open onClose={closeEdit} title="Editar usuario">
+          {profileQuery.isError && !profileQuery.isFetching ? (
+            <div className="space-y-3">
+              <p role="alert">No se pudo cargar el perfil.</p>
+              <Button onClick={() => void profileQuery.refetch()}>Reintentar</Button>
+            </div>
+          ) : <p role="status">Cargando perfil…</p>}
+        </Modal>
+      ) : (
+        <UserFormModal key={editing.id} open user={editing} profileMatch={profileMatch} onClose={closeEdit} />
+      ))}
       <ResetPasswordModal user={resetting} onClose={() => setResetting(null)} />
 
       {confirm && (

@@ -57,6 +57,7 @@ export function UserFormModal({
 
   if (!open) return null
   const editing = Boolean(user)
+  const includeProfile = !editing || Boolean(profileMatch?.profile)
   const pending =
     createUser.isPending ||
     updateUser.isPending ||
@@ -72,17 +73,17 @@ export function UserFormModal({
     const password = values.password?.trim() ?? ""
     const role = (editing ? user!.role : values.role) as User["role"]
     if (!editing && password.length < 8) return toast.error("La contraseña debe tener al menos 8 caracteres")
-    if (role !== "ADMIN") {
+    if (includeProfile && role !== "ADMIN") {
       if ((values.firstName ?? "").trim().length < 2) return toast.error("Escribe el nombre")
       if ((values.lastName ?? "").trim().length < 2) return toast.error("Escribe el apellido")
       if ((values.phone ?? "").trim().length < 9) return toast.error("El teléfono debe tener al menos 9 dígitos")
     }
-    if (role === "VOLUNTEER" && (values.specialty ?? "").trim().length < 2) return toast.error("Escribe la especialidad")
+    if (includeProfile && role === "VOLUNTEER" && (values.specialty ?? "").trim().length < 2) return toast.error("Escribe la especialidad")
     if (values.commitmentStartAt && values.commitmentEndAt && values.commitmentEndAt < values.commitmentStartAt) {
       return toast.error("La fecha de fin debe ser posterior al inicio")
     }
     try {
-      if (editing && user) await saveEdit(user, role, email, values, profileMatch ?? null)
+      if (editing && user) await saveEdit(user, email, values, profileMatch ?? null)
       else await saveCreate(role, email, password, values)
       toast.success(editing ? "Usuario actualizado" : "Usuario creado", { description: email })
       onClose()
@@ -118,23 +119,23 @@ export function UserFormModal({
     else await createUser.mutateAsync({ email, password, role })
   }
 
-  async function saveEdit(target: User, role: User["role"], email: string, values: Values, match: UserProfileMatch | null) {
-    await updateUser.mutateAsync({ id: target.id, input: { email } })
-    if (role === "AGENT" && match?.role === "AGENT") {
+  async function saveEdit(target: User, email: string, values: Values, match: UserProfileMatch | null) {
+    if (match?.role === "AGENT") {
       await updateAgent.mutateAsync({
         id: match.profile.id,
-        input: { fullName: `${values.firstName ?? ""} ${values.lastName ?? ""}`.trim(), phone: values.phone?.trim() || undefined },
+        input: { email, fullName: `${values.firstName ?? ""} ${values.lastName ?? ""}`.trim(), phone: values.phone?.trim() || undefined },
       })
-    } else if (role === "FOUNDATION" && match?.role === "FOUNDATION") {
+    } else if (match?.role === "FOUNDATION") {
       await updateFoundation.mutateAsync({
         id: match.profile.id,
         input: {
+          email,
           firstName: values.firstName?.trim() || undefined,
           lastName: values.lastName?.trim() || undefined,
           phone: values.phone?.trim() || undefined,
         },
       })
-    } else if (role === "VOLUNTEER" && match?.role === "VOLUNTEER") {
+    } else if (match?.role === "VOLUNTEER") {
       await updateVolunteer.mutateAsync({
         id: match.profile.id,
         input: {
@@ -152,6 +153,8 @@ export function UserFormModal({
           completedDesignThinkingModule: yesToBool(values.completedDesignThinkingModule),
         },
       })
+    } else {
+      await updateUser.mutateAsync({ id: target.id, input: { email } })
     }
   }
 
@@ -162,7 +165,8 @@ export function UserFormModal({
       icon={UserRound}
       title={editing ? "Editar usuario" : "Nuevo usuario"}
       description={editing && user ? userRoleLabels[user.role] : "Elige el rol y completa los datos de la cuenta."}
-      groups={editing ? userEditGroups() : userCreateGroups()}
+      groups={editing ? userEditGroups(includeProfile) : userCreateGroups()}
+      footnote={editing && !includeProfile ? "Esta cuenta no tiene un perfil vinculado." : undefined}
       initial={initial}
       submitLabel={editing ? "Guardar" : "Crear usuario"}
       pending={pending}

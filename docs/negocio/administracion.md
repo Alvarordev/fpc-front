@@ -31,8 +31,8 @@ Los roles salen de `lib/permissions.ts` · `ACCESS` (los aplica `router.tsx` · 
 
 ### Edición de usuario
 1. El clic en la fila o "Editar" del menú (`pages/usuarios/_components/users-columns.tsx`) abre el modal con el perfil emparejado por `userId`.
-2. Primero se hace `PATCH /users/{id}` con el correo. Después se hace `PATCH` del perfil del rol (`/agents`, `/volunteers` o `/foundations`).
-3. El rol no se puede cambiar: `userEditGroups` no incluye ese campo.
+2. La pantalla espera a que carguen los perfiles del rol. Si falla la consulta, ofrece reintentar. Para una cuenta que realmente carece de perfil vinculado, el formulario permite editar su correo mediante `PATCH /users/{id}`.
+3. Con perfil vinculado, un único `PATCH` de `/agents`, `/volunteers` o `/foundations` guarda el correo y el perfil en la misma transacción. Si falla una escritura se revierten ambas.
 
 ### Restablecer contraseña
 1. Menú de fila → "Restablecer contraseña" abre `ResetPasswordModal` (`pages/usuarios/_components/reset-password-modal.tsx`).

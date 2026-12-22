@@ -1,5 +1,5 @@
 import { readApiErrorMessage } from "./api-error"
-import type { components } from "./schema"
+import type { components, paths } from "./schema"
 import { api } from "./client"
 
 export type CreateReminderInput = components["schemas"]["CreateReminderDto"]
@@ -22,7 +22,7 @@ class RemindersApiError extends Error {
 }
 
 export const remindersApi = {
-  async list(filters: { patientId?: string } = {}): Promise<Reminder[]> {
+  async list(filters: NonNullable<paths["/reminders"]["get"]["parameters"]["query"]> = {}): Promise<Reminder[]> {
     const { data, error, response } = await api.GET("/reminders", {
       params: { query: filters },
     })

@@ -11,19 +11,6 @@ function useRefreshSessions() {
   }
 }
 
-export function useCancelSession(onDone: () => void) {
-  const refresh = useRefreshSessions()
-  return useMutation({
-    mutationFn: (id: string) => psychooncologyAppointmentsApi.cancel(id),
-    onSuccess: () => {
-      toast.success("Sesión cancelada")
-      refresh()
-      onDone()
-    },
-    onError: (error: Error) => toast.error("No se pudo cancelar la sesión", { description: error.message }),
-  })
-}
-
 export function useMarkNoShow(onDone: () => void) {
   const refresh = useRefreshSessions()
   return useMutation({

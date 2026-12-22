@@ -6,7 +6,7 @@ import { useShallow } from "zustand/react/shallow"
 import { ArrowLeft } from "lucide-react"
 import { toast } from "sonner"
 import { agentsApi } from "@/api/agents"
-import { followUpsApi, type FollowUp } from "@/api/follow-ups"
+import { followUpsApi, FollowUpsApiError, type FollowUp } from "@/api/follow-ups"
 import { patientTimelineApi } from "@/api/patient-timeline"
 import { patientsApi, type PatientDiagnosis, type PatientTreatment } from "@/api/patients"
 import { Button } from "@/components/ds/button"
@@ -250,6 +250,8 @@ export function FollowUpContent() {
       toast.success(registersReenrollment ? "Paciente reenrolado" : "Seguimiento completado")
     } catch (error) {
       toast.error("No se pudo completar el seguimiento", { description: (error as Error).message })
+      if (error instanceof FollowUpsApiError && error.status === 409)
+        await refreshAfterFollowUpUpdate()
     } finally {
       setIsCompleting(false)
       setConfirmation(null)
