@@ -168,6 +168,48 @@ export interface ClinicalDrafts {
   programDropout?: ProgramDropoutDraft
 }
 
+const durationKey = (value: unknown) => (value && typeof value === "object" ? JSON.stringify(Object.entries(value).filter(([, entry]) => entry != null).sort(([a], [b]) => a.localeCompare(b))) : "")
+
+const nonOncologicalKey = (record: NonOncologicalFollowUpDraft) =>
+  JSON.stringify([
+    record.id ?? null,
+    record.diagnosticStatusEventId ?? null,
+    record.diagnosis.trim(),
+    record.occurredOn ?? null,
+    record.receivesTreatment ?? null,
+    record.treatmentName ?? null,
+    record.medication ?? null,
+    durationKey(record.treatmentFrequency),
+    record.hasControls ?? null,
+    record.controlSpecialty ?? null,
+    durationKey(record.controlPeriodicity),
+    record.status ?? null,
+    record.dischargedOn ?? null,
+    record.dischargeReason ?? null,
+  ])
+
+export function sameNonOncologicalFollowUp(a: NonOncologicalFollowUpDraft, b: NonOncologicalFollowUpDraft) {
+  return nonOncologicalKey(a) === nonOncologicalKey(b)
+}
+
+export function withoutUnchangedNonOncological(drafts: ClinicalDrafts, baseline: NonOncologicalFollowUpDraft | null | undefined): ClinicalDrafts {
+  const record = drafts.nonOncologicalFollowUp
+  if (!record || !baseline || !record.id || !sameNonOncologicalFollowUp(record, baseline)) return drafts
+  const { nonOncologicalFollowUp: _unchanged, ...rest } = drafts
+  void _unchanged
+  return rest
+}
+
+export function orphanTreatmentDrafts(drafts: ClinicalDrafts): TreatmentDraft[] {
+  const known = new Set((drafts.diagnoses ?? []).filter((d) => d.mode !== "EDIT").map((d) => draftDiagnosisOptionId(d.draftId)))
+  return (drafts.treatments ?? []).filter((t) => isDraftDiagnosisOptionId(t.diagnosisId) && !known.has(t.diagnosisId))
+}
+
+export function treatmentsLinkedToDiagnosisDraft(drafts: ClinicalDrafts, draftId: string): TreatmentDraft[] {
+  const optionId = draftDiagnosisOptionId(draftId)
+  return (drafts.treatments ?? []).filter((t) => t.diagnosisId === optionId)
+}
+
 export function hasAnyClinicalDraft(drafts: ClinicalDrafts): boolean {
   return Boolean(
     drafts.details ||

@@ -39,6 +39,8 @@ export function TextArea({ className, ...props }: React.ComponentProps<"textarea
   return <textarea className={cn(control, "min-h-24 resize-y px-3 py-2.5 leading-relaxed", className)} {...props} />
 }
 
+const CLEAR_VALUE = "__clear__"
+
 export function SelectField<T extends string>({
   id,
   value,
@@ -46,6 +48,7 @@ export function SelectField<T extends string>({
   options,
   placeholder = "Seleccionar",
   disabled,
+  clearLabel,
 }: {
   id?: string
   value: T | null
@@ -53,9 +56,20 @@ export function SelectField<T extends string>({
   options: { value: T; label: string; sublabel?: string }[]
   placeholder?: string
   disabled?: boolean
+  clearLabel?: string
 }) {
+  const clearable = Boolean(clearLabel) && Boolean(value)
+  const items = clearable ? [{ value: CLEAR_VALUE, label: clearLabel as string }, ...options] : options
   return (
-    <Select items={options} value={value} onValueChange={(v) => v && onChange(v as T)} disabled={disabled}>
+    <Select
+      items={items}
+      value={value}
+      onValueChange={(v) => {
+        if (v === CLEAR_VALUE) onChange("" as T)
+        else if (v) onChange(v as T)
+      }}
+      disabled={disabled}
+    >
       <SelectTrigger id={id} className={cn(control, "h-9 w-full justify-between rounded-[10px] border-0 px-3 shadow-none")}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
@@ -64,6 +78,11 @@ export function SelectField<T extends string>({
         sideOffset={6}
         className="font-ds max-h-72 rounded-[14px] bg-white p-1.5 text-zinc-900 shadow-[0_12px_40px_-12px_rgb(0_0_0/0.25)] ring-1 ring-zinc-200"
       >
+        {clearable && (
+          <SelectItem value={CLEAR_VALUE} className="cursor-pointer rounded-[9px] py-2 pr-8 pl-2.5 text-zinc-500 focus:bg-zinc-100 focus:text-zinc-900">
+            {clearLabel}
+          </SelectItem>
+        )}
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value} className="cursor-pointer rounded-[9px] py-2 pr-8 pl-2.5 focus:bg-zinc-100 focus:text-zinc-900">
             {o.sublabel ? (

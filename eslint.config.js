@@ -57,12 +57,4 @@ export default defineConfig([
       ],
     },
   },
-  {
-    files: ['src/legacy/**/*.{ts,tsx}'],
-    rules: {
-      'react-hooks/set-state-in-effect': 'off',
-      'local/select-requires-items': 'off',
-      'no-restricted-syntax': 'off',
-    },
-  },
 ])

@@ -2,10 +2,11 @@ import { useEffect, useState } from "react"
 import { isDeceased } from "@/lib/patient-deceased"
 import { useNavigate, useParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useShallow } from "zustand/react/shallow"
 import { ArrowLeft } from "lucide-react"
 import { toast } from "sonner"
 import { agentsApi } from "@/api/agents"
-import { followUpsApi, type FollowUp } from "@/api/follow-ups"
+import { followUpsApi, FollowUpsApiError, type FollowUp } from "@/api/follow-ups"
 import { patientTimelineApi } from "@/api/patient-timeline"
 import { patientsApi, type PatientDiagnosis, type PatientTreatment } from "@/api/patients"
 import { Button } from "@/components/ds/button"
@@ -23,7 +24,7 @@ import { groupTreatmentSeries } from "../../_lib/treatment-series"
 import { buildCompletionPayload, diagnosisCorrectionInput, treatmentCreateInput } from "../_lib/commit-follow-up-drafts"
 import { pendingSummary } from "../_lib/pending-summary"
 import { followUpNotesKey, useFollowUpDraftStore } from "../_store/follow-up-draft-store"
-import { hasAnyClinicalDraft, type DiagnosisDraft, type TreatmentDraft } from "./clinical-drafts"
+import { hasAnyClinicalDraft, withoutUnchangedNonOncological, type DiagnosisDraft, type NonOncologicalFollowUpDraft, type TreatmentDraft } from "./clinical-drafts"
 import { DiagnosisCorrectionModal } from "./ficha/diagnostico-tab"
 import { TreatmentCorrectionModal } from "./ficha/tratamientos-tab"
 import { DerivedActionModal } from "./derived-action-modals"
@@ -34,7 +35,7 @@ import { FollowUpClosedView, type ClosedStatus } from "./follow-up-closed-view"
 import { FollowUpHeader } from "./follow-up-header"
 import { canRescheduleFollowUp } from "../_lib/follow-up-reschedule"
 import { FollowUpRescheduleModal, FollowUpReschedulePanel } from "./follow-up-reschedule-panel"
-import { FollowUpStatusConfirmationDialog, type FollowUpStatusAction } from "./follow-up-status-confirmation-dialog"
+import { FollowUpStatusConfirmationDialog, type FollowUpStatusAction, type FollowUpStatusSource } from "./follow-up-status-confirmation-dialog"
 import { reenrollmentMissing, toReenrollmentInput, type ReenrollmentDraft } from "../_lib/reenrollment"
 import { ReenrollmentForm } from "./reenrollment-form"
 
@@ -44,6 +45,20 @@ const CLOSED_CORRECTION_HINT = "La corrección queda registrada en este seguimie
 const CLOSED_HISTORIC_HINT = "Ya fue reemplazado: solo se corrigen los diagnósticos activos."
 const CLOSED_TREATMENT_HINT = "La corrección queda como versión nueva, registrada en este seguimiento."
 const CLOSED_TREATMENT_HISTORIC_HINT = "Esta línea ya no está vigente: solo se corrigen los tratamientos actuales."
+
+const EMPTY_DRAFTS = {
+  clinical: {},
+  nextFollowUp: null,
+  contact: null,
+  interlocutorId: null,
+  psico: null,
+  psicoSummary: null,
+  alert: null,
+  reminders: [],
+  nonOncologicalBaseline: null,
+}
+
+const draftActions = () => useFollowUpDraftStore.getState()
 
 const isClosed = (status: FollowUp["status"]): status is ClosedStatus => status === "COMPLETED" || status === "NO_ANSWER" || status === "CANCELLED"
 
@@ -56,18 +71,34 @@ export function FollowUpContent() {
   const [derived, setDerived] = useState<DerivedAction | null>(null)
   const [isCompleting, setIsCompleting] = useState(false)
   const [rescheduling, setRescheduling] = useState(false)
-  const [confirmation, setConfirmation] = useState<{ action: FollowUpStatusAction; source: "open" | "edit" } | null>(null)
+  const [confirmation, setConfirmation] = useState<{ action: FollowUpStatusAction; source: FollowUpStatusSource } | null>(null)
   const [selectedDiagnosis, setSelectedDiagnosis] = useState<PatientDiagnosis | null>(null)
   const [selectedTreatment, setSelectedTreatment] = useState<PatientTreatment | null>(null)
   const [correctingDiagnosis, setCorrectingDiagnosis] = useState<PatientDiagnosis | null>(null)
   const [correctingTreatment, setCorrectingTreatment] = useState<PatientTreatment | null>(null)
   const [reenrollment, setReenrollment] = useState<ReenrollmentDraft>({})
 
-  const draftStore = useFollowUpDraftStore()
-  const { notesDrafts, clinical: clinicalDrafts, nextFollowUp: nextFollowUpDraft, contact: contactDraft, interlocutorId: interlocutorDraft } = draftStore
+  const notesDrafts = useFollowUpDraftStore((state) => state.notesDrafts)
+  const storeFollowUpId = useFollowUpDraftStore((state) => state.followUpId)
+  const storeDrafts = useFollowUpDraftStore(
+    useShallow((state) => ({
+      clinical: state.clinical,
+      nextFollowUp: state.nextFollowUp,
+      contact: state.contact,
+      interlocutorId: state.interlocutorId,
+      psico: state.psico,
+      psicoSummary: state.psicoSummary,
+      alert: state.alert,
+      reminders: state.reminders,
+      nonOncologicalBaseline: state.nonOncologicalBaseline,
+    })),
+  )
+  const staleDrafts = storeFollowUpId !== null && storeFollowUpId !== followUpId
+  const drafts = staleDrafts ? EMPTY_DRAFTS : storeDrafts
+  const { clinical: clinicalDrafts, nextFollowUp: nextFollowUpDraft, contact: contactDraft, interlocutorId: interlocutorDraft } = drafts
 
   useEffect(() => {
-    if (followUpId) useFollowUpDraftStore.getState().ensureFollowUp(followUpId)
+    if (followUpId) draftActions().ensureFollowUp(followUpId)
   }, [followUpId])
 
   const canManage = user?.role === "ADMIN" || user?.role === "FOUNDATION" || user?.role === "AGENT"
@@ -79,37 +110,38 @@ export function FollowUpContent() {
   const ownAgentId = agentsQuery.data?.find((agent) => agent.userId === user?.id)?.id
   const patientQuery = usePatient(patientId ?? "")
   const patient = patientQuery.data
+  const followUpStatus = followUpQuery.data?.status
+  const registrable = followUpStatus === "SCHEDULED" || followUpStatus === "OVERDUE" || followUpStatus === "NO_ANSWER"
 
   useEffect(() => {
+    if (!followUpId || !registrable) return
     const records = patient?.nonOncologicalFollowUps ?? []
     const record = records.find((item) => item.followUpId === followUpId) ?? records.find((item) => item.status === "ACTIVE")
-    if (!record || useFollowUpDraftStore.getState().clinical.nonOncologicalFollowUp?.id === record.id) return
-    useFollowUpDraftStore.getState().updateClinical((previous) => ({
-      ...previous,
-      nonOncologicalFollowUp: {
-        id: record.id,
-        diagnosticStatusEventId: record.diagnosticStatusEventId,
-        diagnosis: record.diagnosis,
-        occurredOn: record.occurredOn,
-        receivesTreatment: record.receivesTreatment,
-        treatmentName: record.treatmentName,
-        medication: record.medication,
-        treatmentFrequency: normalizeDuration(record.treatmentFrequency),
-        hasControls: record.hasControls,
-        controlSpecialty: record.controlSpecialty,
-        controlPeriodicity: normalizeDuration(record.controlPeriodicity),
-        status: record.status,
-        dischargedOn: record.dischargedOn,
-        dischargeReason: record.dischargeReason,
-      },
-    }))
-  }, [followUpId, patient?.nonOncologicalFollowUps])
+    if (!record) return
+    const preloaded: NonOncologicalFollowUpDraft = {
+      id: record.id,
+      diagnosticStatusEventId: record.diagnosticStatusEventId,
+      diagnosis: record.diagnosis,
+      occurredOn: record.occurredOn,
+      receivesTreatment: record.receivesTreatment,
+      treatmentName: record.treatmentName,
+      medication: record.medication,
+      treatmentFrequency: normalizeDuration(record.treatmentFrequency),
+      hasControls: record.hasControls,
+      controlSpecialty: record.controlSpecialty,
+      controlPeriodicity: normalizeDuration(record.controlPeriodicity),
+      status: record.status,
+      dischargedOn: record.dischargedOn,
+      dischargeReason: record.dischargeReason,
+    }
+    draftActions().preloadNonOncological(followUpId, preloaded)
+  }, [followUpId, registrable, patient?.nonOncologicalFollowUps])
 
   const notesKey = followUpId ? followUpNotesKey(user?.id, followUpId) : null
   const hasNotesDraft = notesKey ? Object.prototype.hasOwnProperty.call(notesDrafts, notesKey) : false
   const notes = hasNotesDraft && notesKey ? notesDrafts[notesKey] : (followUpQuery.data?.notes ?? "")
   const isEditing = editing?.followUpId === followUpId
-  const setNotes = (value: string) => notesKey && draftStore.setNotes(notesKey, value)
+  const setNotes = (value: string) => notesKey && draftActions().setNotes(notesKey, value)
 
   const updateMutation = useMutation({
     mutationFn: ({ status, completedAt }: { status: ClosedStatus; completedAt?: string }) =>
@@ -166,7 +198,7 @@ export function FollowUpContent() {
 
   const back = () => navigate(patientTabUrl(patientId!, "seguimiento"))
 
-  if (followUpQuery.isLoading) return <FollowUpSkeleton />
+  if (followUpQuery.isLoading || staleDrafts || (user?.role === "AGENT" && agentsQuery.isLoading)) return <FollowUpSkeleton />
   const followUp = followUpQuery.data
   if (!followUpId || followUpQuery.isError || !followUp || followUp.subjectPatientId !== patientId) return <MissingFollowUp onBack={back} />
 
@@ -174,7 +206,9 @@ export function FollowUpContent() {
   const canAct = canManage && (user?.role !== "AGENT" || (Boolean(ownAgentId) && followUp.agentId === ownAgentId))
   const canEditClosed = canAct && !isOpen && isClosed(followUp.status)
   const canCorrectClosed = canAct && !isOpen
-  const pending = pendingSummary(draftStore, notes)
+  const pending = pendingSummary({ ...drafts, clinical: withoutUnchangedNonOncological(clinicalDrafts, drafts.nonOncologicalBaseline) }, notes)
+  const clinicalDone = hasAnyClinicalDraft(withoutUnchangedNonOncological(clinicalDrafts, drafts.nonOncologicalBaseline))
+  const waitingForAgent = Boolean(nextFollowUpDraft) && !requiresAgentSelection && agentsQuery.isLoading
   const isProspect = patient?.status === "UNENROLLED"
   const registersReenrollment = followUp.purpose === "REENROLLMENT" && patient?.activityStatus === "INACTIVE" && !isDeceased(patient)
   const reenrollmentBlocker = registersReenrollment ? reenrollmentMissing(reenrollment) : null
@@ -210,12 +244,14 @@ export function FollowUpContent() {
       const { warnings } = await followUpsApi.complete(followUpId!, payload)
       for (const warning of warnings)
         toast.error(warning.step === "REMINDER" ? "No se pudo crear un recordatorio" : "No se pudo agendar la cita de psicooncología", { description: warning.message })
-      draftStore.reset(notesKey ?? undefined)
+      draftActions().reset(notesKey ?? undefined)
       await refreshAfterFollowUpUpdate()
       if (registersReenrollment) setReenrollment({})
       toast.success(registersReenrollment ? "Paciente reenrolado" : "Seguimiento completado")
     } catch (error) {
       toast.error("No se pudo completar el seguimiento", { description: (error as Error).message })
+      if (error instanceof FollowUpsApiError && error.status === 409)
+        await refreshAfterFollowUpUpdate()
     } finally {
       setIsCompleting(false)
       setConfirmation(null)
@@ -229,7 +265,7 @@ export function FollowUpContent() {
         await followUpsApi.update(followUpId!, { notes: notes.trim() })
         toast.success("Nota guardada")
       }
-      if (notesKey) draftStore.clearNotes(notesKey)
+      if (notesKey) draftActions().clearNotes(notesKey)
       void refreshAfterFollowUpUpdate()
       back()
     } catch (error) {
@@ -239,11 +275,11 @@ export function FollowUpContent() {
     }
   }
 
-  async function discard(status: "CANCELLED" | "NO_ANSWER") {
+  async function discard() {
     setIsCompleting(true)
     try {
-      await updateMutation.mutateAsync({ status })
-      draftStore.reset(notesKey ?? undefined)
+      await updateMutation.mutateAsync({ status: "CANCELLED" })
+      draftActions().reset(notesKey ?? undefined)
       await refreshAfterFollowUpUpdate()
       toast.success("Seguimiento actualizado")
     } catch (error) {
@@ -258,7 +294,7 @@ export function FollowUpContent() {
     if (!editing) return
     try {
       await editMutation.mutateAsync(editing.status)
-      if (notesKey) draftStore.clearNotes(notesKey)
+      if (notesKey) draftActions().clearNotes(notesKey)
       await refreshAfterFollowUpUpdate()
       setEditing(null)
       toast.success("Seguimiento actualizado")
@@ -273,11 +309,11 @@ export function FollowUpContent() {
     if (!confirmation) return
     if (confirmation.source === "edit") await saveEdit()
     else if (confirmation.action === "COMPLETED") await complete()
-    else await discard(confirmation.action)
+    else if (confirmation.action === "CANCELLED") await discard()
   }
 
   function cancelEdit() {
-    if (notesKey) draftStore.clearNotes(notesKey)
+    if (notesKey) draftActions().clearNotes(notesKey)
     setEditing(null)
   }
 
@@ -325,20 +361,20 @@ export function FollowUpContent() {
             </StepSection>
           ) : (
             <>
-              <StepSection n={registersReenrollment ? 3 : 2} title="Actualiza la ficha clínica" done={hasAnyClinicalDraft(clinicalDrafts)}>
+              <StepSection n={registersReenrollment ? 3 : 2} title="Actualiza la ficha clínica" done={clinicalDone}>
                 <Card title="Ficha clínica" description="Las preguntas son las que le haces. Lo que respondas se conserva al cambiar de pestaña y se guarda al completar.">
                   <ClinicalSheet
                     patientId={patientId!}
                     followUpId={followUpId}
                     drafts={clinicalDrafts}
-                    onDraftsChange={(updater) => draftStore.updateClinical(updater)}
+                    onDraftsChange={(updater) => draftActions().updateClinical(updater)}
                     onViewDiagnosis={viewDiagnosis}
                     onViewTreatment={viewTreatment}
                   />
                 </Card>
                 <PatientReferralsSection patientId={patientId!} followUpId={followUp.id} />
               </StepSection>
-              <StepSection n={registersReenrollment ? 4 : 3} title="Decide los siguientes pasos" done={Boolean(draftStore.psico || draftStore.alert || nextFollowUpDraft || draftStore.reminders.length)}>
+              <StepSection n={registersReenrollment ? 4 : 3} title="Decide los siguientes pasos" done={Boolean(drafts.psico || drafts.alert || nextFollowUpDraft || drafts.reminders.length)}>
                 <DerivedActionsCard onOpen={setDerived} canReportIncident={user?.role === "AGENT"} />
               </StepSection>
             </>
@@ -346,16 +382,16 @@ export function FollowUpContent() {
           <NotesDock
             notes={notes}
             onNotesChange={setNotes}
-            onResetNotes={hasNotesDraft && notesKey ? () => draftStore.clearNotes(notesKey) : undefined}
+            onResetNotes={hasNotesDraft && notesKey ? () => draftActions().clearNotes(notesKey) : undefined}
             pendingCount={pending.length}
             disabled={isStatusPending}
-            canComplete={Boolean(contactDraft) && !reenrollmentBlocker}
-            completeHint={contactDraft ? (reenrollmentBlocker ?? undefined) : undefined}
+            canComplete={Boolean(contactDraft) && !reenrollmentBlocker && !waitingForAgent}
+            completeHint={contactDraft ? (reenrollmentBlocker ?? (waitingForAgent ? "Cargando el agente responsable del siguiente seguimiento…" : undefined)) : undefined}
             onClose={(action) => !isStatusPending && setConfirmation({ action, source: "open" })}
             onSaveAndExit={() => !isStatusPending && void saveAndExit()}
             interlocutor={{
               value: interlocutorDraft ?? followUp.interlocutorId ?? followUp.subjectPatientId,
-              onChange: draftStore.setInterlocutor,
+              onChange: (value: string) => draftActions().setInterlocutor(value),
               options: [
                 { value: followUp.subjectPatientId, label: `${patient?.fullName.split(" ")[0] ?? "Paciente"}, paciente` },
                 ...(patient?.companions ?? []).map((link) => ({ value: link.companionId, label: link.companion?.fullName ?? link.companionDisplayName ?? "Acompañante" })),
@@ -417,7 +453,7 @@ export function FollowUpContent() {
           onSubmit={(draft) => correctTreatmentMutation.mutate(draft)}
         />
       )}
-      <FollowUpStatusConfirmationDialog action={confirmation?.action ?? null} pending={pending} isPending={isStatusPending} onClose={() => setConfirmation(null)} onConfirm={() => void confirm()} />
+      <FollowUpStatusConfirmationDialog action={confirmation?.action ?? null} source={confirmation?.source ?? "open"} pending={pending} isPending={isStatusPending} onClose={() => setConfirmation(null)} onConfirm={() => void confirm()} />
     </div>
   )
 }

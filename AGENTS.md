@@ -30,7 +30,7 @@ Los tres en verde. Si tocás UI, abrí la pantalla con `pnpm dev` y miralo.
 | Sesión, token, refresh, logout | `src/store/auth-store.ts`, `src/lib/auth-session.ts`, `src/api/client.ts` |
 | El wizard de enrolamiento | `src/pages/enrolamiento/` (store en `_store/`, payload en `steps/step-8-payload.ts`) |
 | Completar un seguimiento | `src/pages/pacientes/[id]/seguimientos/` (borradores en `_store/`, payload en `_lib/commit-follow-up-drafts.ts`; el guardado transaccional vive en el backend, `POST /follow-ups/{id}/complete`) |
-| La carga histórica en producción | `src/legacy/` (UI congelada, `VITE_HISTORICAL_UI=legacy`); la nueva en `src/pages/carga-historica/` |
+| La carga histórica | `src/pages/carga-historica/` (reusa el wizard de `enrolamiento/` y la ficha de `seguimientos/`) |
 
 Antes de cambiar un módulo, leé su documento en `docs/negocio/`: reglas de
 negocio, flujos y archivos clave. Arquitectura y convenciones:
@@ -54,8 +54,6 @@ negocio, flujos y archivos clave. Arquitectura y convenciones:
   19:00 ya es mañana). No calcules "hoy" en una constante de módulo. El lint
   prohíbe `toISOString().slice`, `split("T")[0]`, `toLocaleDateString("en-CA")`,
   `getTimezoneOffset` y `localeCompare` sobre fechas.
-- **No toques** `src/legacy/` salvo bugs (se borra entero cuando la carga
-  histórica pase a la UI nueva).
 - **Sin comentarios en el código.** Lo impone `local/no-comments`. El porqué va
   en un nombre, un test o `docs/negocio/`. Si cambiás una regla de negocio,
   actualizá su documento.

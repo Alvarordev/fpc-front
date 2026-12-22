@@ -79,9 +79,11 @@ Reglas del modelo:
 Hay pocas acciones que sí se escriben al instante, fuera del borrador:
 
 - Los intentos fallidos (No contestó, Número equivocado, Rechazó). (`SEG/_components/follow-up-attempts-panel.tsx` · `FollowUpAttemptsPanel`)
-- El contacto del paciente en la pestaña Contacto, durante el seguimiento operativo. En carga histórica queda en borrador. (`SEG/_components/ficha/contacto-tab.tsx`)
-- La receta adjunta a una línea de tratamiento ya guardada. (`SEG/_components/ficha/tratamientos-tab.tsx`)
-- El alta de un acompañante "Otro familiar" al derivar a psicooncología. (`derived-action-modals.tsx` · `PsychoModal`)
+- Los teléfonos y acompañantes de la pestaña Contacto, durante el seguimiento operativo: el payload de `complete` no los admite. Con quién se habla, en cambio, queda en el borrador (`interlocutorId`). En carga histórica todo queda en borrador. (`SEG/_components/ficha/contacto-tab.tsx`)
+- La receta adjunta a una línea de tratamiento ya guardada: es un archivo. (`SEG/_components/ficha/tratamientos-tab.tsx`)
+- El alta de un acompañante "Otro familiar" al derivar a psicooncología: la cita necesita su id. (`derived-action-modals.tsx` · `PsychoModal`)
+
+Cada una lo dice junto a la acción ("se guarda al momento").
 - Las correcciones de un seguimiento cerrado.
 
 ## Flujos
@@ -123,7 +125,7 @@ flowchart TD
 8. `complete` valida que exista el intento Contactado y que el reenrolamiento esté completo. (`follow-up-content.tsx` · `complete`)
 9. `buildCompletionPayload` arma un único payload con todo el borrador, la nota, el interlocutor, el intento CONTACTED y, si aplica, el reenrolamiento. Las validaciones del borrador (tiempos, duraciones, diagnóstico formal) fallan aquí, antes de enviar nada. (`SEG/_lib/commit-follow-up-drafts.ts` · `buildCompletionPayload`)
 10. `POST /follow-ups/{id}/complete` lo guarda en una sola transacción del backend, en este orden: detalles y datos sociales; correcciones de diagnóstico y luego diagnósticos nuevos; tratamientos (los que apuntan a un diagnóstico en borrador usan `diagnosisDraftId`); derivaciones y notas sociales; reporte de síntomas; resultado de la búsqueda diagnóstica; seguimiento no oncológico; seguro, SIS, antecedentes y direcciones; alerta; cita de psicooncología; siguiente seguimiento; recordatorios; reenrolamiento; estado COMPLETED con nota e interlocutor; intento CONTACTED. (`followUpsApi.complete`; `fpc-backend` · `FollowUpCompletionService`)
-11. Si un paso obligatorio falla, no se guarda nada y el borrador queda intacto para reintentar sin duplicar. (`fpc-backend` · `runInAmbientTransaction`)
+11. Si falla un paso obligatorio, se revierte la transacción y el borrador queda disponible para reintentar. Al completar desde dos pestañas, la transacción reserva la fila del seguimiento, rechaza el segundo cierre con un conflicto y el frontend refresca la ficha. (`fpc-backend` · `FollowUpCompletionService`)
 12. La cita de psicooncología y cada recordatorio son opcionales: si fallan se descartan solos y vuelven en `warnings`, que se muestran como avisos. (`follow-up-content.tsx` · `complete`; `fpc-backend` · `optionalStep`)
 13. Se limpia el store y se invalidan las consultas relacionadas. (`useFollowUpDraftStore` · `reset`; `follow-up-content.tsx` · `refreshAfterFollowUpUpdate`)
 
@@ -199,11 +201,14 @@ stateDiagram-v2
 
 ### Citas médicas
 
+El calendario, la tabla y los conteos usan todas las páginas de `GET /medical-appointments`. La API ordena por fecha de cita, fecha de creación e ID para mantener el orden entre páginas. (`src/api/medical-appointments.ts` · `list`)
+
 1. La pantalla carga todas las citas sin filtros. (`src/pages/citas/_hooks/use-medical-appointments.ts` · `useMedicalAppointments`)
-2. Las tarjetas KPI (Total, Con hoja de referencia, Sin hoja) filtran el calendario y la tabla. (`citas-page.tsx`)
-3. El calendario agrupa por fecha de cita. La tabla suma buscador y filtro de hoja de referencia. (`src/pages/citas/_components/appointment-calendar.tsx`, `appointment-table.tsx`)
+2. Los filtros Todas, Con hoja de referencia y Sin hoja de referencia (con su conteo) filtran el calendario y la tabla. (`citas-page.tsx`)
+3. El calendario agrupa por fecha de cita; las citas sin fecha no se dibujan y se avisa cuántas hay "por confirmar". La tabla suma buscador. (`src/pages/citas/_components/appointment-calendar.tsx`, `appointment-table.tsx`)
 4. "Agendar Cita" pide paciente, especialidad, hospital, fecha, hora, próxima cita, hoja de referencia, SEPA, recordatorio y dificultades. (`src/pages/citas/_components/create-appointment-dialog.tsx`; `useCreateMedicalAppointment`)
-5. "Editar" exige el motivo del cambio. La especialidad no se cambia. (`src/pages/citas/_components/edit-appointment-dialog.tsx`; `useUpdateMedicalAppointment`)
+5. "Editar" exige el motivo del cambio. La especialidad no se cambia. Vaciar "Referido a", "Dificultades" o la próxima cita los borra (se envía `null`); un campo no tocado no se envía. (`src/pages/citas/_components/edit-appointment-dialog.tsx`; `_lib/appointment-rules.ts` · `clearableValue`)
+7. La pantalla usa el design system (`src/components/ds/`).
 6. En el detalle de una cita, "Enviar Recordatorio" hace un `fetch` directo a un webhook externo con los datos de la cita. No pasa por `src/api`. (`appointment-calendar.tsx` · `REMINDER_WEBHOOK`)
 
 ## Reglas de negocio
@@ -224,7 +229,11 @@ Seguimiento: completar y cerrar
 - Tras un intento fallido por llamada, el canal sugerido pasa a WhatsApp. (`follow-up-attempts-panel.tsx`)
 - Con el contacto ya hecho o el seguimiento cerrado, el formulario de intento se oculta.
 - Cancelar guarda solo la nota y descarta ficha y acciones en borrador. (`follow-up-status-confirmation-dialog.tsx`)
-- El interlocutor ("Habló con") por defecto es el del seguimiento o el paciente. Las opciones son el paciente y sus acompañantes. Solo se envía si el usuario eligió otro. (`follow-up-draft-store.ts` · `setInterlocutor`)
+- El interlocutor ("Habló con") por defecto es el del seguimiento o el paciente. Las opciones son el paciente y sus acompañantes. Solo se envía si el usuario eligió otro, desde "Habló con" o desde la pestaña Contacto. (`follow-up-draft-store.ts` · `setInterlocutor`)
+- El seguimiento no oncológico vigente se precarga, pero solo se envía si el agente lo cambió; sin cambios no cuenta como borrador. (`clinical-drafts.ts`, `commit-follow-up-drafts.ts`)
+- Si se quita un diagnóstico nuevo que tiene tratamientos en borrador asociados, se pide confirmación; esos tratamientos quedan marcados y hay que asociarlos a otro diagnóstico antes de completar. (`clinical-drafts.ts` · `orphanTreatmentDrafts`)
+- El siguiente seguimiento necesita agente: "Completar" espera a que carguen los agentes y, si faltara, avisa en vez de descartarlo. (`commit-follow-up-drafts.ts` · `buildCompletionPayload`)
+- Al corregir el estado de un seguimiento cerrado, la confirmación habla solo de estado y nota, no de borradores. (`follow-up-status-confirmation-dialog.tsx`)
 - Solo se corrigen diagnósticos y tratamientos vigentes. Los históricos solo se consultan.
 
 Ficha clínica
@@ -269,7 +278,7 @@ Citas médicas
 
 - Cada cita dura 30 minutos. Se agenda de 08:00 a 18:00 en pasos de 30. (`create-appointment-dialog.tsx`, `appointment-calendar.tsx`)
 - Solo se agendan citas para pacientes del segmento CARE. (`create-appointment-dialog.tsx`)
-- Paciente y especialidad son obligatorios. Con anticipación personalizada se exige fecha y hora del recordatorio.
+- Paciente, especialidad, fecha y hora son obligatorios: el recordatorio se calcula con la fecha y la hora. La fecha no puede ser pasada ni hoy con una hora que ya pasó; las citas anteriores se cargan desde la carga histórica. Con anticipación personalizada se exige fecha y hora del recordatorio. (`_lib/appointment-rules.ts` · `appointmentScheduleIssue`)
 - Por defecto: recordatorio "1 día antes" por correo y primera consulta en falso.
 - Editar una cita exige motivo del cambio y no permite cambiar la especialidad (el backend lo prohíbe). La API devuelve la hora como HH:mm:ss y el formulario usa HH:mm. (`edit-appointment-dialog.tsx`)
 - Una cita sin fecha se muestra "Por confirmar" en la tabla. (`appointment-table.tsx` · `displayDate`)

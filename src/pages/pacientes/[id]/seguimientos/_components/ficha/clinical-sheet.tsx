@@ -30,7 +30,7 @@ export type ClinicalSheetProps = SheetTabProps & {
   variant?: "operational" | "historical"
 }
 
-export function ClinicalSheet({ patientId, followUpId = "", drafts, onDraftsChange, onViewDiagnosis, onViewTreatment, variant = "operational" }: ClinicalSheetProps) {
+export function ClinicalSheet({ patientId, drafts, onDraftsChange, onViewDiagnosis, onViewTreatment, variant = "operational" }: ClinicalSheetProps) {
   const historical = variant === "historical"
   const [tab, setTab] = useState<SheetTabId>("datos")
   const { data: patient } = usePatient(patientId)
@@ -68,7 +68,7 @@ export function ClinicalSheet({ patientId, followUpId = "", drafts, onDraftsChan
     diagnostico: <DiagnosticoTab {...tabProps} current={patient.diagnoses.filter((d) => d.isCurrent)} allowCorrections={!historical} onViewDiagnosis={onViewDiagnosis} />,
     tratamiento: <TratamientosTab {...tabProps} patientId={patientId} diagnoses={patient.diagnoses} treatments={patient.treatments} onViewTreatment={onViewTreatment} />,
     antecedentes: <AntecedentesTab {...tabProps} assessments={patient.healthBackgroundAssessments} />,
-    contacto: <ContactoTab key={companions.map((l) => l.id).join()} {...tabProps} patient={patient} companions={companions} followUpId={followUpId} historical={historical} />,
+    contacto: <ContactoTab key={companions.map((l) => l.id).join()} {...tabProps} patient={patient} companions={companions} historical={historical} />,
     direcciones: <DireccionesTab {...tabProps} addresses={addresses} />,
     seguro: <SeguroTab {...tabProps} currentInsurance={patient.insurance.find((i) => i.isCurrent)} currentSis={patient.sisAffiliations[0]} />,
     social: <SocialTab {...tabProps} details={patient.details} existingNotes={socialNotes} allowDropout={historical && patient.activityStatus !== "INACTIVE"} />,

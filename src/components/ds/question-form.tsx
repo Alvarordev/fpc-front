@@ -86,6 +86,7 @@ function QuestionField({
 }) {
   const wide = q.wide ?? (q.type === "textarea" || q.type === "scale")
   const missing = showMissing && !!q.required && !value
+  const invalid = value ? (q.validate?.(values) ?? null) : null
   const set = (v: string | null) => onChange(q.id, v)
   const options = q.optionsFrom?.(values) ?? q.options ?? []
   const text = (type: string) => (id: string) => (
@@ -94,6 +95,7 @@ function QuestionField({
       type={type}
       value={value ?? ""}
       maxLength={q.maxLength}
+      max={q.max?.()}
       autoCapitalize={q.uppercase ? "characters" : undefined}
       onChange={(e) => {
         const input = e.target
@@ -108,7 +110,7 @@ function QuestionField({
     />
   )
   return (
-    <Field label={q.required ? `${q.label} *` : q.label} hint={q.hint} error={missing ? "Falta responder" : undefined} className={cn("animate-in fade-in-0 duration-200 motion-reduce:animate-none", wide && "md:col-span-2")}>
+    <Field label={q.required ? `${q.label} *` : q.label} hint={q.hint} error={missing ? "Falta responder" : (invalid ?? undefined)} className={cn("animate-in fade-in-0 duration-200 motion-reduce:animate-none", wide && "md:col-span-2")}>
       {(id) => {
         const control = (() => {
           switch (q.type) {
@@ -119,8 +121,8 @@ function QuestionField({
             case "choice":
               return options.length ? <ChoiceGroup label={q.label} value={value} onChange={set} options={options} /> : <p className="text-[13px] text-zinc-500">No hay opciones disponibles.</p>
             case "select":
-              if (q.catalog) return <CatalogQuestion id={id} catalog={q.catalog} placeholder={q.placeholder} value={value} onChange={set} />
-              return <SelectField id={id} value={value} onChange={set} options={options} placeholder={q.placeholder ?? "Seleccionar"} />
+              if (q.catalog) return <CatalogQuestion id={id} catalog={q.catalog} placeholder={q.placeholder} value={value} onChange={set} onClear={q.required ? undefined : () => set(null)} />
+              return <SelectField id={id} value={value} onChange={set} options={options} placeholder={q.placeholder ?? "Seleccionar"} clearLabel={q.required ? undefined : "Sin seleccionar"} />
             case "textarea":
               return <TextArea id={id} value={value ?? ""} onChange={(e) => set(e.target.value || null)} placeholder={q.placeholder} className="min-h-20" />
             case "scale":
@@ -154,7 +156,7 @@ function QuestionField({
   )
 }
 
-function CatalogQuestion({ id, catalog, placeholder, value, onChange }: { id: string; catalog: string; placeholder?: string; value: string | null; onChange: (v: string) => void }) {
+function CatalogQuestion({ id, catalog, placeholder, value, onChange, onClear }: { id: string; catalog: string; placeholder?: string; value: string | null; onChange: (v: string) => void; onClear?: () => void }) {
   const source = useCatalogSource()
   const [query, setQuery] = useState("")
   const { options, loading } = source.useOptions(catalog, query, value)
@@ -170,6 +172,7 @@ function CatalogQuestion({ id, catalog, placeholder, value, onChange }: { id: st
       placeholder={placeholder ?? "Seleccionar"}
       addLabel={`Agregar ${source.singular(catalog)}`}
       onAdd={source.canAdd(catalog) ? () => source.requestAdd(catalog, onChange) : undefined}
+      onClear={onClear}
     />
   )
 }

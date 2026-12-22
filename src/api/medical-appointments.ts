@@ -10,10 +10,15 @@ export type MedicalAppointmentListFilters = NonNullable<
 >
 
 export const medicalAppointmentsApi = {
-  async list(filters: MedicalAppointmentListFilters = {}): Promise<MedicalAppointment[]> {
-    const { data, error, response } = await api.GET("/medical-appointments", { params: { query: filters } })
-    if (!data) throw apiErrorFromBody(error, response.status, "No se pudieron obtener las citas médicas")
-    return data.data
+  async list(filters: Omit<MedicalAppointmentListFilters, "limit" | "offset"> = {}): Promise<MedicalAppointment[]> {
+    const limit = 20
+    const appointments: MedicalAppointment[] = []
+    for (let offset = 0; ; offset += limit) {
+      const { data, error, response } = await api.GET("/medical-appointments", { params: { query: { ...filters, limit, offset } } })
+      if (!data) throw apiErrorFromBody(error, response.status, "No se pudieron obtener las citas médicas")
+      appointments.push(...data.data)
+      if (data.data.length < limit || appointments.length >= data.total) return appointments
+    }
   },
 
   async create(input: CreateMedicalAppointmentInput): Promise<MedicalAppointment> {

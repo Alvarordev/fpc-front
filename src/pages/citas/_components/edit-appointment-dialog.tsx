@@ -1,307 +1,187 @@
-import { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { HealthCenterCombobox } from "@/components/health-center-combobox";
-import { useUpdateMedicalAppointment } from "../_hooks/use-medical-appointments";
-import type { MedicalAppointment, UpdateMedicalAppointmentInput } from "@/api/medical-appointments";
-import { Calendar, Clock, Stethoscope, Building2, FileCheck, Loader2 } from "lucide-react";
-import { CatalogValue } from "@/components/catalog-select";
+import { useState } from "react"
+import { CalendarCog } from "lucide-react"
+import type { MedicalAppointment, UpdateMedicalAppointmentInput } from "@/api/medical-appointments"
+import { Button } from "@/components/ds/button"
+import { Panel } from "@/components/ds/card"
+import { CatalogPicker } from "@/components/ds/catalog-picker"
+import { useCatalogSource } from "@/components/ds/catalog-source"
+import { InlineAlert } from "@/components/ds/inline-alert"
+import { Modal } from "@/components/ds/modal"
+import { ChoiceGroup, Field, SelectField, TextArea, TextInput } from "@/components/ds/form"
+import { CatalogValue } from "@/components/catalog-select"
+import { useUpdateMedicalAppointment } from "../_hooks/use-medical-appointments"
+import { SEPA_OPTIONS, sepaAnswerOf, sepaValueOf, type SepaAnswer } from "../_lib/appointment-format"
+import { APPOINTMENT_TIME_SLOTS, clearableValue } from "../_lib/appointment-rules"
+
+type YesNo = "YES" | "NO"
+
+const YES_NO: { value: YesNo; label: string }[] = [
+  { value: "YES", label: "Sí" },
+  { value: "NO", label: "No" },
+]
+
+const TIME_OPTIONS = APPOINTMENT_TIME_SLOTS.map((time) => ({ value: time, label: `${time} h` }))
 
 interface EditAppointmentDialogProps {
-  appointment: MedicalAppointment | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  appointment: MedicalAppointment | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }
 
-const TIME_SLOTS = [
-  "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
-  "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30",
-  "16:00", "16:30", "17:00", "17:30", "18:00"
-];
+export function EditAppointmentDialog({ appointment, open, onOpenChange }: EditAppointmentDialogProps) {
+  if (!open || !appointment) return null
+  return <EditAppointmentForm appointment={appointment} onClose={() => onOpenChange(false)} />
+}
 
-export function EditAppointmentDialog({
-  appointment,
-  open,
-  onOpenChange,
-}: EditAppointmentDialogProps) {
-  const updateAppointmentMutation = useUpdateMedicalAppointment();
+function EditAppointmentForm({ appointment, onClose }: { appointment: MedicalAppointment; onClose: () => void }) {
+  const source = useCatalogSource()
+  const updateAppointment = useUpdateMedicalAppointment()
 
-  const [healthCenterId, setHealthCenterId] = useState(() => appointment?.healthCenterId || "");
-  const [appointmentDate, setAppointmentDate] = useState(() => appointment?.appointmentDate || "");
-  const [appointmentTime, setAppointmentTime] = useState(() => appointment?.appointmentTime?.slice(0, 5) || "");
-  const [nextAppointmentDate, setNextAppointmentDate] = useState(() => appointment?.nextAppointmentDate || "");
-  const [hasReferralSheet, setHasReferralSheet] = useState(() => appointment?.hasReferralSheet || false);
-  const [referredTo, setReferredTo] = useState(() => appointment?.referredTo || "");
-  const [difficulties, setDifficulties] = useState(() => appointment?.difficulties || "");
-  const [isFirstConsultation, setIsFirstConsultation] = useState(() => appointment?.isFirstConsultation || false);
-  const [attendedViaSepa, setAttendedViaSepa] = useState<boolean | undefined>(
-    () => appointment?.attendedViaSepa ?? undefined,
-  );
-  const [referredViaSepa, setReferredViaSepa] = useState<boolean | undefined>(
-    () => appointment?.referredViaSepa ?? undefined,
-  );
-  const [changeReason, setChangeReason] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
+  const [healthCenterId, setHealthCenterId] = useState<string | null>(appointment.healthCenterId || null)
+  const [hospitalQuery, setHospitalQuery] = useState("")
+  const [appointmentDate, setAppointmentDate] = useState(appointment.appointmentDate ?? "")
+  const [appointmentTime, setAppointmentTime] = useState(appointment.appointmentTime?.slice(0, 5) ?? "")
+  const [nextAppointmentDate, setNextAppointmentDate] = useState(appointment.nextAppointmentDate ?? "")
+  const [hasReferralSheet, setHasReferralSheet] = useState<YesNo>(appointment.hasReferralSheet ? "YES" : "NO")
+  const [referredTo, setReferredTo] = useState(appointment.referredTo ?? "")
+  const [difficulties, setDifficulties] = useState(appointment.difficulties ?? "")
+  const [isFirstConsultation, setIsFirstConsultation] = useState<YesNo>(appointment.isFirstConsultation ? "YES" : "NO")
+  const [attendedViaSepa, setAttendedViaSepa] = useState<SepaAnswer>(sepaAnswerOf(appointment.attendedViaSepa))
+  const [referredViaSepa, setReferredViaSepa] = useState<SepaAnswer>(sepaAnswerOf(appointment.referredViaSepa))
+  const [changeReason, setChangeReason] = useState("")
+  const [errorMsg, setErrorMsg] = useState("")
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!appointment) return;
+  const hospitalOptions = source.useOptions("health_center", hospitalQuery, healthCenterId)
+  const timeOptions = TIME_OPTIONS.some((option) => option.value === appointmentTime) || !appointmentTime
+    ? TIME_OPTIONS
+    : [{ value: appointmentTime, label: `${appointmentTime} h` }, ...TIME_OPTIONS]
+  const pending = updateAppointment.isPending
+  const reasonMissing = !changeReason.trim()
 
-    if (!changeReason.trim()) {
-      setErrorMsg("Indica el motivo del cambio.");
-      return;
+  function submit() {
+    if (reasonMissing) {
+      setErrorMsg("Indica el motivo del cambio.")
+      return
     }
-
     const payload: UpdateMedicalAppointmentInput = {
       healthCenterId: healthCenterId || undefined,
       appointmentDate: appointmentDate || undefined,
       appointmentTime: appointmentTime || undefined,
-      nextAppointmentDate: nextAppointmentDate || undefined,
-      hasReferralSheet,
-      referredTo: referredTo || undefined,
-      difficulties: difficulties || undefined,
-      isFirstConsultation,
-      attendedViaSepa,
-      referredViaSepa,
+      nextAppointmentDate: clearableValue(appointment.nextAppointmentDate, nextAppointmentDate),
+      hasReferralSheet: hasReferralSheet === "YES",
+      referredTo: clearableValue(appointment.referredTo, referredTo),
+      difficulties: clearableValue(appointment.difficulties, difficulties),
+      isFirstConsultation: isFirstConsultation === "YES",
+      attendedViaSepa: sepaValueOf(attendedViaSepa),
+      referredViaSepa: sepaValueOf(referredViaSepa),
       changeReason: changeReason.trim(),
-    };
-
-    setErrorMsg("");
-    updateAppointmentMutation.mutate(
+    }
+    setErrorMsg("")
+    updateAppointment.mutate(
       { id: appointment.id, data: payload },
       {
-        onSuccess: () => {
-          onOpenChange(false);
-        },
-        onError: (err) => {
-          setErrorMsg(err instanceof Error ? err.message : "No se pudo actualizar la cita médica.");
-        },
-      }
-    );
-  };
-
-  if (!appointment) return null;
+        onSuccess: onClose,
+        onError: (err) => setErrorMsg(err instanceof Error ? err.message : "No se pudo actualizar la cita médica."),
+      },
+    )
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <div className="flex items-center gap-2 text-red-600 font-semibold">
-            <Calendar className="size-5" />
-            <DialogTitle className="text-base">Editar Cita Médica</DialogTitle>
-          </div>
-          <div className="text-xs text-muted-foreground pt-0.5">
-            Paciente: <span className="font-bold text-foreground">{appointment.patientFullName || "N/A"}</span> ({appointment.patientDni || "Sin DNI"})
-          </div>
-        </DialogHeader>
+    <Modal
+      open
+      onClose={() => !pending && onClose()}
+      icon={CalendarCog}
+      title="Editar cita médica"
+      description={`${appointment.patientFullName || "Paciente"} · ${appointment.patientDni ? `DNI ${appointment.patientDni}` : "Sin DNI"}`}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={pending}>
+            Cancelar
+          </Button>
+          <Button variant="dark" disabled={pending} onClick={submit}>
+            {pending ? "Guardando…" : "Guardar cambios"}
+          </Button>
+        </>
+      }
+    >
+      {errorMsg && <InlineAlert>{errorMsg}</InlineAlert>}
 
-        <form onSubmit={handleSubmit} className="space-y-4 py-2 text-xs">
-          {errorMsg && (
-            <div className="p-2.5 rounded-md bg-red-50 text-red-700 border border-red-200">
-              {errorMsg}
-            </div>
-          )}
-
-          <div className="space-y-1">
-            <label className="font-semibold text-foreground flex items-center gap-1">
-              <Stethoscope className="size-3.5 text-muted-foreground" />
-              Especialidad Médica
-            </label>
-            <div className="w-full bg-muted/30 border rounded-md px-3 py-1.5 text-muted-foreground">
-              <CatalogValue kind="medical_specialty" code={appointment.specialty} />
-            </div>
-            <p className="text-[10px] text-muted-foreground">
-              La especialidad no se puede cambiar — agenda una nueva cita si el paciente necesita otra.
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <label className="font-semibold text-foreground flex items-center gap-1">
-              <Building2 className="size-3.5 text-muted-foreground" />
-              Hospital / Centro de Salud
-            </label>
-            <HealthCenterCombobox
-              value={healthCenterId}
-              onValueChange={(id) => setHealthCenterId(id ?? "")}
-              placeholder="Buscar hospital o clínica..."
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="font-semibold text-foreground flex items-center gap-1">
-                <Calendar className="size-3.5 text-red-600" />
-                Fecha de la Cita
-              </label>
-              <input
-                type="date"
-                value={appointmentDate}
-                onChange={(e) => setAppointmentDate(e.target.value)}
-                className="w-full bg-background border rounded-md px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="font-semibold text-foreground flex items-center gap-1">
-                <Clock className="size-3.5 text-red-600" />
-                Hora (30 min)
-              </label>
-              <select
-                value={appointmentTime}
-                onChange={(e) => setAppointmentTime(e.target.value)}
-                className="w-full bg-background border rounded-md px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-              >
-                <option value="">Seleccionar Hora...</option>
-                {TIME_SLOTS.map((t) => (
-                  <option key={t} value={t}>
-                    {t} hrs (Duración: 30 min)
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className="font-semibold text-foreground">Próxima Cita / Control (Opcional)</label>
-            <input
-              type="date"
-              value={nextAppointmentDate}
-              onChange={(e) => setNextAppointmentDate(e.target.value)}
-              className="w-full bg-background border rounded-md px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
-
-          <div className="p-3 border rounded-lg bg-muted/20 space-y-3">
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="editHasReferralSheet"
-                checked={hasReferralSheet}
-                onChange={(e) => setHasReferralSheet(e.target.checked)}
-                className="rounded text-red-600 focus:ring-red-500 size-4 cursor-pointer"
-              />
-              <label htmlFor="editHasReferralSheet" className="font-semibold text-foreground cursor-pointer flex items-center gap-1.5">
-                <FileCheck className="size-3.5 text-blue-600" />
-                ¿Cuenta con Hoja de Referencia oficial?
-              </label>
-            </div>
-
-            {hasReferralSheet && (
-              <div className="space-y-1 pt-1 pl-6">
-                <label className="text-[11px] font-medium text-muted-foreground">Derivado / Referido a</label>
-                <input
-                  type="text"
-                  value={referredTo}
-                  onChange={(e) => setReferredTo(e.target.value)}
-                  placeholder="Ej. INEN, Hospital Neoplásicas"
-                  className="w-full bg-background border rounded-md px-3 py-1 text-xs focus:outline-none"
-                />
-              </div>
+      <Panel title="Atención">
+        <div className="space-y-3">
+          <Field label="Especialidad médica" hint="No se puede cambiar. Agenda una nueva cita si el paciente necesita otra.">
+            {() => (
+              <p className="flex h-9 items-center rounded-[10px] bg-zinc-50 px-3 text-sm text-zinc-600 ring-1 ring-zinc-200">
+                <CatalogValue kind="medical_specialty" code={appointment.specialty} />
+              </p>
             )}
-          </div>
+          </Field>
+          <Field label="Establecimiento de salud">
+            {(id) => (
+              <CatalogPicker
+                id={id}
+                value={healthCenterId}
+                onChange={setHealthCenterId}
+                options={hospitalOptions.options}
+                searchable
+                placeholder="Buscar hospital o clínica"
+                addLabel="Agregar establecimiento de salud"
+                onAdd={source.canAdd("health_center") ? () => source.requestAdd("health_center", setHealthCenterId) : undefined}
+                onQueryChange={setHospitalQuery}
+                loading={hospitalOptions.loading}
+              />
+            )}
+          </Field>
+          <Field label="Primera consulta oncológica">
+            {() => <ChoiceGroup label="Primera consulta oncológica" value={isFirstConsultation} options={YES_NO} onChange={setIsFirstConsultation} />}
+          </Field>
+        </div>
+      </Panel>
 
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="editIsFirstConsultation"
-              checked={isFirstConsultation}
-              onChange={(e) => setIsFirstConsultation(e.target.checked)}
-              className="rounded text-red-600 focus:ring-red-500 size-4 cursor-pointer"
-            />
-            <label htmlFor="editIsFirstConsultation" className="font-medium text-foreground cursor-pointer">
-              Es Primera Consulta
-            </label>
-          </div>
-
+      <Panel title="Fecha">
+        <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label className="font-semibold text-foreground">
-                ¿Asistió a la consulta de atención primaria a partir del soporte de SEPA?
-              </label>
-              <select
-                value={attendedViaSepa === undefined ? "" : attendedViaSepa ? "SI" : "NO"}
-                onChange={(e) => {
-                  const value = e.target.value
-                  setAttendedViaSepa(value === "" ? undefined : value === "SI")
-                }}
-                className="w-full bg-background border rounded-md px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-              >
-                <option value="">Sin dato</option>
-                <option value="SI">Sí</option>
-                <option value="NO">No</option>
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label className="font-semibold text-foreground">
-                ¿Logró ser referido a mayor complejidad a partir del soporte de SEPA?
-              </label>
-              <select
-                value={referredViaSepa === undefined ? "" : referredViaSepa ? "SI" : "NO"}
-                onChange={(e) => {
-                  const value = e.target.value
-                  setReferredViaSepa(value === "" ? undefined : value === "SI")
-                }}
-                className="w-full bg-background border rounded-md px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-              >
-                <option value="">Sin dato</option>
-                <option value="SI">Sí</option>
-                <option value="NO">No</option>
-              </select>
-            </div>
+            <Field label="Fecha de la cita">
+              {(id) => <TextInput id={id} type="date" value={appointmentDate} onChange={(e) => setAppointmentDate(e.target.value)} />}
+            </Field>
+            <Field label="Hora de la cita">
+              {(id) => <SelectField id={id} value={appointmentTime || null} onChange={setAppointmentTime} options={timeOptions} placeholder="Elegir hora" />}
+            </Field>
           </div>
+          <Field label="Próxima cita de control (opcional)">
+            {(id) => <TextInput id={id} type="date" value={nextAppointmentDate} onChange={(e) => setNextAppointmentDate(e.target.value)} />}
+          </Field>
+        </div>
+      </Panel>
 
-          <div className="space-y-1">
-            <label className="font-semibold text-foreground">Dificultades u Observaciones</label>
-            <textarea
-              rows={2}
-              value={difficulties}
-              onChange={(e) => setDifficulties(e.target.value)}
-              placeholder="Ej. Requiere silla de ruedas, ambulancia o movilidad de traslado..."
-              className="w-full bg-background border rounded-md p-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
+      <Panel title="Seguimiento">
+        <div className="space-y-3">
+          <Field label="Cuenta con hoja de referencia oficial">
+            {() => <ChoiceGroup label="Hoja de referencia" value={hasReferralSheet} options={YES_NO} onChange={setHasReferralSheet} />}
+          </Field>
+          {hasReferralSheet === "YES" && (
+            <Field label="Referido a (hospital o servicio)">
+              {(id) => <TextInput id={id} value={referredTo} onChange={(e) => setReferredTo(e.target.value)} placeholder="Ej. INEN, Hospital Neoplásicas" />}
+            </Field>
+          )}
+          <Field label="¿Asistió a la consulta de atención primaria a partir del soporte de SEPA?">
+            {() => <ChoiceGroup label="Asistió por SEPA" value={attendedViaSepa} options={SEPA_OPTIONS} onChange={setAttendedViaSepa} />}
+          </Field>
+          <Field label="¿Logró ser referido a mayor complejidad a partir del soporte de SEPA?">
+            {() => <ChoiceGroup label="Referido por SEPA" value={referredViaSepa} options={SEPA_OPTIONS} onChange={setReferredViaSepa} />}
+          </Field>
+          <Field label="Dificultades u observaciones">
+            {(id) => (
+              <TextArea id={id} rows={2} value={difficulties} onChange={(e) => setDifficulties(e.target.value)} placeholder="Ej. Requiere silla de ruedas o traslado" />
+            )}
+          </Field>
+        </div>
+      </Panel>
 
-          <div className="space-y-1">
-            <label className="font-semibold text-foreground">Motivo del cambio *</label>
-            <input
-              type="text"
-              value={changeReason}
-              onChange={(e) => setChangeReason(e.target.value)}
-              placeholder="Ej. Reprogramación solicitada por el paciente"
-              className="w-full bg-background border rounded-md px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-              required
-            />
-          </div>
-
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={updateAppointmentMutation.isPending}
-              className="bg-red-600 hover:bg-red-700 text-white font-semibold"
-            >
-              {updateAppointmentMutation.isPending && (
-                <Loader2 className="size-3.5 mr-1.5 animate-spin" />
-              )}
-              Guardar Cambios
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
+      <Panel>
+        <Field label="Motivo del cambio *" error={errorMsg === "Indica el motivo del cambio." ? errorMsg : undefined}>
+          {(id) => <TextInput id={id} value={changeReason} onChange={(e) => setChangeReason(e.target.value)} placeholder="Ej. Reprogramación solicitada por el paciente" />}
+        </Field>
+      </Panel>
+    </Modal>
+  )
 }

@@ -1,3 +1,4 @@
+import { useMarkNoShow } from "../_hooks/use-close-session"
 import { useEffect, useCallback } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { ExternalLink } from "lucide-react"
@@ -121,21 +122,7 @@ export function AgendaSessionResultDialog({
     },
   })
 
-  const cancelMutation = useMutation({
-    mutationFn: (id: string) => psychooncologyAppointmentsApi.cancel(id),
-    onSuccess: () => {
-      toast.success("Sesión cancelada")
-      queryClient.invalidateQueries({ queryKey: ["agenda"] })
-      queryClient.invalidateQueries({
-        queryKey: ["psychooncology-appointments"],
-      })
-      queryClient.invalidateQueries({ queryKey: ["patient-timeline"] })
-      clearDraft()
-    },
-    onError: () => {
-      toast.error("Error al cancelar la sesión")
-    },
-  })
+  const noShowMutation = useMarkNoShow(clearDraft)
 
   function clearDraft() {
     if (storageKey) sessionStorage.removeItem(storageKey)
@@ -163,13 +150,17 @@ export function AgendaSessionResultDialog({
     handleOpenChange(false)
   }
 
-  async function handleCancelSession() {
+  async function markNoShow() {
     if (!appointment) return
-    await cancelMutation.mutateAsync(appointment.id)
+    try {
+      await noShowMutation.mutateAsync(appointment.id)
+    } catch {
+      return
+    }
     handleOpenChange(false)
   }
 
-  const isPending = completeMutation.isPending || cancelMutation.isPending
+  const isPending = completeMutation.isPending || noShowMutation.isPending
   const timeDisplay = formatLocalTime(appointment?.scheduledAt)
 
   return (
@@ -265,10 +256,10 @@ export function AgendaSessionResultDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={handleCancelSession}
+              onClick={markNoShow}
               disabled={isPending}
             >
-              Cancelar sesión
+              No se presentó
             </Button>
             <Button
               type="submit"

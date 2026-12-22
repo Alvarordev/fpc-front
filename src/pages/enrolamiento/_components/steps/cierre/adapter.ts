@@ -11,6 +11,7 @@ export function cierreValues(draft: EnrollmentDraft, historical: boolean): Value
   return {
     survey: meta.surveyAccepted ? "yes" : "no",
     agent: meta.assignedAgentId ?? null,
+    startTime: meta.startTime?.slice(0, 5) ?? null,
     endTime: end || (historical ? null : clockNow()),
   }
 }

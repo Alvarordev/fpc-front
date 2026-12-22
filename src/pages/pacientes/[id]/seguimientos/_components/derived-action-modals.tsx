@@ -198,7 +198,7 @@ function PsychoModal({ patientId, followUpId, onClose }: Props) {
           options: (companions.data ?? []).map((l) => ({ value: l.companionId, label: l.companion?.fullName ?? l.companionDisplayName ?? "Acompañante" })),
           showIf: is("psFor", "companion"),
         },
-        { id: "name", label: "Nombre completo", type: "text", required: true, placeholder: "Nombre y apellido", showIf: is("psFor", NEW_COMPANION) },
+        { id: "name", label: "Nombre completo", type: "text", required: true, placeholder: "Nombre y apellido", hint: "El familiar se registra al momento, aunque no completes el seguimiento. La sesión se agenda al completar.", showIf: is("psFor", NEW_COMPANION) },
         { id: "relationship", label: "Parentesco", type: "select", catalog: "companion_relationship", required: true, showIf: is("psFor", NEW_COMPANION) },
         { id: "phone", label: "Teléfono", type: "text", required: true, placeholder: "987654321", showIf: is("psFor", NEW_COMPANION) },
       ],

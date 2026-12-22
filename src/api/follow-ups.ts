@@ -21,7 +21,7 @@ export type CompleteFollowUpResult = components["schemas"]["CompleteFollowUpResp
 export type RescheduleFollowUpInput =
   components["schemas"]["RescheduleFollowUpDto"]
 
-class FollowUpsApiError extends Error {
+export class FollowUpsApiError extends Error {
   readonly status: number
 
   constructor(status: number, body?: unknown) {

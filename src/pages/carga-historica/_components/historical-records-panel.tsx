@@ -1,3 +1,4 @@
+import { useDiscardDraftGuard } from "@/pages/enrolamiento/_components/use-discard-draft-guard"
 import { useMemo, useState } from "react"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
@@ -14,7 +15,7 @@ import {
 } from "lucide-react"
 import { enrollmentsApi } from "@/api/enrollments"
 import { patientsApi } from "@/api/patients"
-import { useHistoricalEnrollmentStore } from "@/pages/carga-historica/_lib/historical-ui"
+import { useEnrollmentStore } from "@/pages/enrolamiento/_store/enrollment-store"
 import {
   PATIENT_TIMELINE_PAGE_SIZE,
   patientTimelineApi,
@@ -101,7 +102,8 @@ function editTargetForEvent(event: PatientTimelineEvent): DialogTarget | null {
 
 export function HistoricalRecordsPanel({ patientId }: { patientId: string }) {
   const navigate = useNavigate()
-  const resetEnrollment = useHistoricalEnrollmentStore((state) => state.resetEnrollment)
+  const resetEnrollment = useEnrollmentStore((state) => state.resetEnrollment)
+  const discardGuard = useDiscardDraftGuard()
   const [dialog, setDialog] = useState<{
     target: DialogTarget
     open: boolean
@@ -183,6 +185,7 @@ export function HistoricalRecordsPanel({ patientId }: { patientId: string }) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 md:px-6">
+      {discardGuard.dialog}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Button
@@ -210,10 +213,12 @@ export function HistoricalRecordsPanel({ patientId }: { patientId: string }) {
           type="button"
           variant="outline"
           className="gap-1.5"
-          onClick={() => {
-            resetEnrollment()
-            navigate("/carga-historica/nuevo")
-          }}
+          onClick={() =>
+            discardGuard.guard(() => {
+              resetEnrollment()
+              navigate("/carga-historica/nuevo")
+            })
+          }
         >
           <Plus className="size-4" />
           Nuevo paciente histórico

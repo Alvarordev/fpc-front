@@ -102,7 +102,6 @@ nueva desde el propio formulario en los catálogos abiertos
 | --- | --- |
 | `VITE_API_URL` | URL del backend. Se fija en el build (`Dockerfile`, workflows). Vacío o `/` = mismo origen. |
 | `VITE_API_PROXY_TARGET` | Sólo `pnpm dev`: destino del proxy de Vite. |
-| `VITE_HISTORICAL_UI` | `legacy` (por defecto, el que usa el equipo hoy) monta la carga histórica de `src/legacy/`; `new` monta la del design system. Al pasar a `new` se borran `src/legacy/`, el flag y `src/pages/carga-historica/_lib/historical-ui.ts`. |
 
 ## Guardas de legado
 

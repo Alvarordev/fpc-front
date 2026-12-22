@@ -1,4 +1,4 @@
-import type { FormEvent } from "react"
+import { useState, type FormEvent } from "react"
 import { HEALTH_CENTER } from "@/components/app-catalog-source"
 import { QuestionForm } from "@/components/ds/question-form"
 import type { Group } from "@/components/ds/questions"
@@ -11,6 +11,7 @@ import { SisSection } from "./sis"
 import { SupportSection } from "./support"
 import { SymptomsSection } from "./symptoms"
 import { TreatmentsSection } from "./treatments"
+import { validateAtencion } from "./validate"
 
 const centerGroups: Group[] = [
   {
@@ -28,8 +29,15 @@ export function Step7Atencion({ embedded = false, historical = false }: { embedd
   const showPsycho = esDx && (draft.enrollmentMetadata.affiliationType === "PATIENT" || historical)
   const label = esSignos ? "Signos y síntomas" : esDx ? "Diagnóstico de cáncer" : "Sin categoría clínica"
 
+  const [attempted, setAttempted] = useState(false)
+  const problem = validateAtencion(draft, categoriaClinica)
+
   function submit(event: FormEvent) {
     event.preventDefault()
+    if (problem) {
+      setAttempted(true)
+      return
+    }
     nextStep()
   }
 
@@ -55,7 +63,7 @@ export function Step7Atencion({ embedded = false, historical = false }: { embedd
       )}
       <SupportSection embedded={embedded} showPsycho={showPsycho} />
       {!hasInsurance && <SisSection embedded={embedded} />}
-      {!embedded && <StepNav currentStep={7} onPrev={prevStep} />}
+      {!embedded && <StepNav currentStep={7} onPrev={prevStep} alert={attempted ? problem : null} />}
     </StepContainer>
   )
 }

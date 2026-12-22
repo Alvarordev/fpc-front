@@ -660,3 +660,35 @@ function consultationsByDiagnosis(
     medicalAppointments: appointments.slice(0, 1).map((item) => ({ ...item, diagnosisRef: item.diagnosisRef ?? only.draftId })),
   }
 }
+
+function comparableDraft(draft: EnrollmentDraft) {
+  return JSON.stringify({
+    ...draft,
+    diagnoses: draft.diagnoses.map((item) => ({ ...item, draftId: "" })),
+    treatments: draft.treatments.map((item) => ({
+      ...item,
+      draftId: "",
+      diagnosisRef: "",
+    })),
+  })
+}
+
+export function hasEnrollmentDraftData(
+  state: Pick<
+    EnrollmentState,
+    "draft" | "categoriaClinica" | "isComplete" | "historicalPatientId"
+  >,
+) {
+  if (state.isComplete || state.historicalPatientId) return false
+  if (state.categoriaClinica) return true
+  return (
+    comparableDraft(state.draft) !==
+    comparableDraft(normalizeDraft(DEFAULT_DRAFT))
+  )
+}
+
+export function describeEnrollmentDraft(draft: EnrollmentDraft) {
+  const name = draft.patientData.fullName?.trim()
+  const document = draft.patientData.dni?.trim()
+  return name || document || null
+}

@@ -1,10 +1,11 @@
 import { useState } from "react"
-import { Stethoscope } from "lucide-react"
+import { Stethoscope, TriangleAlert } from "lucide-react"
 import { toast } from "sonner"
 import { Chip } from "@/components/ds/badge"
 import { Button } from "@/components/ds/button"
 import { Item } from "@/components/ds/card"
 import { FormModal } from "@/components/ds/form-modal"
+import { Modal } from "@/components/ds/modal"
 import { is, type Group, type Question, type Values } from "@/components/ds/questions"
 import { RecordSection, type PendingRecord } from "@/components/ds/record-section"
 import type { PatientDiagnosis } from "@/api/patients"
@@ -13,7 +14,7 @@ import { catalogLabel, useCatalog } from "@/hooks/use-catalog"
 import { normalizeDuration, toDurationInput } from "@/types/duration"
 import { fixedWaitTimeRecallFrom, WAIT_TIME_RECALL_OPTIONS, type FixedWaitTimeRecall } from "@/types/wait-time-recall"
 import { formatDate } from "../../../_lib/ficha-format"
-import type { DiagnosisDecisionMode, DiagnosisDraft } from "../clinical-drafts"
+import { treatmentsLinkedToDiagnosisDraft, type DiagnosisDecisionMode, type DiagnosisDraft } from "../clinical-drafts"
 import { compact, fromBool, fromDuration, text, toBool, toDuration } from "./answers"
 import type { SheetTabProps } from "./sheet-types"
 
@@ -173,6 +174,7 @@ type Props = SheetTabProps & {
 
 export function DiagnosticoTab({ drafts, onDraftsChange, current, allowCorrections, onViewDiagnosis }: Props) {
   const [editing, setEditing] = useState<Editing | null>(null)
+  const [removingId, setRemovingId] = useState<string | null>(null)
   const { data: cancers = [] } = useCatalog("cancer_diagnosis")
   const { data: specifics = [] } = useCatalog("cancer_specific_diagnosis")
   const { data: stages = [] } = useCatalog("cancer_stage")
@@ -211,7 +213,7 @@ export function DiagnosticoTab({ drafts, onDraftsChange, current, allowCorrectio
         empty="Sin diagnósticos activos."
         pending={pending}
         pendingLabel="Por guardar al completar"
-        onRemovePending={(id) => save(decisions.filter((d) => d.draftId !== id))}
+        onRemovePending={(id) => (treatmentsLinkedToDiagnosisDraft(drafts, id).length ? setRemovingId(id) : save(decisions.filter((d) => d.draftId !== id)))}
         onOpenPending={(id) => {
           const d = decisions.find((x) => x.draftId === id)
           if (d) setEditing({ draftId: d.draftId, editedDiagnosisId: d.editedDiagnosisId, title: `Editar ${name(d.diagnosis).toLowerCase()}`, initial: fromDraft(d) })
@@ -242,6 +244,31 @@ export function DiagnosticoTab({ drafts, onDraftsChange, current, allowCorrectio
           )
         })}
       </RecordSection>
+      {removingId && (
+        <Modal
+          open
+          onClose={() => setRemovingId(null)}
+          icon={TriangleAlert}
+          title="Quitar diagnóstico nuevo"
+          description={`${treatmentsLinkedToDiagnosisDraft(drafts, removingId).length === 1 ? "Hay 1 tratamiento en borrador que apunta" : `Hay ${treatmentsLinkedToDiagnosisDraft(drafts, removingId).length} tratamientos en borrador que apuntan`} a este diagnóstico.`}
+          footer={
+            <>
+              <Button onClick={() => setRemovingId(null)}>Volver</Button>
+              <Button
+                variant="dark"
+                onClick={() => {
+                  save(decisions.filter((d) => d.draftId !== removingId))
+                  setRemovingId(null)
+                }}
+              >
+                Quitar de todos modos
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm text-zinc-600">Si lo quitas, esos tratamientos quedan sin diagnóstico válido y tendrás que elegir otro diagnóstico para cada uno en la pestaña Tratamientos. Mientras tanto no se podrá completar el seguimiento.</p>
+        </Modal>
+      )}
       {editing && (
         <FormModal
           icon={Stethoscope}

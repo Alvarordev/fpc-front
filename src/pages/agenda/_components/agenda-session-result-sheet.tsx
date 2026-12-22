@@ -1,3 +1,4 @@
+import { useMarkNoShow } from "../_hooks/use-close-session"
 import { useEffect, useCallback } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { ExternalLink } from "lucide-react"
@@ -37,7 +38,17 @@ const referralLabels: Record<ReferralType, string> = {
   NONE: "Ninguna",
 }
 
-type Outcome = "COMPLETED" | "CANCELLED"
+type Outcome = "COMPLETED" | "NO_SHOW"
+
+const OUTCOME_LABELS: Record<Outcome, string> = {
+  COMPLETED: "Sí, asistió",
+  NO_SHOW: "No se presentó",
+}
+
+const SUBMIT_LABELS: Record<Outcome, string> = {
+  COMPLETED: "Completar sesión",
+  NO_SHOW: "Registrar inasistencia",
+}
 
 interface FormValues {
   outcome: Outcome
@@ -70,7 +81,10 @@ export function AgendaSessionResultSheet({
     if (!appointment) return getDefaults()
     try {
       const raw = sessionStorage.getItem(storageKey)
-      if (raw) return JSON.parse(raw) as FormValues
+      if (raw) {
+        const { outcome, ...draft } = JSON.parse(raw) as Omit<FormValues, "outcome"> & { outcome?: string }
+        return { ...draft, outcome: outcome === "NO_SHOW" ? "NO_SHOW" : "COMPLETED" }
+      }
     } catch {
       return getDefaults()
     }
@@ -127,21 +141,7 @@ export function AgendaSessionResultSheet({
     },
   })
 
-  const cancelMutation = useMutation({
-    mutationFn: (id: string) => psychooncologyAppointmentsApi.cancel(id),
-    onSuccess: () => {
-      toast.success("Sesión cancelada")
-      queryClient.invalidateQueries({ queryKey: ["agenda"] })
-      queryClient.invalidateQueries({
-        queryKey: ["psychooncology-appointments"],
-      })
-      queryClient.invalidateQueries({ queryKey: ["patient-timeline"] })
-      clearDraft()
-    },
-    onError: () => {
-      toast.error("Error al cancelar la sesión")
-    },
-  })
+  const noShowMutation = useMarkNoShow(clearDraft)
 
   function clearDraft() {
     if (storageKey) sessionStorage.removeItem(storageKey)
@@ -158,8 +158,12 @@ export function AgendaSessionResultSheet({
   async function onSubmit(values: FormValues) {
     if (!appointment) return
 
-    if (values.outcome === "CANCELLED") {
-      await cancelMutation.mutateAsync(appointment.id)
+    if (values.outcome === "NO_SHOW") {
+      try {
+        await noShowMutation.mutateAsync(appointment.id)
+      } catch {
+        return
+      }
       handleOpenChange(false)
       return
     }
@@ -175,7 +179,7 @@ export function AgendaSessionResultSheet({
     handleOpenChange(false)
   }
 
-  const isPending = completeMutation.isPending || cancelMutation.isPending
+  const isPending = completeMutation.isPending || noShowMutation.isPending
   const timeDisplay = formatLocalTime(appointment?.scheduledAt)
 
   return (
@@ -216,10 +220,7 @@ export function AgendaSessionResultSheet({
                 control={control}
                 render={({ field }) => (
                   <Select
-                    items={{
-                      COMPLETED: "Sí, asistió",
-                      CANCELLED: "No asistió / cancelar",
-                    }}
+                    items={OUTCOME_LABELS}
                     value={field.value}
                     onValueChange={field.onChange}
                   >
@@ -227,10 +228,11 @@ export function AgendaSessionResultSheet({
                       <SelectValue placeholder="Seleccionar..." />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="COMPLETED">Sí, asistió</SelectItem>
-                      <SelectItem value="CANCELLED">
-                        No asistió / cancelar
-                      </SelectItem>
+                      {(Object.keys(OUTCOME_LABELS) as Outcome[]).map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {OUTCOME_LABELS[value]}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 )}
@@ -316,7 +318,7 @@ export function AgendaSessionResultSheet({
               type="submit"
               disabled={isPending || isSubmitting || !appointment}
             >
-              {isPending ? "Guardando..." : "Completar sesión"}
+              {isPending ? "Guardando..." : SUBMIT_LABELS[outcome]}
             </Button>
           </SheetFooter>
         </form>
