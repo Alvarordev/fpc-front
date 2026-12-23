@@ -10,6 +10,7 @@ export const SHEET_TABS = [
   { id: "direcciones", label: "Direcciones", changed: (d: ClinicalDrafts) => Boolean(d.address || d.temporaryAddress) },
   { id: "seguro", label: "Seguro", changed: (d: ClinicalDrafts) => Boolean(d.insurance) },
   { id: "social", label: "Perfil socioeconómico y familiar", changed: (d: ClinicalDrafts) => Boolean(d.social || d.socialNotes?.length || d.programDropout) },
+  { id: "beneficios", label: "Beneficios SEPA", changed: (d: ClinicalDrafts) => Boolean(d.benefits) },
   { id: "derivaciones", label: "Derivaciones", changed: (d: ClinicalDrafts) => Boolean(d.socialReferrals?.length || d.socialReferralUpdates?.length) },
 ] as const
 

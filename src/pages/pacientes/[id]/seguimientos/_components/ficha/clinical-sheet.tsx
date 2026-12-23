@@ -6,6 +6,7 @@ import { patientsApi, type PatientDiagnosis, type PatientTreatment } from "@/api
 import { cn } from "@/lib/utils"
 import { usePatient } from "../../../_hooks/use-patient"
 import { usePatientAddresses } from "../../../_hooks/use-patient-records"
+import { BeneficiosTab } from "./beneficios-tab"
 import { AntecedentesTab } from "./antecedentes-tab"
 import { ContactoTab } from "./contacto-tab"
 import { DatosTab } from "./datos-tab"
@@ -30,7 +31,7 @@ export type ClinicalSheetProps = SheetTabProps & {
   variant?: "operational" | "historical"
 }
 
-export function ClinicalSheet({ patientId, drafts, onDraftsChange, onViewDiagnosis, onViewTreatment, variant = "operational" }: ClinicalSheetProps) {
+export function ClinicalSheet({ patientId, followUpId, drafts, onDraftsChange, onViewDiagnosis, onViewTreatment, variant = "operational" }: ClinicalSheetProps) {
   const historical = variant === "historical"
   const [tab, setTab] = useState<SheetTabId>("datos")
   const { data: patient } = usePatient(patientId)
@@ -49,6 +50,11 @@ export function ClinicalSheet({ patientId, drafts, onDraftsChange, onViewDiagnos
   const locked = patient.details?.healthPhase === "CANCER_DIAGNOSIS" && !current && !drafts.diagnosticStatus
   const enrollmentReport = patient.symptomReports.filter((r) => r.enrollmentId !== null).sort((a, b) => compareDateValues(b.createdAt, a.createdAt))[0]
   const tabProps = { drafts, onDraftsChange }
+  const distressScore = enrollments
+    .map(({ followUpId: id }) => patient.psychooncologySupportAssessments.find(
+      (assessment) => assessment.followUpId === id && assessment.emotionalDistressScore !== null,
+    )?.emotionalDistressScore)
+    .find((score) => score != null) ?? null
 
   const panels: Record<SheetTabId, React.ReactNode> = {
     datos: <DatosTab {...tabProps} details={patient.details} hasDiagnosis={patient.diagnoses.some((d) => d.isCurrent)} historical={historical} />,
@@ -71,6 +77,7 @@ export function ClinicalSheet({ patientId, drafts, onDraftsChange, onViewDiagnos
     direcciones: <DireccionesTab {...tabProps} addresses={addresses} />,
     seguro: <SeguroTab {...tabProps} currentInsurance={patient.insurance.find((i) => i.isCurrent)} currentSis={patient.sisAffiliations[0]} />,
     social: <SocialTab {...tabProps} details={patient.details} allowDropout={historical && patient.activityStatus !== "INACTIVE"} />,
+    beneficios: <BeneficiosTab {...tabProps} patient={patient} followUpId={followUpId} distressScore={distressScore} />,
     derivaciones: (
       <DerivacionesTab
         {...tabProps}

@@ -15,6 +15,34 @@ const alert = { healthCenterId: "hc", title: "Titulo", description: "Descripcion
 const nextFollowUp = { date: "2030-01-01", time: "10:00", type: "CALL" as const, purpose: "FOLLOW_UP" as const }
 
 describe("buildCompletionPayload", () => {
+  it("combina el perfil social con los beneficios y varias actividades del seguimiento", () => {
+    const benefits = {
+      transportationViaSepa: true,
+      receivedNutritionGuide: true,
+      sepaWorkshopResponse: {
+        attended: true,
+        workshops: [
+          { name: "Cuidado en casa", occurredOn: "2026-11-20" },
+          { name: "Nutrición", occurredOn: "2026-12-10" },
+        ],
+      },
+    }
+    const social = { isWorking: false }
+    const payload = buildCompletionPayload({ followUp, drafts: drafts({ clinical: { benefits, social } }), nextFollowUpAgentId: undefined, attempt, notes: "" })
+    expect(payload.details).toEqual({ ...social, ...benefits })
+  })
+
+  it("rechaza una asistencia sin nombre y fecha", () => {
+    const benefits = { sepaWorkshopResponse: { attended: true, workshops: [{ name: " ", occurredOn: "" }] } }
+    expect(() => buildCompletionPayload({ followUp, drafts: drafts({ clinical: { benefits } }), nextFollowUpAgentId: undefined, attempt, notes: "" })).toThrow(/nombre y la fecha/)
+  })
+
+  it("omite el estado interno de selección de WhatsApp", () => {
+    const benefits = { sepaWhatsAppChannels: ["SEPA_PREVENIMOS" as const], sepaWhatsAppChannelsPending: false }
+    const payload = buildCompletionPayload({ followUp, drafts: drafts({ clinical: { benefits } }), nextFollowUpAgentId: undefined, attempt, notes: "" })
+    expect(payload.details).toEqual({ sepaWhatsAppChannels: ["SEPA_PREVENIMOS"] })
+  })
+
   it("conserva la respuesta afirmativa cuando no se indica la cantidad de hijos", () => {
     const social = { hasChildren: true, childrenCount: null }
     const payload = buildCompletionPayload({ followUp, drafts: drafts({ clinical: { social } }), nextFollowUpAgentId: undefined, attempt, notes: "" })

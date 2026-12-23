@@ -150,6 +150,12 @@ En el seguimiento, el ticket #57 reemplaza la pestaña **Social** por **Perfil s
 
 **¿Tiene hijos?** permite indicar una cantidad positiva o elegir **No indica** si la persona confirma que tiene hijos sin dar la cifra. Responder **No** registra cero. Los conteos existentes se siguen mostrando como respuesta a la pregunta, y los registros sin información conservan la pregunta sin responder.
 
+### Beneficios SEPA
+
+La pestaña agrupa transporte, albergue, nutrición, psicooncología, charlas y talleres y canales de WhatsApp. Transporte y albergue reutilizan las respuestas y los proveedores guardados. El termómetro es de lectura y muestra el puntaje del enrolamiento más reciente que lo registró. Se pueden seleccionar ambos GAM y ambos canales.
+
+En cada seguimiento se puede registrar si el paciente asistió a alguna charla o taller. Una respuesta afirmativa admite varias actividades con su nombre y fecha. El historial reúne las actividades de los seguimientos previos y permite consultar la asistencia registrada con el formulario anterior. El guardado ocurre junto con el seguimiento, también en carga histórica. El indicador de asistencia cuenta a cada paciente que tenga una asistencia anterior o una actividad con fecha dentro del corte.
+
 ### Guardar nota y salir, cancelar
 
 1. "Guardar nota y salir" envía solo la nota si cambió, borra su borrador y vuelve a la ficha. El seguimiento sigue abierto. Los demás borradores se pierden. (`follow-up-content.tsx` · `saveAndExit`)

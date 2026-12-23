@@ -1,3 +1,4 @@
+import { parseDateKey } from "@/lib/local-date"
 import type {
   CreatePatientDiagnosisInput,
   CreatePatientAddressInput,
@@ -148,9 +149,12 @@ type ContactDraft = {
   note?: string
 }
 
+export type BenefitsDraft = PatientDetailsInput & { sepaWhatsAppChannelsPending?: boolean }
+
 export interface ClinicalDrafts {
   details?: PatientDetailsInput
   social?: PatientDetailsInput
+  benefits?: BenefitsDraft
   diagnoses?: DiagnosisDraft[]
   treatments?: TreatmentDraft[]
   socialNotes?: SocialNoteDraft[]
@@ -211,7 +215,20 @@ export function treatmentsLinkedToDiagnosisDraft(drafts: ClinicalDrafts, draftId
 }
 
 export function clinicalDetailsInput(drafts: ClinicalDrafts): PatientDetailsInput {
-  const details = { ...drafts.details, ...drafts.social }
+  const { sepaWhatsAppChannelsPending, sepaWorkshopResponse, ...benefits } = drafts.benefits ?? {}
+  if (sepaWhatsAppChannelsPending) throw new Error("Selecciona al menos un canal de WhatsApp.")
+  if (sepaWorkshopResponse?.attended && (
+    !sepaWorkshopResponse.workshops.length
+    || sepaWorkshopResponse.workshops.some(({ name, occurredOn }) => !name.trim() || !parseDateKey(occurredOn))
+  )) {
+    throw new Error("Completa el nombre y la fecha de cada charla o taller.")
+  }
+  const details = {
+    ...drafts.details,
+    ...drafts.social,
+    ...benefits,
+    ...(sepaWorkshopResponse ? { sepaWorkshopResponse } : {}),
+  }
   if (details.hasChildren && details.childrenCount === undefined) {
     throw new Error("Indica una cantidad de hijos mayor a cero o selecciona «No indica».")
   }
@@ -222,6 +239,7 @@ export function hasAnyClinicalDraft(drafts: ClinicalDrafts): boolean {
   return Boolean(
     drafts.details ||
     drafts.social ||
+    drafts.benefits ||
     drafts.diagnoses?.length ||
     drafts.treatments?.length ||
     drafts.socialNotes?.length ||
