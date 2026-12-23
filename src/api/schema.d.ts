@@ -3986,6 +3986,15 @@ export interface components {
             unit: "MINUTE" | "HOUR" | "DAY" | "WEEK" | "MONTH" | "YEAR";
             label?: string;
         };
+        SepaWorkshopDto: {
+            name: string;
+            /** Format: date */
+            occurredOn: string;
+        };
+        SepaWorkshopResponseInputDto: {
+            attended: boolean;
+            workshops: components["schemas"]["SepaWorkshopDto"][];
+        };
         UpsertPatientDetailsDto: {
             healthPhase?: string;
             healthSubcategory?: string | null;
@@ -4019,6 +4028,12 @@ export interface components {
             attendedEducationalTalk?: boolean;
             /** Format: date */
             attendedEducationalTalkAt?: string;
+            receivedNutritionGuide?: boolean;
+            receivedNutritionCounseling?: boolean;
+            sepaSupportGroups?: ("AURORA" | "CEREZOS")[];
+            sepaWhatsAppChannels?: ("COMUNIDAD_SEPA" | "SEPA_PREVENIMOS")[];
+            attendedSepaPrevenimosActivity?: boolean;
+            sepaWorkshopResponse?: components["schemas"]["SepaWorkshopResponseInputDto"];
         };
         EnrollmentInsuranceDto: {
             insuranceType: string;
@@ -5869,6 +5884,11 @@ export interface components {
             attendedEducationalTalk: boolean | null;
             /** Format: date */
             attendedEducationalTalkAt: string | null;
+            receivedNutritionGuide: boolean | null;
+            receivedNutritionCounseling: boolean | null;
+            sepaSupportGroups: ("AURORA" | "CEREZOS")[] | null;
+            sepaWhatsAppChannels: ("COMUNIDAD_SEPA" | "SEPA_PREVENIMOS")[] | null;
+            attendedSepaPrevenimosActivity: boolean | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -6212,6 +6232,12 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        SepaWorkshopResponseDto: {
+            attended: boolean;
+            workshops: components["schemas"]["SepaWorkshopDto"][];
+            /** Format: uuid */
+            followUpId: string;
+        };
         PatientResponsibleAgentResponseDto: {
             /** Format: uuid */
             id: string;
@@ -6260,6 +6286,7 @@ export interface components {
             healthBackgroundAssessments: components["schemas"]["PatientHealthBackgroundAssessmentResponseDto"][];
             psychooncologySupportAssessments: components["schemas"]["PatientPsychooncologySupportAssessmentResponseDto"][];
             nonOncologicalFollowUps: components["schemas"]["PatientNonOncologicalFollowUpResponseDto"][];
+            sepaWorkshopResponses: components["schemas"]["SepaWorkshopResponseDto"][];
             companions: components["schemas"]["CompanionPatientResponseDto"][];
             /** @description Agent of the latest enrollment (in a historical load, the agent chosen there). Null when the patient was never enrolled. */
             responsibleAgent: components["schemas"]["PatientResponsibleAgentResponseDto"] | null;
