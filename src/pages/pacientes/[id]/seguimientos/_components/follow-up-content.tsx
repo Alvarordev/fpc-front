@@ -32,6 +32,7 @@ import { ClinicalSheet } from "./ficha/clinical-sheet"
 import { DerivedActionsCard, NotesDock, type DerivedAction } from "./follow-up-actions"
 import { FollowUpAttemptsPanel } from "./follow-up-attempts-panel"
 import { FollowUpClosedView, type ClosedStatus } from "./follow-up-closed-view"
+import { FollowUpIncidentsModal } from "./follow-up-incidents-modal"
 import { FollowUpHeader } from "./follow-up-header"
 import { canRescheduleFollowUp } from "../_lib/follow-up-reschedule"
 import { FollowUpRescheduleModal, FollowUpReschedulePanel } from "./follow-up-reschedule-panel"
@@ -54,6 +55,8 @@ const EMPTY_DRAFTS = {
   psico: null,
   psicoSummary: null,
   alert: null,
+  patientIncident: null,
+  patientIncidentComment: null,
   reminders: [],
   nonOncologicalBaseline: null,
 }
@@ -68,6 +71,7 @@ export function FollowUpContent() {
   const queryClient = useQueryClient()
   const user = useAuthStore((state) => state.user)
   const [editing, setEditing] = useState<{ followUpId: string; status: ClosedStatus } | null>(null)
+  const [incidents, setIncidents] = useState<{ tab?: "new"; incidentId?: string } | null>(null)
   const [derived, setDerived] = useState<DerivedAction | null>(null)
   const [isCompleting, setIsCompleting] = useState(false)
   const [rescheduling, setRescheduling] = useState(false)
@@ -89,6 +93,8 @@ export function FollowUpContent() {
       psico: state.psico,
       psicoSummary: state.psicoSummary,
       alert: state.alert,
+      patientIncident: state.patientIncident,
+      patientIncidentComment: state.patientIncidentComment,
       reminders: state.reminders,
       nonOncologicalBaseline: state.nonOncologicalBaseline,
     })),
@@ -181,6 +187,7 @@ export function FollowUpContent() {
     void queryClient.invalidateQueries({ queryKey: ["patient-summary", patientId] })
     const keys = [
       ["follow-up", followUpId],
+      ["patient-incidents"],
       ["patient-timeline", patientId],
       ["patient-follow-ups", patientId],
       ["patient-profile", patientId],
@@ -374,8 +381,8 @@ export function FollowUpContent() {
                 </Card>
                 <PatientReferralsSection patientId={patientId!} followUpId={followUp.id} />
               </StepSection>
-              <StepSection n={registersReenrollment ? 4 : 3} title="Decide los siguientes pasos" done={Boolean(drafts.psico || drafts.alert || nextFollowUpDraft || drafts.reminders.length)}>
-                <DerivedActionsCard onOpen={setDerived} canReportIncident={user?.role === "AGENT"} />
+              <StepSection n={registersReenrollment ? 4 : 3} title="Decide los siguientes pasos" done={Boolean(drafts.psico || drafts.alert || drafts.patientIncident || drafts.patientIncidentComment || nextFollowUpDraft || drafts.reminders.length)}>
+                <DerivedActionsCard onOpen={setDerived} canReportIncident={user?.role === "AGENT"} onOpenPatientIncidents={(section = {}) => setIncidents(section)} />
               </StepSection>
             </>
           )}
@@ -416,6 +423,9 @@ export function FollowUpContent() {
       {!(canAct && isOpen) && <PatientReferralsSection patientId={patientId!} followUpId={followUp.id} />}
       <PatientChangeLog patientId={patientId!} followUpId={followUp.id} title="Qué cambió en este contacto" description="Cambios registrados durante este seguimiento." />
 
+      {incidents && patient && (
+        <FollowUpIncidentsModal patient={patient} initialSection={incidents.tab} initialIncidentId={incidents.incidentId} onClose={() => setIncidents(null)} />
+      )}
       {derived && (
         <DerivedActionModal action={derived} patientId={followUp.subjectPatientId} followUpId={followUp.id} agents={agentsQuery.data} requiresAgentSelection={requiresAgentSelection} onClose={() => setDerived(null)} />
       )}

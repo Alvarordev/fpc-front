@@ -15,6 +15,22 @@ const alert = { healthCenterId: "hc", title: "Titulo", description: "Descripcion
 const nextFollowUp = { date: "2030-01-01", time: "10:00", type: "CALL" as const, purpose: "FOLLOW_UP" as const }
 
 describe("buildCompletionPayload", () => {
+  it("incluye el alta y el comentario de incidencias en el cierre del seguimiento", () => {
+    const patientIncident = {
+      careCenter: "Hospital de prueba",
+      medicalRecordNumber: "HC-123",
+      patientCondition: "En espera de consulta",
+      lastMedicalAction: "Evaluación médica",
+      context: "Consulta pendiente",
+      needs: "Ayuda para programar la cita",
+    }
+    const patientIncidentComment = { incidentId: "inc-1", body: "Se solicitó la cita" }
+    const payload = buildCompletionPayload({ followUp, drafts: drafts({ patientIncident, patientIncidentComment }), nextFollowUpAgentId: undefined, attempt, notes: "" })
+    expect(payload.patientIncident).toEqual(patientIncident)
+    expect(payload.patientIncidentComment).toEqual(patientIncidentComment)
+    expect(payload.alert).toBeUndefined()
+  })
+
   it("usa el interlocutor elegido en la alerta y el siguiente seguimiento", () => {
     const payload = buildCompletionPayload({ followUp, drafts: drafts({ alert, nextFollowUp }), nextFollowUpAgentId: "a-1", attempt, notes: "", interlocutorId: "inter-elegido" })
     expect(payload.interlocutorId).toBe("inter-elegido")

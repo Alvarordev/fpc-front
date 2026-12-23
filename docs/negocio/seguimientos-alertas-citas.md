@@ -10,6 +10,7 @@ Rutas abreviadas: `SEG/` = `src/pages/pacientes/[id]/seguimientos/`.
 | --- | --- | --- |
 | `/pacientes/:id/seguimientos/:followUpId` | Sin `RoleGuard`. Actúan ADMIN, FOUNDATION y el AGENT dueño del seguimiento. El resto solo consulta. | Registrar un seguimiento abierto en 3 pasos, o consultar y corregir uno cerrado. (`SEG/_components/follow-up-content.tsx` · `FollowUpContent`) |
 | `/alertas` | ADMIN, AGENT, FOUNDATION | Lista filtrable de incidencias, detalle con historial y gestión. (`src/pages/alertas/_components/alerts-content.tsx` · `AlertsContent`) |
+| `/incidencias-pacientes` | ADMIN, AGENT, FOUNDATION | Incidencias individuales del paciente con estados e historial para las reuniones semanales. |
 | `/citas` | ADMIN, AGENT | Calendario mensual o tabla de citas médicas. Crear y editar. (`src/pages/citas/citas-page.tsx`) |
 
 Las rutas y sus roles están en `src/router.tsx`. El menú lateral sale de `src/lib/navigation.ts`.
@@ -169,6 +170,14 @@ flowchart TD
 1. Solo el agente ve la tarjeta "Reportar incidencia". (`follow-up-actions.tsx` · `DerivedActionsCard`)
 2. El formulario usa las preguntas compartidas con Alertas. (`src/lib/alert-questions.ts` · `alertGroups`)
 3. Queda en `alert`. Al completar se crea con `followUpId`, paciente e interlocutor del seguimiento. (`alertsApi.create`)
+
+### Registrar o actualizar una incidencia del paciente
+
+1. En un seguimiento abierto de un paciente enrolado, el equipo que tiene permiso para completarlo abre **Incidencias de pacientes** en **Acciones de este seguimiento**.
+2. La ficha aporta el nombre, documento, edad, seguro vigente, teléfono, diagnósticos vigentes y tratamientos activos. Se consultan los datos actuales del paciente.
+3. Para una nueva incidencia se registran el centro de atención, la historia clínica (HC), el estado actual del paciente, el último acto médico, el contexto y las principales necesidades de apoyo. En un seguimiento posterior se puede abrir una incidencia del mismo paciente y preparar un comentario.
+4. El alta y el comentario se guardan al completar el seguimiento y cada entrada registra su autor y el seguimiento de origen. Un comentario sobre una incidencia cerrada no se guarda.
+5. La lista del menú bajo **Alertas** se filtra por estado. ADMIN, AGENT y FOUNDATION pueden pasar una incidencia a revisión. ADMIN y FOUNDATION pueden cerrarla. El cierre conserva el historial y bloquea comentarios nuevos.
 
 ### Derivar a psicooncología desde el seguimiento
 

@@ -18,6 +18,7 @@ import UsersPage from "@/pages/usuarios/page"
 import HealthCentersPage from "@/pages/hospitales/page"
 import CatalogsPage from "@/pages/catalogos/page"
 import AlertsPage from "@/pages/alertas/page"
+import PatientIncidentsPage from "@/pages/incidencias-pacientes/page"
 import AppointmentsPage from "@/pages/citas/page"
 import EnrolamientoPage from "@/pages/enrolamiento/page"
 import CallcenterPage from "@/pages/callcenter/page"
@@ -163,6 +164,14 @@ export const router = createBrowserRouter([
         element: (
           <RoleGuard area="alertas">
             <AlertsPage />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: "incidencias-pacientes",
+        element: (
+          <RoleGuard area="incidenciasPacientes">
+            <PatientIncidentsPage />
           </RoleGuard>
         ),
       },
