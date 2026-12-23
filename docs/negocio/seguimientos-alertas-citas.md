@@ -138,6 +138,12 @@ Por qué este orden:
 - El cierre con la nota va antes que el intento Contactado, porque ese intento ya no cambia el estado.
 - Un registro clínico queda ligado al `followUpId` del seguimiento.
 
+### Notas del seguimiento social
+
+El ticket #56 retira de la pestaña **Social** los campos de texto libre para Derivación a trabajo social, Carnet CONADIS y FISSAL. Las notas ya registradas se pueden consultar en **Notas anteriores**. Las preguntas de **Beneficios** mantienen su función.
+
+**TODO (#56)** — Definir dónde y cómo se registrarán los avances de Derivación a trabajo social, Carnet CONADIS y FISSAL, y si se vincularán con las derivaciones y beneficios existentes.
+
 ### Guardar nota y salir, cancelar
 
 1. "Guardar nota y salir" envía solo la nota si cambió, borra su borrador y vuelve a la ficha. El seguimiento sigue abierto. Los demás borradores se pierden. (`follow-up-content.tsx` · `saveAndExit`)
