@@ -154,7 +154,7 @@ export function SocioCard({ patient }: Props) {
           items={[
             ["Grado de instrucción", d.educationLevel ? <CatalogValue kind="education_level" code={d.educationLevel} /> : null],
             ["Lengua materna/originaria", d.nativeLanguage ? <CatalogValue kind="native_language" code={d.nativeLanguage} /> : null],
-            ["Hijos", d.childrenCount === null ? null : d.childrenCount > 0 ? `Sí, ${d.childrenCount}` : "No"],
+            ["Hijos", d.childrenCount === null ? (d.hasChildren ? "Sí, no indica cuántos" : null) : d.childrenCount > 0 ? `Sí, ${d.childrenCount}` : "No"],
             ["Trabaja", yesNo(d.isWorking)],
             ["Recibe ayuda económica", yesNo(d.receivesFinancialSupport)],
             ["Usa cocina a leña", yesNo(d.usesWoodStove)],

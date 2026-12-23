@@ -15,6 +15,17 @@ const alert = { healthCenterId: "hc", title: "Titulo", description: "Descripcion
 const nextFollowUp = { date: "2030-01-01", time: "10:00", type: "CALL" as const, purpose: "FOLLOW_UP" as const }
 
 describe("buildCompletionPayload", () => {
+  it("conserva la respuesta afirmativa cuando no se indica la cantidad de hijos", () => {
+    const social = { hasChildren: true, childrenCount: null }
+    const payload = buildCompletionPayload({ followUp, drafts: drafts({ clinical: { social } }), nextFollowUpAgentId: undefined, attempt, notes: "" })
+    expect(payload.details).toEqual(social)
+  })
+
+  it("pide completar la cantidad de hijos si se eligió indicarla", () => {
+    const social = { hasChildren: true }
+    expect(() => buildCompletionPayload({ followUp, drafts: drafts({ clinical: { social } }), nextFollowUpAgentId: undefined, attempt, notes: "" })).toThrow(/cantidad de hijos/)
+  })
+
   it("incluye el alta y el comentario de incidencias en el cierre del seguimiento", () => {
     const patientIncident = {
       careCenter: "Hospital de prueba",

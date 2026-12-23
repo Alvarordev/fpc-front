@@ -210,6 +210,14 @@ export function treatmentsLinkedToDiagnosisDraft(drafts: ClinicalDrafts, draftId
   return (drafts.treatments ?? []).filter((t) => t.diagnosisId === optionId)
 }
 
+export function clinicalDetailsInput(drafts: ClinicalDrafts): PatientDetailsInput {
+  const details = { ...drafts.details, ...drafts.social }
+  if (details.hasChildren && details.childrenCount === undefined) {
+    throw new Error("Indica una cantidad de hijos mayor a cero o selecciona «No indica».")
+  }
+  return details
+}
+
 export function hasAnyClinicalDraft(drafts: ClinicalDrafts): boolean {
   return Boolean(
     drafts.details ||

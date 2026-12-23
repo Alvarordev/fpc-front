@@ -4,6 +4,7 @@ import type {
   PatientDetailsResponse,
 } from "@/api/patients"
 import {
+  clinicalDetailsInput,
   draftDiagnosisIdFromOption,
   isDraftDiagnosisOptionId,
   type ClinicalDrafts,
@@ -214,10 +215,7 @@ export function buildHistoricalClinicalPayload({
       drafts.contact?.interlocutorId ?? currentInterlocutorId ?? patientId,
   }
 
-  const details: PatientDetailsInput = {
-    ...drafts.details,
-    ...drafts.social,
-  }
+  const details = clinicalDetailsInput(drafts)
   if (Object.keys(details).length > 0) payload.details = details
 
   const diagnosisDrafts = drafts.diagnoses ?? []

@@ -140,9 +140,15 @@ Por qué este orden:
 
 ### Notas del seguimiento social
 
-El ticket #56 retira de la pestaña **Social** los campos de texto libre para Derivación a trabajo social, Carnet CONADIS y FISSAL. Las notas ya registradas se pueden consultar en **Notas anteriores**. Las preguntas de **Beneficios** mantienen su función.
+El ticket #56 retira de la pestaña **Social** los campos de texto libre para Derivación a trabajo social, Carnet CONADIS y FISSAL. Las notas ya registradas se consultan en la actividad de la ficha del paciente.
 
 **TODO (#56)** — Definir dónde y cómo se registrarán los avances de Derivación a trabajo social, Carnet CONADIS y FISSAL, y si se vincularán con las derivaciones y beneficios existentes.
+
+### Perfil socioeconómico y familiar
+
+En el seguimiento, el ticket #57 reemplaza la pestaña **Social** por **Perfil socioeconómico y familiar**. El perfil reúne lengua materna, grado de instrucción, trabajo, ayuda económica y uso de cocina a leña, seguidos de las preguntas sobre hijos y violencia intrafamiliar. Los datos de beneficios y zonificación ya guardados se conservan. La carga histórica sigue permitiendo registrar el abandono del programa cuando corresponde.
+
+**¿Tiene hijos?** permite indicar una cantidad positiva o elegir **No indica** si la persona confirma que tiene hijos sin dar la cifra. Responder **No** registra cero. Los conteos existentes se siguen mostrando como respuesta a la pregunta, y los registros sin información conservan la pregunta sin responder.
 
 ### Guardar nota y salir, cancelar
 
