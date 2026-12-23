@@ -4,16 +4,16 @@ import { is, yes, type Group, type Values } from "@/components/ds/questions"
 import type { PatientDetailsInput, PatientDetailsResponse, PatientSocialNote } from "@/api/patients"
 import type { EducationLevel } from "../../../_lib/clinical-labels"
 import { formatDate } from "../../../_lib/ficha-format"
-import type { ProgramDropoutDraft, SocialNoteDraft, SocialNoteType } from "../clinical-drafts"
+import type { ProgramDropoutDraft, SocialNoteType } from "../clinical-drafts"
 import { compact, fromBool, fromNumber, text, toBool, toInt, useAnswers } from "./answers"
 import type { SheetTabProps } from "./sheet-types"
 
 
-const NOTE_TYPES: { type: SocialNoteType; id: string; label: string; placeholder: string }[] = [
-  { type: "SOCIAL_WORKER", id: "noteSocialWorker", label: "Derivación a trabajo social", placeholder: "Qué ocurrió con la derivación y si le ayudó" },
-  { type: "CONADIS", id: "noteConadis", label: "Carnet CONADIS", placeholder: "Avances, dificultades o información pendiente" },
-  { type: "FISSAL", id: "noteFissal", label: "FISSAL", placeholder: "Orientación recibida, trámite o resultado" },
-]
+const NOTE_LABELS: Record<SocialNoteType, string> = {
+  SOCIAL_WORKER: "Derivación a trabajo social",
+  CONADIS: "Carnet CONADIS",
+  FISSAL: "FISSAL",
+}
 
 const groups: Group[] = [
   {
@@ -45,11 +45,6 @@ const groups: Group[] = [
       { id: "shelterOther", label: "Otro albergue", type: "text", showIf: (v) => yes("shelter")(v) && is("shelterProvider", "OTHER")(v) },
     ],
   },
-  {
-    title: "Notas del seguimiento social",
-    description: "Se guardan como notas nuevas al completar el seguimiento.",
-    questions: NOTE_TYPES.map((n) => ({ id: n.id, label: n.label, type: "textarea" as const, placeholder: n.placeholder })),
-  },
 ]
 
 const DROPOUT_REASONS: { value: ProgramDropoutDraft["reason"]; label: string }[] = [
@@ -77,7 +72,7 @@ function toDropout(v: Values): ProgramDropoutDraft | undefined {
 
 type Details = PatientDetailsResponse["details"]
 
-function initialValues(draft: PatientDetailsInput | undefined, details: Details | null, notes: SocialNoteDraft[] | undefined): Values {
+function initialValues(draft: PatientDetailsInput | undefined, details: Details | null): Values {
   const pick = <K extends keyof PatientDetailsInput>(key: K) => draft?.[key] ?? (details as PatientDetailsInput | null)?.[key]
   return compact({
     zone: pick("zoneType"),
@@ -99,7 +94,6 @@ function initialValues(draft: PatientDetailsInput | undefined, details: Details 
     shelter: fromBool(pick("shelterViaSepa")),
     shelterProvider: pick("shelterSepaProvider"),
     shelterOther: pick("shelterSepaProviderOther"),
-    ...Object.fromEntries(NOTE_TYPES.map((n) => [n.id, notes?.find((x) => x.type === n.type)?.note])),
   })
 }
 
@@ -134,10 +128,6 @@ function toSocial(v: Values): PatientDetailsInput {
   }
 }
 
-const toNotes = (v: Values): SocialNoteDraft[] => NOTE_TYPES.flatMap((n) => (text(v[n.id]) ? [{ type: n.type, note: text(v[n.id])! }] : []))
-
-const NOTE_LABELS = Object.fromEntries(NOTE_TYPES.map((n) => [n.type, n.label])) as Record<SocialNoteType, string>
-
 type Props = SheetTabProps & {
   details: Details | null
   existingNotes: PatientSocialNote[]
@@ -146,14 +136,12 @@ type Props = SheetTabProps & {
 
 export function SocialTab({ drafts, onDraftsChange, details, existingNotes, allowDropout }: Props) {
   const { values, answer } = useAnswers(
-    () => ({ ...initialValues(drafts.social, details, drafts.socialNotes), ...dropoutValues(drafts.programDropout) }),
+    () => ({ ...initialValues(drafts.social, details), ...dropoutValues(drafts.programDropout) }),
     (v, changed) =>
       onDraftsChange((prev) =>
-        changed.startsWith("note")
-          ? { ...prev, socialNotes: toNotes(v) }
-          : changed.startsWith("dropout")
-            ? { ...prev, programDropout: toDropout(v) }
-            : { ...prev, social: toSocial(v) },
+        changed.startsWith("dropout")
+          ? { ...prev, programDropout: toDropout(v) }
+          : { ...prev, social: toSocial(v) },
       ),
   )
   return (
