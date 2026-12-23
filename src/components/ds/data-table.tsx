@@ -21,6 +21,7 @@ interface DataTableProps<TData> {
   data: TData[]
   columns: ColumnDef<TData, unknown>[]
   isLoading?: boolean
+  manualPagination?: boolean
   onRowClick?: (row: TData) => void
   isRowClickable?: (row: TData) => boolean
   emptyTitle?: string
@@ -43,6 +44,7 @@ export function DataTable<TData>({
   data,
   columns,
   isLoading,
+  manualPagination = false,
   onRowClick,
   isRowClickable = () => true,
   emptyTitle = "Sin resultados",
@@ -62,6 +64,7 @@ export function DataTable<TData>({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    manualPagination,
     initialState: { pagination: { pageSize: PAGE_SIZE } },
   })
 
@@ -143,7 +146,7 @@ export function DataTable<TData>({
         </table>
       </div>
 
-      {!isLoading && total > 0 && (
+      {!manualPagination && !isLoading && total > 0 && (
         <div className="flex items-center justify-between gap-3 border-t border-zinc-100 px-4 py-3">
           <p className="text-[13px] text-zinc-500 tabular-nums">
             {first}–{last} de {total}

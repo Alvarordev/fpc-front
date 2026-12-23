@@ -3,6 +3,7 @@ import {
   Users,
   CalendarDays,
   Clock,
+  ClipboardList,
   UserCheck,
   TriangleAlert,
   Building2,
@@ -34,6 +35,7 @@ export const navConfig: Record<UserRole, NavGroup[]> = {
       label: "Seguimiento",
       items: [
         { title: "Alertas", url: "/alertas", icon: TriangleAlert },
+        { title: "Incidencias de pacientes", url: "/incidencias-pacientes", icon: ClipboardList },
         { title: "Citas Médicas", url: "/citas", icon: Calendar },
         {
           title: "Charlas de prevención",
@@ -75,6 +77,7 @@ export const navConfig: Record<UserRole, NavGroup[]> = {
       items: [
         { title: "Call center", url: "/callcenter", icon: Headset },
         { title: "Alertas", url: "/alertas", icon: TriangleAlert },
+        { title: "Incidencias de pacientes", url: "/incidencias-pacientes", icon: ClipboardList },
         { title: "Citas Médicas", url: "/citas", icon: Calendar },
         {
           title: "Charlas de prevención",
@@ -97,6 +100,7 @@ export const navConfig: Record<UserRole, NavGroup[]> = {
         { title: "Prospectos", url: "/prospectos", icon: UserRound },
         { title: "Voluntarios", url: "/voluntarios", icon: UserCheck },
         { title: "Alertas", url: "/alertas", icon: TriangleAlert },
+        { title: "Incidencias de pacientes", url: "/incidencias-pacientes", icon: ClipboardList },
         { title: "Call center", url: "/callcenter", icon: Headset },
         { title: "Catálogos", url: "/catalogos", icon: BookMarked },
         { title: "Hospitales", url: "/hospitales", icon: Building2 },
@@ -121,6 +125,7 @@ export const pathTitles: Record<string, string> = {
   "/equipo-sepa": "Equipo SEPA",
   "/voluntarios": "Voluntarios",
   "/alertas": "Alertas",
+  "/incidencias-pacientes": "Incidencias de pacientes",
   "/citas": "Citas Médicas",
   "/charlas": "Charlas de prevención",
   "/hospitales": "Hospitales",

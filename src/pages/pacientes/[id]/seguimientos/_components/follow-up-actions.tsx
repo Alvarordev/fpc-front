@@ -1,4 +1,4 @@
-import { Bell, Brain, CalendarPlus, CheckCircle2, LogOut, RotateCcw, TriangleAlert, XCircle } from "lucide-react"
+import { Bell, Brain, CalendarPlus, ClipboardList, CheckCircle2, LogOut, RotateCcw, TriangleAlert, XCircle } from "lucide-react"
 import { ActionTile } from "@/components/ds/action-tile"
 import { Button } from "@/components/ds/button"
 import { Card, GroupLabel, Item } from "@/components/ds/card"
@@ -18,8 +18,12 @@ function dueText(value: string) {
   return date.toLocaleString("es-PE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
 }
 
-export function DerivedActionsCard({ onOpen, canReportIncident = true }: { onOpen: (action: DerivedAction) => void; canReportIncident?: boolean }) {
-  const { psico, psicoSummary, alert, nextFollowUp, reminders, clearPsico, clearAlert, clearNextFollowUp, removeReminder } = useFollowUpDraftStore()
+export function DerivedActionsCard({ onOpen, canReportIncident = true, onOpenPatientIncidents }: {
+  onOpen: (action: DerivedAction) => void
+  canReportIncident?: boolean
+  onOpenPatientIncidents: (section?: { tab?: "new"; incidentId?: string }) => void
+}) {
+  const { psico, psicoSummary, alert, patientIncident, patientIncidentComment, nextFollowUp, reminders, setPatientIncident, setPatientIncidentComment, clearPsico, clearAlert, clearNextFollowUp, removeReminder } = useFollowUpDraftStore()
   const pending = [
     psico && { id: "psico", title: "Sesión de psicooncología", meta: psicoSummary ?? (psico.modality === "VIDEO_CALL" ? "Videollamada" : "Llamada"), open: "psico" as const, remove: clearPsico },
     alert && { id: "alerta", title: `Incidencia: ${alert.title}`, meta: alert.description, open: "alerta" as const, remove: clearAlert },
@@ -40,12 +44,19 @@ export function DerivedActionsCard({ onOpen, canReportIncident = true }: { onOpe
         {canReportIncident && (
           <ActionTile icon={TriangleAlert} tone="red" label="Reportar incidencia hospitalaria" hint="Medicinas, citas, trato o trámites" done={Boolean(alert)} onClick={() => onOpen("alerta")} />
         )}
+        <ActionTile icon={ClipboardList} tone="blue" label="Incidencias de pacientes" hint="Registra una incidencia o comenta una existente" done={Boolean(patientIncident || patientIncidentComment)} onClick={() => onOpenPatientIncidents()} />
         <ActionTile icon={CalendarPlus} tone="blue" label="Agendar siguiente seguimiento" hint="Fecha, canal y agente" done={Boolean(nextFollowUp)} onClick={() => onOpen("siguiente")} />
         <ActionTile icon={Bell} tone="amber" label="Agregar recordatorio" hint="Cita médica o tratamiento" onClick={() => onOpen("recordatorio")} />
       </div>
-      {pending.length > 0 && (
+      {(pending.length > 0 || patientIncident || patientIncidentComment) && (
         <div className="mt-4 space-y-2">
           <GroupLabel>Por crear</GroupLabel>
+          {patientIncident && (
+            <Item title="Incidencia del paciente" meta={patientIncident.careCenter} onOpen={() => onOpenPatientIncidents({ tab: "new" })} openLabel="Editar incidencia del paciente" actions={<RemoveButton label="Quitar incidencia del paciente" onClick={() => setPatientIncident(null)} />} />
+          )}
+          {patientIncidentComment && (
+            <Item title="Comentario de una incidencia" meta={patientIncidentComment.body} onOpen={() => onOpenPatientIncidents({ incidentId: patientIncidentComment.incidentId })} openLabel="Editar comentario de incidencia" actions={<RemoveButton label="Quitar comentario de incidencia" onClick={() => setPatientIncidentComment(null)} />} />
+          )}
           {pending.map((p) => (
             <Item
               key={p.id}

@@ -15,6 +15,7 @@ const AREA_BY_PATH: Record<string, AccessArea> = {
   "/tickets": "tickets",
   "/catalogos": "catalogos",
   "/alertas": "alertas",
+  "/incidencias-pacientes": "incidenciasPacientes",
   "/citas": "citas",
   "/charlas": "charlas",
   "/enrolamiento": "enrolamiento",

@@ -4,6 +4,7 @@ import type { CreateFollowUpAttemptInput } from "@/api/follow-ups"
 import type { CreatePsychooncologyAppointmentInput } from "@/api/psychooncology-appointments"
 import type { ScheduleFollowUpFormValues } from "../../_components/schedule-follow-up-schema"
 import type { ClinicalDrafts, NonOncologicalFollowUpDraft } from "../_components/clinical-drafts"
+import type { NewPatientIncident, PatientIncidentComment } from "@/api/patient-incidents"
 import type { ReminderKind } from "@/api/reminders"
 
 interface CreateAlertFormValues {
@@ -46,6 +47,8 @@ interface FollowUpDraftState {
   psico: CreatePsychooncologyAppointmentInput | null
   psicoSummary: string | null
   alert: CreateAlertFormValues | null
+  patientIncident: NewPatientIncident | null
+  patientIncidentComment: PatientIncidentComment | null
   nextFollowUp: ScheduleFollowUpFormValues | null
   reminders: ReminderDraft[]
   contact: ContactDraft | null
@@ -60,6 +63,8 @@ interface FollowUpDraftState {
   clearPsico: () => void
   setAlert: (value: CreateAlertFormValues) => void
   clearAlert: () => void
+  setPatientIncident: (value: NewPatientIncident | null) => void
+  setPatientIncidentComment: (value: PatientIncidentComment | null) => void
   setNextFollowUp: (value: ScheduleFollowUpFormValues) => void
   clearNextFollowUp: () => void
   addReminder: (reminder: ReminderDraft) => void
@@ -75,6 +80,8 @@ const EMPTY_DRAFT = {
   psico: null,
   psicoSummary: null as string | null,
   alert: null,
+  patientIncident: null,
+  patientIncidentComment: null,
   nextFollowUp: null,
   reminders: [] as ReminderDraft[],
   contact: null as ContactDraft | null,
@@ -119,6 +126,8 @@ export const useFollowUpDraftStore = create<FollowUpDraftState>()(
 
       setAlert: (value) => set({ alert: value }),
       clearAlert: () => set({ alert: null }),
+      setPatientIncident: (value) => set({ patientIncident: value }),
+      setPatientIncidentComment: (value) => set({ patientIncidentComment: value }),
 
       setNextFollowUp: (value) => set({ nextFollowUp: value }),
       clearNextFollowUp: () => set({ nextFollowUp: null }),

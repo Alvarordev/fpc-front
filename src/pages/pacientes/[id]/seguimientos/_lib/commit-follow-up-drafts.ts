@@ -313,6 +313,9 @@ export function buildCompletionPayload({ followUp, drafts, nextFollowUpAgentId, 
       patientContext: alertDraft.patientContext,
     }
 
+  if (drafts.patientIncident) payload.patientIncident = drafts.patientIncident
+  if (drafts.patientIncidentComment) payload.patientIncidentComment = drafts.patientIncidentComment
+
   if (psicoDraft) payload.psychooncologyAppointment = psicoDraft
 
   if (nextFollowUpDraft) {

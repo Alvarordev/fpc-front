@@ -194,6 +194,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/patient-incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PatientIncidentsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patient-incidents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PatientIncidentsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patient-incidents/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["PatientIncidentsController_updateStatus"];
+        trace?: never;
+    };
     "/call-center/workload": {
         parameters: {
             query?: never;
@@ -3339,6 +3387,65 @@ export interface components {
             title: string;
             description?: string;
         };
+        PatientIncidentSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            patientId: string;
+            patientName: string;
+            /** Format: uuid */
+            followUpId: string | null;
+            /** @enum {string} */
+            status: "REPORTED" | "IN_REVIEW" | "CLOSED";
+            careCenter: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PatientIncidentsPageDto: {
+            data: components["schemas"]["PatientIncidentSummaryDto"][];
+            total: number;
+            pageSize: number;
+        };
+        PatientIncidentEventDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            followUpId: string | null;
+            authorEmail: string | null;
+            body: string | null;
+            /** @enum {string|null} */
+            status: "REPORTED" | "IN_REVIEW" | "CLOSED" | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PatientIncidentDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            patientId: string;
+            patientName: string;
+            /** Format: uuid */
+            followUpId: string | null;
+            /** @enum {string} */
+            status: "REPORTED" | "IN_REVIEW" | "CLOSED";
+            careCenter: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            medicalRecordNumber: string;
+            patientCondition: string;
+            lastMedicalAction: string;
+            context: string;
+            needs: string;
+            events: components["schemas"]["PatientIncidentEventDto"][];
+        };
+        UpdatePatientIncidentStatusDto: {
+            /** @enum {string} */
+            status: "IN_REVIEW" | "CLOSED";
+        };
         CallCenterAgentDto: {
             /** Format: uuid */
             id: string;
@@ -5017,6 +5124,19 @@ export interface components {
             validFrom?: string;
             validTo?: string;
         };
+        CreatePatientIncidentDto: {
+            careCenter: string;
+            medicalRecordNumber: string;
+            patientCondition: string;
+            lastMedicalAction: string;
+            context: string;
+            needs: string;
+        };
+        AddPatientIncidentCommentDto: {
+            /** Format: uuid */
+            incidentId: string;
+            body: string;
+        };
         CreatePsychooncologyAppointmentDto: {
             /** @enum {string} */
             beneficiaryType?: "PATIENT" | "COMPANION";
@@ -5118,6 +5238,8 @@ export interface components {
             healthBackground?: components["schemas"]["CreatePatientHealthBackgroundAssessmentDto"];
             addresses?: components["schemas"]["CreatePatientAddressDto"][];
             alert?: components["schemas"]["CreateAlertDto"];
+            patientIncident?: components["schemas"]["CreatePatientIncidentDto"];
+            patientIncidentComment?: components["schemas"]["AddPatientIncidentCommentDto"];
             /** @description Optional step: if it fails, the rest is still saved and the failure comes back in warnings. */
             psychooncologyAppointment?: components["schemas"]["CreatePsychooncologyAppointmentDto"];
             nextFollowUp?: components["schemas"]["CreateFollowUpDto"];
@@ -8843,6 +8965,73 @@ export interface operations {
             };
             /** @description No se encontró la alerta. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PatientIncidentsController_list: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "REPORTED" | "IN_REVIEW" | "CLOSED";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientIncidentsPageDto"];
+                };
+            };
+        };
+    };
+    PatientIncidentsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientIncidentDetailDto"];
+                };
+            };
+        };
+    };
+    PatientIncidentsController_updateStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePatientIncidentStatusDto"];
+            };
+        };
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

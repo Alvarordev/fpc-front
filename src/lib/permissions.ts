@@ -17,6 +17,7 @@ export const ACCESS = {
   tickets: STAFF,
   catalogos: STAFF,
   alertas: STAFF,
+  incidenciasPacientes: STAFF,
   citas: FIELD,
   charlas: STAFF,
   enrolamiento: FIELD,
