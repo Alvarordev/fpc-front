@@ -4000,7 +4000,8 @@ export interface components {
             emergencyContactGender?: string;
             educationLevel?: string;
             nativeLanguage?: string;
-            childrenCount?: number;
+            hasChildren?: boolean;
+            childrenCount?: number | null;
             requiresTranslation?: boolean;
             referredToSocialWorker?: boolean;
             evidenceOfDomesticViolence?: boolean;
@@ -5849,6 +5850,7 @@ export interface components {
             emergencyContactGender: string | null;
             educationLevel: string | null;
             nativeLanguage: string | null;
+            hasChildren: boolean | null;
             childrenCount: number | null;
             requiresTranslation: boolean;
             referredToSocialWorker: boolean | null;

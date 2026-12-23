@@ -1,51 +1,51 @@
-import { Item } from "@/components/ds/card"
 import { QuestionForm } from "@/components/ds/question-form"
 import { is, yes, type Group, type Values } from "@/components/ds/questions"
-import type { PatientDetailsInput, PatientDetailsResponse, PatientSocialNote } from "@/api/patients"
+import type { PatientDetailsInput, PatientDetailsResponse } from "@/api/patients"
 import type { EducationLevel } from "../../../_lib/clinical-labels"
-import { formatDate } from "../../../_lib/ficha-format"
-import type { ProgramDropoutDraft, SocialNoteType } from "../clinical-drafts"
+import type { ProgramDropoutDraft } from "../clinical-drafts"
 import { compact, fromBool, fromNumber, text, toBool, toInt, useAnswers } from "./answers"
 import type { SheetTabProps } from "./sheet-types"
 
 
-const NOTE_LABELS: Record<SocialNoteType, string> = {
-  SOCIAL_WORKER: "Derivación a trabajo social",
-  CONADIS: "Carnet CONADIS",
-  FISSAL: "FISSAL",
-}
-
 const groups: Group[] = [
   {
-    title: "Hogar",
+    title: "Información socioeconómica",
     questions: [
-      { id: "zone", label: "Zonificación de residencia", type: "select", catalog: "zone_type" },
-      { id: "education", label: "Grado de instrucción", type: "select", catalog: "education_level" },
       { id: "language", label: "Lengua materna u originaria", type: "select", catalog: "native_language" },
-      { id: "children", label: "¿Cuántos hijos tiene?", type: "number" },
-      { id: "violence", label: "¿Se evidencia violencia intrafamiliar?", type: "yesno" },
-      { id: "woodStove", label: "¿Usa cocina a leña?", type: "yesno" },
+      { id: "education", label: "Grado de instrucción", type: "select", catalog: "education_level" },
       { id: "working", label: "¿Trabaja?", type: "yesno" },
       { id: "financialSupport", label: "¿Recibe ayuda económica?", type: "yesno" },
+      { id: "woodStove", label: "¿Usa cocina a leña?", type: "yesno" },
     ],
   },
   {
-    title: "Beneficios",
+    title: "Información familiar",
     questions: [
-      { id: "socialWorker", label: "¿Fue derivado a trabajo social?", type: "yesno" },
-      { id: "conadis", label: "¿Tiene carnet CONADIS?", type: "yesno" },
-      { id: "fissal", label: "¿Conoce FISSAL?", type: "yesno" },
-      { id: "talk", label: "¿Asistió a una charla educativa?", type: "yesno" },
-      { id: "talkAt", label: "¿Cuándo?", type: "date", showIf: yes("talk") },
-      { id: "transport", label: "¿Accedió al beneficio de traslado por gestión de SEPA?", type: "yesno", wide: true },
-      { id: "transportProvider", label: "Proveedor de traslado", type: "select", catalog: "sepa_transport", showIf: yes("transport") },
-      { id: "transportOther", label: "Otro proveedor de traslado", type: "text", showIf: (v) => yes("transport")(v) && is("transportProvider", "OTHER")(v) },
-      { id: "shelter", label: "¿Accedió a un albergue por orientación de SEPA?", type: "yesno", wide: true },
-      { id: "shelterProvider", label: "Albergue", type: "select", catalog: "sepa_shelter", showIf: yes("shelter") },
-      { id: "shelterOther", label: "Otro albergue", type: "text", showIf: (v) => yes("shelter")(v) && is("shelterProvider", "OTHER")(v) },
+      { id: "hasChildren", label: "¿Tiene hijos?", type: "yesno" },
+      {
+        id: "childrenMode",
+        label: "¿Cuántos hijos tiene?",
+        type: "choice",
+        options: [{ value: "number", label: "Indicar cantidad" }, { value: "unknown", label: "No indica" }],
+        showIf: yes("hasChildren"),
+      },
+      {
+        id: "children",
+        label: "Cantidad de hijos",
+        type: "number",
+        required: true,
+        showIf: (v) => yes("hasChildren")(v) && is("childrenMode", "number")(v),
+        validate: (v) => positiveChildrenCount(v.children) ? null : "Ingresa una cantidad entera mayor a cero",
+      },
+      { id: "violence", label: "¿Se evidencia violencia intrafamiliar?", type: "yesno" },
     ],
   },
 ]
+
+function positiveChildrenCount(value: string | null | undefined) {
+  const count = toInt(value)
+  return count && count <= 2147483647 ? count : undefined
+}
 
 const DROPOUT_REASONS: { value: ProgramDropoutDraft["reason"]; label: string }[] = [
   { value: "VOLUNTARY", label: "Voluntaria" },
@@ -74,26 +74,18 @@ type Details = PatientDetailsResponse["details"]
 
 function initialValues(draft: PatientDetailsInput | undefined, details: Details | null): Values {
   const pick = <K extends keyof PatientDetailsInput>(key: K) => draft?.[key] ?? (details as PatientDetailsInput | null)?.[key]
+  const childrenCount = draft?.hasChildren !== undefined ? draft.childrenCount : details?.childrenCount
+  const hasChildren = draft?.hasChildren ?? details?.hasChildren ?? (childrenCount == null ? undefined : childrenCount > 0)
   return compact({
-    zone: pick("zoneType"),
     education: pick("educationLevel"),
     language: pick("nativeLanguage"),
-    children: fromNumber(pick("childrenCount")),
+    hasChildren: fromBool(hasChildren),
+    childrenMode: hasChildren ? (childrenCount && childrenCount > 0 ? "number" : "unknown") : null,
+    children: childrenCount && childrenCount > 0 ? fromNumber(childrenCount) : null,
     violence: fromBool(pick("evidenceOfDomesticViolence")),
     woodStove: fromBool(pick("usesWoodStove")),
     working: fromBool(pick("isWorking")),
     financialSupport: fromBool(pick("receivesFinancialSupport")),
-    socialWorker: fromBool(pick("referredToSocialWorker")),
-    conadis: fromBool(pick("hasConadisCard")),
-    fissal: fromBool(pick("knowsAboutFissal")),
-    talk: fromBool(pick("attendedEducationalTalk")),
-    talkAt: pick("attendedEducationalTalkAt"),
-    transport: fromBool(pick("transportationViaSepa")),
-    transportProvider: pick("transportationSepaProvider"),
-    transportOther: pick("transportationSepaProviderOther"),
-    shelter: fromBool(pick("shelterViaSepa")),
-    shelterProvider: pick("shelterSepaProvider"),
-    shelterOther: pick("shelterSepaProviderOther"),
   })
 }
 
@@ -101,60 +93,46 @@ function dropoutValues(draft: ProgramDropoutDraft | undefined): Values {
   return draft ? compact({ dropout: "yes", dropoutAt: draft.occurredOn, dropoutReason: draft.reason, dropoutNotes: draft.notes }) : {}
 }
 
-function toSocial(v: Values): PatientDetailsInput {
-  const transport = toBool(v.transport)
-  const shelter = toBool(v.shelter)
-  const talk = toBool(v.talk)
-  return {
-    zoneType: v.zone ?? undefined,
-    educationLevel: (v.education ?? undefined) as EducationLevel | undefined,
-    nativeLanguage: text(v.language),
-    childrenCount: toInt(v.children),
-    evidenceOfDomesticViolence: toBool(v.violence),
-    usesWoodStove: toBool(v.woodStove),
-    isWorking: toBool(v.working),
-    receivesFinancialSupport: toBool(v.financialSupport),
-    referredToSocialWorker: toBool(v.socialWorker),
-    hasConadisCard: toBool(v.conadis),
-    knowsAboutFissal: toBool(v.fissal),
-    attendedEducationalTalk: talk,
-    attendedEducationalTalkAt: talk ? (v.talkAt ?? undefined) : undefined,
-    transportationViaSepa: transport,
-    transportationSepaProvider: transport ? ((v.transportProvider ?? undefined) as PatientDetailsInput["transportationSepaProvider"]) : undefined,
-    transportationSepaProviderOther: transport && v.transportProvider === "OTHER" ? text(v.transportOther) : undefined,
-    shelterViaSepa: shelter,
-    shelterSepaProvider: shelter ? ((v.shelterProvider ?? undefined) as PatientDetailsInput["shelterSepaProvider"]) : undefined,
-    shelterSepaProviderOther: shelter && v.shelterProvider === "OTHER" ? text(v.shelterOther) : undefined,
+function toSocial(v: Values, changed: string): PatientDetailsInput {
+  switch (changed) {
+    case "language": return { nativeLanguage: text(v.language) }
+    case "education": return { educationLevel: (v.education ?? undefined) as EducationLevel | undefined }
+    case "working": return { isWorking: toBool(v.working) }
+    case "financialSupport": return { receivesFinancialSupport: toBool(v.financialSupport) }
+    case "woodStove": return { usesWoodStove: toBool(v.woodStove) }
+    case "violence": return { evidenceOfDomesticViolence: toBool(v.violence) }
+    case "hasChildren":
+    case "childrenMode":
+    case "children":
+      return toBool(v.hasChildren)
+        ? { hasChildren: true, childrenCount: v.childrenMode === "number" ? positiveChildrenCount(v.children) : null }
+        : { hasChildren: false, childrenCount: 0 }
+    default: return {}
   }
 }
 
 type Props = SheetTabProps & {
   details: Details | null
-  existingNotes: PatientSocialNote[]
   allowDropout: boolean
 }
 
-export function SocialTab({ drafts, onDraftsChange, details, existingNotes, allowDropout }: Props) {
+export function SocialTab({ drafts, onDraftsChange, details, allowDropout }: Props) {
   const { values, answer } = useAnswers(
     () => ({ ...initialValues(drafts.social, details), ...dropoutValues(drafts.programDropout) }),
     (v, changed) =>
       onDraftsChange((prev) =>
         changed.startsWith("dropout")
           ? { ...prev, programDropout: toDropout(v) }
-          : { ...prev, social: toSocial(v) },
+          : { ...prev, social: { ...prev.social, ...toSocial(v, changed) } },
       ),
   )
+  const displayValues = values.hasChildren === "yes" && !values.childrenMode
+    ? { ...values, childrenMode: "unknown" }
+    : values
   return (
     <div className="space-y-6">
-      <QuestionForm groups={allowDropout ? [...groups, dropoutGroup] : groups} values={values} onChange={answer} />
-      {existingNotes.length > 0 && (
-        <section className="space-y-2 border-t border-zinc-100 pt-5">
-          <h4 className="text-sm font-semibold">Notas anteriores</h4>
-          {existingNotes.slice(0, 6).map((note) => (
-            <Item key={note.id} title={NOTE_LABELS[note.type as SocialNoteType] ?? note.type} meta={formatDate(note.createdAt)} body={note.note} />
-          ))}
-        </section>
-      )}
+      <QuestionForm groups={groups} values={displayValues} onChange={answer} showMissing />
+      {allowDropout && <QuestionForm groups={[dropoutGroup]} values={values} onChange={answer} />}
     </div>
   )
 }

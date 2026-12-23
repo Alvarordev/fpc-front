@@ -5,7 +5,7 @@ import { enrollmentsApi } from "@/api/enrollments"
 import { patientsApi, type PatientDiagnosis, type PatientTreatment } from "@/api/patients"
 import { cn } from "@/lib/utils"
 import { usePatient } from "../../../_hooks/use-patient"
-import { usePatientAddresses, usePatientSocialNotes } from "../../../_hooks/use-patient-records"
+import { usePatientAddresses } from "../../../_hooks/use-patient-records"
 import { AntecedentesTab } from "./antecedentes-tab"
 import { ContactoTab } from "./contacto-tab"
 import { DatosTab } from "./datos-tab"
@@ -38,7 +38,6 @@ export function ClinicalSheet({ patientId, drafts, onDraftsChange, onViewDiagnos
   const status = useQuery({ queryKey: ["patient-diagnostic-status-current", patientId], queryFn: () => patientsApi.getCurrentDiagnosticStatus(patientId) })
   const { data: companions = [] } = useQuery({ queryKey: ["patient-companions", patientId], queryFn: () => patientsApi.companions(patientId), enabled: Boolean(patientId), staleTime: 30_000 })
   const { data: addresses = [] } = usePatientAddresses(patientId)
-  const { data: socialNotes = [] } = usePatientSocialNotes(patientId)
   const symptomPhase = patient?.details?.healthPhase === "SIGNS_AND_SYMPTOMS"
   const appointments = useQuery({ queryKey: ["patient-medical-appointments", patientId], queryFn: () => patientsApi.listMedicalAppointments(patientId), enabled: Boolean(patientId) && symptomPhase, staleTime: 30_000 })
 
@@ -71,7 +70,7 @@ export function ClinicalSheet({ patientId, drafts, onDraftsChange, onViewDiagnos
     contacto: <ContactoTab key={companions.map((l) => l.id).join()} {...tabProps} patient={patient} companions={companions} historical={historical} />,
     direcciones: <DireccionesTab {...tabProps} addresses={addresses} />,
     seguro: <SeguroTab {...tabProps} currentInsurance={patient.insurance.find((i) => i.isCurrent)} currentSis={patient.sisAffiliations[0]} />,
-    social: <SocialTab {...tabProps} details={patient.details} existingNotes={socialNotes} allowDropout={historical && patient.activityStatus !== "INACTIVE"} />,
+    social: <SocialTab {...tabProps} details={patient.details} allowDropout={historical && patient.activityStatus !== "INACTIVE"} />,
     derivaciones: (
       <DerivacionesTab
         {...tabProps}

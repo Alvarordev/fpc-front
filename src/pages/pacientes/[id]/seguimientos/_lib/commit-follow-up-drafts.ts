@@ -1,9 +1,9 @@
 import { localDateTimeToIso } from "@/lib/local-date"
 import type { CompleteFollowUpInput, CreateFollowUpAttemptInput, CreateReenrollmentInput, FollowUp } from "@/api/follow-ups"
-import type { CreatePatientTreatmentInput, PatientDetailsInput, UpdatePatientDiagnosisInput } from "@/api/patients"
+import type { CreatePatientTreatmentInput, UpdatePatientDiagnosisInput } from "@/api/patients"
 import { toDurationInput } from "@/types/duration"
 import { fixedWaitTime } from "@/types/wait-time-recall"
-import { draftDiagnosisIdFromOption, isDraftDiagnosisOptionId, orphanTreatmentDrafts, withoutUnchangedNonOncological, type DiagnosisDraft, type TreatmentDraft } from "../_components/clinical-drafts"
+import { clinicalDetailsInput, draftDiagnosisIdFromOption, isDraftDiagnosisOptionId, orphanTreatmentDrafts, withoutUnchangedNonOncological, type DiagnosisDraft, type TreatmentDraft } from "../_components/clinical-drafts"
 import { useFollowUpDraftStore } from "../_store/follow-up-draft-store"
 
 
@@ -204,7 +204,7 @@ export function buildCompletionPayload({ followUp, drafts, nextFollowUpAgentId, 
   const clinicalDrafts = withoutUnchangedNonOncological(drafts.clinical, drafts.nonOncologicalBaseline)
   const payload: CompleteFollowUpInput = { attempt, completedAt: new Date().toISOString(), notes, ...(interlocutorId ? { interlocutorId } : {}) }
 
-  const details: PatientDetailsInput = { ...clinicalDrafts.details, ...clinicalDrafts.social }
+  const details = clinicalDetailsInput(clinicalDrafts)
   if (Object.keys(details).length > 0) payload.details = details
 
   const diagnosisCorrections: NonNullable<CompleteFollowUpInput["diagnosisCorrections"]> = []
