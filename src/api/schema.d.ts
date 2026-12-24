@@ -4311,6 +4311,8 @@ export interface components {
             cancerType?: string;
         };
         EnrollmentHealthBackgroundAssessmentDto: {
+            /** Format: uuid */
+            baseAssessmentId?: string;
             hasPsychiatry?: boolean;
             activeComorbidities?: components["schemas"]["CreatePatientActiveComorbidityDto"][];
             limitations?: components["schemas"]["CreatePatientLimitationDto"][];
@@ -5106,6 +5108,8 @@ export interface components {
             comments?: string;
         };
         CreatePatientHealthBackgroundAssessmentDto: {
+            /** Format: uuid */
+            baseAssessmentId?: string;
             /** Format: uuid */
             followUpId: string;
             hasPsychiatry?: boolean;
@@ -6181,6 +6185,7 @@ export interface components {
             /** Format: uuid */
             followUpId: string;
             hasPsychiatry: boolean | null;
+            isSnapshot: boolean;
             activeComorbidities: components["schemas"]["PatientActiveComorbidityResponseDto"][];
             limitations: components["schemas"]["PatientLimitationResponseDto"][];
             familyCancerHistory: components["schemas"]["PatientFamilyCancerHistoryResponseDto"][];
@@ -7528,6 +7533,8 @@ export interface components {
             id?: string;
         };
         UpdateHistoricalHealthBackgroundDto: {
+            /** Format: uuid */
+            baseAssessmentId?: string;
             hasPsychiatry?: boolean;
             activeComorbidities?: components["schemas"]["CreatePatientActiveComorbidityDto"][];
             limitations?: components["schemas"]["CreatePatientLimitationDto"][];
