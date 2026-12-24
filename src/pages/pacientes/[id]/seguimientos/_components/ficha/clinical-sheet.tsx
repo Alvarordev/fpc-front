@@ -72,7 +72,7 @@ export function ClinicalSheet({ patientId, followUpId, drafts, onDraftsChange, o
     ),
     diagnostico: <DiagnosticoTab {...tabProps} current={patient.diagnoses.filter((d) => d.isCurrent)} allowCorrections={!historical} onViewDiagnosis={onViewDiagnosis} />,
     tratamiento: <TratamientosTab {...tabProps} patientId={patientId} diagnoses={patient.diagnoses} treatments={patient.treatments} onViewTreatment={onViewTreatment} />,
-    antecedentes: <AntecedentesTab {...tabProps} assessments={patient.healthBackgroundAssessments} />,
+    antecedentes: <AntecedentesTab {...tabProps} assessments={patient.healthBackgroundAssessments} historical={historical} followUpId={followUpId} />,
     contacto: <ContactoTab key={companions.map((l) => l.id).join()} {...tabProps} patient={patient} companions={companions} historical={historical} />,
     direcciones: <DireccionesTab {...tabProps} addresses={addresses} />,
     seguro: <SeguroTab {...tabProps} currentInsurance={patient.insurance.find((i) => i.isCurrent)} currentSis={patient.sisAffiliations[0]} />,

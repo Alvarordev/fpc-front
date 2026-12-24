@@ -211,7 +211,7 @@ Endpoints en `src/api/referrals.ts` · `referralsApi`.
 - Sin situación registrada: vigente es EN_PROCESO; no vigente es CULMINADO.
 - En el historial de un tratamiento solo se resaltan los campos que difieren del estado siguiente. (`[id]/_components/treatment-card.tsx`)
 - El progreso de sesiones nunca excede lo programado.
-- Comorbilidades activas: unión de las que registró cada seguimiento, con el detalle más reciente por condición. (`[id]/_lib/active-comorbidities.ts`)
+- Comorbilidades activas: se toma la última ficha completa de antecedentes y los registros posteriores, con el detalle más reciente por condición. Los nombres corregidos solo se ven en el seguimiento original. (`[id]/_lib/active-comorbidities.ts`)
 - Seguimientos no oncológicos: los ACTIVE figuran "Activo"; el resto, "Dados de alta".
 
 ### Recorrido de atención

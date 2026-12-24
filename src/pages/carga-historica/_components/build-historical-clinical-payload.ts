@@ -1,3 +1,4 @@
+import { assessmentDraft } from "@/pages/pacientes/[id]/seguimientos/_lib/health-background-draft"
 import type { components } from "@/api/schema"
 import type {
   PatientDetailsInput,
@@ -619,28 +620,7 @@ export function historicalClinicalDraftsFromPatient(
   )
   if (healthBackground) {
     recordIds.healthBackgroundAssessmentId = healthBackground.id
-    drafts.healthBackground = {
-      ...omitNulls({ hasPsychiatry: healthBackground.hasPsychiatry }),
-      activeComorbidities: healthBackground.activeComorbidities.map(
-        (comorbidity) => ({
-          conditionName: comorbidity.conditionName,
-          ...omitNulls({
-            treatmentDescription: comorbidity.treatmentDescription,
-            followUpSpecialty: comorbidity.followUpSpecialty,
-          }),
-        }),
-      ),
-      limitations: healthBackground.limitations.map((limitation) => ({
-        description: limitation.description,
-        cause: limitation.cause,
-      })),
-      familyCancerHistory: healthBackground.familyCancerHistory.map(
-        (history) => ({
-          relationship: history.relationship,
-          ...omitNulls({ cancerType: history.cancerType }),
-        }),
-      ),
-    }
+    drafts.healthBackground = assessmentDraft([healthBackground], true)
   }
 
   return { drafts, recordIds }

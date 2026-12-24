@@ -144,6 +144,10 @@ El ticket #56 retira de la pestaña **Social** los campos de texto libre para De
 
 **TODO (#56)** — Definir dónde y cómo se registrarán los avances de Derivación a trabajo social, Carnet CONADIS y FISSAL, y si se vincularán con las derivaciones y beneficios existentes.
 
+### Edición de antecedentes
+
+En **Antecedentes** se pueden editar todos los campos de comorbilidades, limitaciones y antecedentes familiares. Antes de completar se puede reabrir la corrección o quitarla para recuperar el valor anterior. Se conservan los campos obligatorios. El cierre registra la ficha completa junto con los demás antecedentes y la respuesta sobre psiquiatría. El seguimiento anterior conserva su versión. Si cambió la ficha base mientras se preparaba la corrección, el cierre se revierte para evitar sobrescribir cambios de otro agente.
+
 ### Perfil socioeconómico y familiar
 
 En el seguimiento, el ticket #57 reemplaza la pestaña **Social** por **Perfil socioeconómico y familiar**. El perfil reúne lengua materna, grado de instrucción, trabajo, ayuda económica y uso de cocina a leña, seguidos de las preguntas sobre hijos y violencia intrafamiliar. Los datos de beneficios y zonificación ya guardados se conservan. La carga histórica sigue permitiendo registrar el abandono del programa cuando corresponde.
